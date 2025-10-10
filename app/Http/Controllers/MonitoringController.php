@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Arr;
+use App\Models\CourseUser;
+use DB;
+
+class MonitoringController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('auth-session');
+    }
+
+    public function course(Request $request, $action=null)
+    {
+        if (!isAdmin()) abort(403);
+        switch ($action) {
+            case 'index':
+                $param['title'] = $request->title ?? null;
+                $param['name'] = $request->name ?? null;
+                $param['status'] = $request->status ?? 'Semua';
+                $param['limit'] = $request->limit ?? 10;
+                
+                $list['status'] = DB::table('course_users')->whereNull('deleted_at')->whereNull('course_user_id')->select('status')->orderBy('status')->groupBy('status')->pluck('status', 'status')->toArray();
+                $list['status']['Semua'] = 'Semua';
+                $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+
+                $q = "";
+                if ($param['title']) $q .= " and c.title ilike '%".$param['title']."%'";
+                if ($param['name']) $q .= " and u.name ilike '%".$param['name']."%'";
+                if ($param['status'] != 'Semua') $q .= " and cu.status='".$param['status']."'";
+
+                try {
+                    $items = DB::table('course_users as cu')
+                        ->join('courses as c', 'c.id', '=', 'cu.course_id')
+                        ->join('users as u', 'u.id', '=', 'cu.user_id')
+                        ->whereRaw("cu.deleted_at is null and cu.course_user_id is null".$q)
+                        ->selectRaw("cu.*, c.title, u.name")
+                        ->orderBy('cu.created_at', 'desc')
+                        ->paginate($param['limit']);
+                    return view('modules.monitoring.course.'.$action, compact('items', 'param', 'list'));
+                } catch (\Exception $e) {
+                    return redirect('monitoring/course/index');
+                }
+                break;
+
+            case 'detail':
+                $data = CourseUser::with(['course', 'user'])->uuid($request->id);
+                return view('modules.monitoring.course.'.$action, compact('data'));
+                break;
+
+            case 'delete':
+                $id = getDecryptId($request->id);
+                $data = CourseUser::uuid($id);
+                $data->deleted_at = date('Y-m-d H:i:s');
+                $data->save();
+                return response()->json(['status' => 'OK']);
+                break;
+
+            default:
+                abort(404);
+                break;
+        }
+    }
+}

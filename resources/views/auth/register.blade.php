@@ -1,0 +1,256 @@
+@extends('layouts.auth')
+
+@section('title', 'Register')
+
+@section('content')
+<div class="col-lg-6 col-md-8">
+    <div class="sign_form" style="text-align: left;">
+        <h2>Welcome to {{ config('app.name') }}</h2>
+        <p>Sign Up and Start Learning!</p>
+        
+        @if (session()->has('success'))
+            <div class="alert alert-success alert-dismissible fade show text-left" role="alert">
+                <h3 class="alert-heading mb-1">Success!</h3>
+                {!! session('success') !!}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+        
+        @if (session()->has('failed'))
+            <div class="alert alert-danger alert-dismissible fade show text-left" role="alert">
+                <h3 class="alert-heading mb-1">Failed!</h3>
+                {!! session('failed') !!}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
+        {!! Form::open(['url' => 'register', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form', 'files' => true]) !!}
+                <div class="ui search focus mt-15">
+                    <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
+                        {!! Form::select('type', $data['type_regis'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '','id'=>'type', 'placeholder' => '- Pilih Jenis Pendaftaran-']) !!}
+                        <i class="dropdown icon"></i>
+                        <div class="default text">Pilih Jenis Pendaftaran</div>
+                        <div class="menu" tabindex="-1">
+                            @foreach ($data['type_regis'] as $item)
+                                <div class="item" data-value="{{$item}}">{{$item}}</div>
+                            @endforeach
+                        </div>
+                    </div>
+                    {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
+                </div>
+                <div class="ui search focus mt-15" id="regis_type_detail" style="display: none;">
+                    <div class="ui hj145 dropdown prompt srch_explore @error('type_detail') is-invalid @enderror selection" style="width:100%">
+                        {!! Form::select('type_detail', $data['type_regis_detail'], null, ['class' => $errors->has('type_detail') ? 'prompt srch_explore is-invalid' : '','id'=>'type_detail', 'placeholder' => '- Pilih Jenis Pelaku Usaha-']) !!}
+                        <i class="dropdown icon"></i>
+                        <div class="default text">Pilih Jenis Pelaku Usaha</div>
+                        <div class="menu" tabindex="-1">
+                            @foreach ($data['type_regis_detail'] as $item)
+                                <div class="item" data-value="{{$item}}">{{$item}}</div>
+                            @endforeach
+                        </div>
+                    </div>
+                    {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
+                </div>
+                <div class="ui search focus mt-15" id="nip_pegawas" style="display: none;">
+                    <div class="ui left icon input swdh95">
+                        <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" value="{{ old('nip') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
+                        <div class="form-control-counter" id="btn-cek-siasn" data-purpose="form-control-counter" onclick="check_siasn();">
+                            <span class="fa fa-search"></span> SIASN
+                        </div>
+                        <i class="uil uil-user icon icon2"></i>                    
+                    </div>
+                    {!! $errors->first('nip', '<div class="invalid-feedback">:message</div>') !!}
+                </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('name') is-invalid @enderror" type="text" name="name" placeholder="Nama Lengkap" value="{{ old('name') }}">															
+                    <i class="uil uil-user icon icon2"></i>                    
+                </div>
+                {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('nik') is-invalid @enderror" type="text" maxlength="18" name="nik" placeholder="Nomor Induk Kependudukan (NIK)" value="{{ old('nik') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
+                    <i class="uil uil-file icon icon2"></i>                    
+                </div>
+                {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('address') is-invalid @enderror" type="text" name="address" placeholder="Alamat Lengkap" value="{{ old('address') }}">															
+                    <i class="uil uil-location-pin-alt icon icon2"></i>                    
+                </div>
+                {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('email') is-invalid @enderror" type="email" name="email" placeholder="Email Yang Masih Aktif" value="{{ old('email') }}">															
+                    <i class="uil uil-fast-mail-alt icon icon2"></i>                    
+                </div>
+                {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('phone_number') is-invalid @enderror" maxlength="15" type="text" name="phone_number" id="phone_number" placeholder="Nomor WhatsApp Yang Masih Aktif" value="{{ old('phone_number') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
+                    <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_wa();">
+                        <span class="fa fa-search"></span> Check Nomor
+                    </div>
+                    <i class="uil uil-whatsapp icon icon2"></i>                    
+                </div>
+                <small class="text-muted">Nomor ini akan digunakan sebagai media notifikasi!</small>
+                {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
+            </div>        
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('company_name') is-invalid @enderror" type="text" name="company_name" placeholder="Nama Perusahaan Anda" value="{{ old('company_name') }}">															
+                    <i class="uil uil-building icon icon2"></i>                    
+                </div>
+                {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('position') is-invalid @enderror" type="text" name="position" placeholder="Jabatan Anda" value="{{ old('position') }}" maxlength="350">															
+                    <i class="uil uil-user-times icon icon2"></i>                    
+                </div>
+                {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input type="file" title="Surat Penugasan" class="prompt srch_explore @error('file_letter_assignment') is-invalid @enderror" name="file_letter_assignment" accept="application/pdf">
+                    <i class="uil uil-link-h icon icon2"></i>                    
+                </div>
+                <small class="text-muted">Unggah <b>Surat Penugasan</b> dalam bentuk PDF, max 2 MB!</small>
+                {!! $errors->first('file_letter_assignment', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password">
+                    <i class="uil uil-key-skeleton-alt icon icon2"></i>
+                </div>
+                <small class="text-muted">Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
+                {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15">
+                {!! Captcha::display() !!}
+                @error('g-recaptcha-response')
+                    <small class="text-danger" role="alert">{{ $message }}</small>
+                @enderror
+            </div>
+            <div class="ui search focus mt-15">
+                <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Submit</button>
+            </div>
+        {!! Form::close() !!}
+        <p class="mb-0 mt-30">Already have an account? <a href="{{ url('/') }}">Log In</a></p>
+    </div>
+    <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
+</div>
+@endsection
+
+@section('js')
+<script type="text/javascript">
+function check_wa() {
+    var number = $('#phone_number').val();
+    if (number.length <10) {
+        swal({
+            title: "Failed!",
+            text: "<b>Nomer Whatsapp minimal 10 karakter</b>",
+            type: "error",
+            html: true
+        });
+    } else {
+        $('#btn-cek-wa').html('Loading...');
+        $.ajax({
+            url: '{{ url('get/whatsapp') }}',
+            type: 'post',
+            data: {
+                number: number,
+                "_token": "{{ csrf_token() }}",
+            },
+            success: function(data) {
+                console.log(data);
+                if (data.status == 'OK') {
+                    swal({
+                        title: "Informasi!",
+                        text: "<b>Nomor Whatsapp : "+data.phone+"</b><br><b>Status WA : "+data.status_wa+"</b>",
+                        type: "warning",
+                        html: true
+                    });
+                } else {
+                    swal("Gagal", data.message+" !!", "error");
+                }
+                $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
+            },
+            error:function (exception) {
+                swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+            }
+        });
+    }
+}
+
+function check_siasn() {
+    var number = $('#nip').val();
+    if (number.length <18) {
+        swal({
+            title: "Failed!",
+            text: "<b>NIP minimal 18 karakter</b>",
+            type: "error",
+            html: true
+        });
+    } else {
+        $('#btn-cek-siasn').html('Loading...'); 
+        $('#btn-cek-siasn').prop('disabled', true);
+        $.ajax({
+            url: '{{ url('get/employee') }}',
+            type: 'post',
+            data: {
+                nip: number,
+                "_token": "{{ csrf_token() }}",
+            },
+            success: function(data) {
+                if (data.status == 'OK') {
+                    $("input[name*='name']").val(data.name);
+                    $("input[name*='position']").val(data.position);
+                    $("input[name*='email']").val(data.email);
+                    $("input[name*='phone_number']").val(data.phone);
+                    $("input[name*='nik']").val(data.nik);
+                    $("input[name*='company_name']").val(data.work_unit_name);
+                } else {
+                    swal("Gagal", data.message+" !!", "error");
+                }
+                $('#btn-cek-siasn').html('<span class="fa fa-search"></span> Search');
+                $('#btn-cek-siasn').prop('disabled', false);
+            },
+            error:function (exception) {
+                swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+            }
+        });
+    }
+}
+
+setInterval(function () {
+    var type = $('#type').val();
+    if (type != '') {
+        if (type == 'Pelaku Usaha') {
+            $('#regis_type_detail').show();
+            $('#nip_pegawas').hide();
+            $('#type_detail').prop('required', true);
+            $('#nip').prop('required', false);
+        } else {
+            $('#regis_type_detail').hide();
+            $('#nip_pegawas').show();
+            $('#type_detail').prop('required', false);
+            $('#nip').prop('required', true);
+        }
+    }else{
+        $('#regis_type_detail').hide();
+        $('#nip_pegawas').hide();
+        $('#type_detail').prop('required', false);
+        $('#nip').prop('required', false);
+    }
+}, 100);
+</script>
+@endsection

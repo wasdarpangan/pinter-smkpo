@@ -1,0 +1,46 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+Auth::routes(['verify' => true]);
+
+Route::get('/', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
+Route::get('login', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
+Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login');
+Route::get('logout', [App\Http\Controllers\Auth\LoginController::class, 'logout']);
+Route::get('auth/loginass', [App\Http\Controllers\Auth\LoginController::class, 'loginAss']);
+Route::get('register/confirm_otp', [App\Http\Controllers\Auth\RegisterController::class, 'confirmOTP']);
+Route::get('register/change_number', [App\Http\Controllers\Auth\RegisterController::class, 'changeNumber']);
+Route::get('register/delete', [App\Http\Controllers\Auth\RegisterController::class, 'deleteUser']);
+Route::post('register/resend_otp', [App\Http\Controllers\Auth\RegisterController::class, 'resendOTP']);
+Route::post('register/verification', [App\Http\Controllers\Auth\RegisterController::class, 'verificationRegistration']);
+Route::post('register/change_number_whatsapp', [App\Http\Controllers\Auth\RegisterController::class, 'changeNumberWhatsapp']);
+Route::get('register-successfully', [App\Http\Controllers\Auth\RegisterController::class, 'registerSuccessfully']);
+Route::post('password/send_otp', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOTP']);
+Route::get('password/confirm_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'confirmOTP']);
+Route::post('password/update_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'updatePassword']);
+Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhatsapp']);
+Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee']);
+
+Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
+Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);
+Route::any('mycourse/{action}', [App\Http\Controllers\MyCourseController::class, 'manage']);
+Route::any('mycertificate/{action}', [App\Http\Controllers\MyCertificateController::class, 'manage']);
+Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
+Route::any('profile/{action}', [App\Http\Controllers\HomeController::class, 'profile']);
+Route::any('general/{action}', [App\Http\Controllers\HomeController::class, 'general']);
+
+Route::any('management/user/{action}', [App\Http\Controllers\ManagementController::class, 'user']);
+Route::any('setting/role/{action}', [App\Http\Controllers\SettingController::class, 'role']);
+Route::any('setting/app/{action}', [App\Http\Controllers\SettingController::class, 'app']);
+Route::any('logs/{action}', [App\Http\Controllers\SettingController::class, 'log']);
+Route::any('master/course/{action}', [App\Http\Controllers\MasterDataController::class, 'course']);
+Route::any('master/course/category/{action}', [App\Http\Controllers\MasterDataController::class, 'courseCategory']);
+Route::any('master/course/{course_id}/sub/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSub']);
+Route::any('master/course/{course_id}/content/{action}', [App\Http\Controllers\MasterDataController::class, 'courseContent']);
+Route::any('master/course/{course_id}/question/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuestion']);
+Route::any('master/course/{course_id}/quiz/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuiz']);
+Route::any('master/course/{course_id}/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSurvey']);
+Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event']);
+Route::any('master/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'survey']);
+Route::any('monitoring/course/{action}', [App\Http\Controllers\MonitoringController::class, 'course']);
