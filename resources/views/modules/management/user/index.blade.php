@@ -1,0 +1,360 @@
+@extends('layouts.app')
+
+@section('title', 'Daftar Pengguna')
+
+@section('content')
+<div class="row">
+    <div class="col-lg-12 mb-30"> 
+        <h2 class="st_title mb-0"><i class="uil uil-users-alt"></i> Daftar Pengguna</h2>
+    </div>
+    <div class="col-md-12">
+        <div class="card_dash1">
+            <div class="card_dash_left1">
+                <i class="uil uil-users-alt"></i>
+                <h1>Pengguna Aplikasi {{ config('app.name') }}</h1>
+            </div>
+            <div class="card_dash_right1">
+                <button class="create_btn_dash" onclick="window.location.href = '{{ url('management/user/create') }}';">Tambah Pengguna</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-30">
+    @include('layouts.notification')
+    <div class="col-lg-12" style="min-height: 80vh;">
+        <div class="top_countries">            
+            <div class="statement_content">
+                <div class="col-md-6 mb-2 form-inline">
+                    <label class="my-1 mr-2">Show Data</label>
+                    <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
+                        @foreach ($list['limit'] as $limit_val)
+                            <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="table-responsive" style="border: none">
+                    <table class="table table-bordered ucp-table earning__table">
+                        <thead>
+                            <tr>
+                                <th class="text-center align-middle" rowspan="2">No</th>
+                                <th class="text-left align-middle">Email</th>
+                                <th class="text-left align-middle">Nama</th>
+                                <th class="text-left align-middle">Pendaftaran</th>
+                                <th class="text-left align-middle">Peran</th>
+                                <th class="text-left align-middle">Status</th>
+                                <th class="text-center align-middle" rowspan="2">Aksi</th>
+                            </tr>
+                            <tr>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh1">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Email" name="email" id="email" value="{{ $param['email'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Nama" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+
+                                <th class="text-center align-middle">
+                                    <div class="ui search focus">
+                                        <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
+                                            {!! Form::select('type', $list['type_regis'], $param['type'], ['class' => 'prompt srch_explore', 'id' => 'type', 'onchange' => 'updateFilter()']) !!}                                            
+                                            <i class="dropdown icon"></i>
+                                            <div class="default text">Semua</div>
+                                            <div class="menu" tabindex="-1">
+                                                @foreach ($list['type_regis'] as $key => $item)
+                                                    <div class="item" data-value="{{$key}}">{{$item}}</div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>                                    
+                                </th>
+                                
+                                <th class="text-center align-middle">
+                                    <div class="ui search focus">
+                                        <div class="ui hj145 dropdown prompt srch_explore">
+                                            {!! Form::select('role', $list['role'], $param['role'], ['class' => 'prompt srch_explore', 'id' => 'role', 'onchange' => 'updateFilter()']) !!}                                            
+                                            <i class="dropdown icon"></i>
+                                            <div class="default text">Semua</div>
+                                            <div class="menu" tabindex="-1">
+                                                @foreach ($list['role'] as $key => $item)
+                                                    <div class="item" data-value="{{$key}}">{{$item}}</div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>                                    
+                                </th>
+                                <th class="text-center align-middle">
+                                    <div class="ui search focus">
+                                        <div class="ui hj145 dropdown prompt srch_explore">
+                                            {!! Form::select('status', $list['status'], $param['status'], ['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) !!}
+                                            <i class="dropdown icon"></i>
+                                            <div class="default text">Semua</div>
+                                            <div class="menu" tabindex="-1">
+                                                @foreach ($list['status'] as $key => $item)
+                                                    <div class="item" data-value="{{$key}}">{{$item}}</div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>                            
+                            @forelse ($users as $key => $user)
+                                <tr>
+                                    <td class="text-center align-middle">{{ $users->firstItem() + $key }}</td>
+                                    <td class="text-left align-middle">{{ $user->email }}</td>
+                                    <td class="text-left align-middle">{{ $user->name }}</td>
+                                    <td class="text-left align-middle">{{ $user->type }}</td>
+                                    <td class="text-left align-middle">{{ $user->role }}</td>
+                                    <td class="text-left align-middle">{{ $user->status }}</td>
+                                    <td class="text-center align-middle">
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+                                                Opsi
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-right">
+                                                @if ($user->status == 'Pengajuan')
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/form_verification?id='.$user->id) }}')">Verifikasi</a>
+                                                @endif
+                                                <a class="dropdown-item" href="{{ url('management/user/edit?id='.$user->id) }}">Ubah</a>
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/detail?id='.$user->id) }}')">Detail</a>
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="loginAss('{{ getEncryptId($user->id) }}')">Login User</a>                                                
+                                                @if ($user->deleted_at)
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($user->id) }}')">Aktifkan</a>
+                                                @else
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($user->id) }}')">Non Aktifkan</a>
+                                                @endif
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($user->id) }}')">Hapus Permanen</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td class="text-center text-muted" colspan="7">- No data available -</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                {{ $users->appends(request()->query())->links('modules.management.user.pagination') }}
+            </div>
+        </div>
+    </div>            
+</div>
+@endsection
+
+@section('css')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.min.css">
+@endsection
+
+@section('js')
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.all.min.js"></script>
+    <script type="text/javascript">
+        function updateFilter() {
+            var email = $('#email').val();
+            var name = $('#name').val();
+            var type = $('#type').val();
+            var role = $('#role').val();
+            var status = $('#status').val();
+            var limit = $('#limit').val();
+            location.href = '?email='+email+'&name='+name+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
+        }
+
+        const swalWithBootstrapButtons = Swal.mixin({
+            customClass: {
+                confirmButton: 'btn btn-success mb-2',
+                cancelButton: 'btn btn-outline-danger mr-2 mb-2'
+            },
+            buttonsStyling: false
+        });
+
+        function swalInactive(id) {
+            swalWithBootstrapButtons.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, inactivate it!',
+                cancelButtonText: 'No, cancel!',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('management/user/inactive') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Deleted!",
+                                text: "Your data has been inactivated.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.reload();
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Cancelled",
+                        text: "Your imaginary data is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+
+        function swalActive(id) {
+            swalWithBootstrapButtons.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, activate it!",
+                cancelButtonText: "No, cancel!",
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('management/user/active') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Deleted!",
+                                text: "Your data has been activated.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.reload();
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Cancelled",
+                        text: "Your imaginary file is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+
+        function swalDelete(id) {
+            swalWithBootstrapButtons.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'No, cancel!',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('management/user/delete') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Deleted!",
+                                text: "Your data has been deleted.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.reload();
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Cancelled",
+                        text: "Your imaginary data is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+
+        function loginAss(id) {
+            swalWithBootstrapButtons.fire({
+                title: 'Are you sure?',
+                text: "Login to this account!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Login!',
+                cancelButtonText: 'No, cancel!',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('management/user/loginAss') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Login!",
+                                text: "Your login has been success.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.href = "{{url('/')}}";
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Cancelled",
+                        text: "Your imaginary data is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+    </script>
+@endsection

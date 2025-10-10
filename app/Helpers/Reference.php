@@ -1,0 +1,193 @@
+<?php
+use App\Models\LogActivity as LogActivityModel;
+use App\Models\CourseUser;
+
+const PASS_DEFAULT = 'W45d4rPO#';
+
+function getByPass() {
+    return 'esemkapeo';
+}
+
+function getUrlEndPoinSiasn(){
+    return env('APP_ENV') == 'production' ? 'http://siasn.pom.go.id/' : 'https://siasn.pom.go.id/';
+}
+
+function getDeviceIdWhatsapp() {
+    return '596U7P';
+}
+
+function getTokenWhatsapp() {
+    return 'CHjgNvEHsoDPLcM1nv6m4qdVaTPo8p3EZDyCIlDkmHpSEq3vNl5aYY39xHSuZEQz';
+}
+
+function getUrlEndPointWhatsapp() {
+    return 'https://solo.wablas.com';
+}
+
+function getUrlEndPointWhatsappPhone() {
+    return 'https://phone.wablas.com';
+}
+
+function getPhoneNumberTesting() {
+    return '089612594997';
+}
+
+function getListSkalaRating() {
+    return ['1' => 'Sangat Buruk', '2' => 'Buruk', '3' => 'Cukup', '4' => 'Baik', '5' => 'Sangat Baik'];
+}
+
+function getListPelakuUsaha(){
+    return ['Gudang Distributor'=>'Gudang Distributor','Gudang Importir'=>'Gudang Importir','Grosir'=>'Grosir','Minimarket'=>'Minimarket','Supermarket'=>'Supermarket','Hipermarket'=>'Hipermarket','Ritel Tradisional'=>'Ritel Tradisional','Pengelola Pasar'=>'Pengelola Pasar'];
+}
+
+function addToLog($subject)
+{
+    $log = [];
+    $log['subject'] = $subject;
+    $log['url'] = Request::fullUrl();
+    $log['method'] = Request::method();
+    $log['ip'] = Request::ip();
+    $log['agent'] = Request::header('user-agent');
+    $log['user_id'] = session('id') ? session('id') : null;
+    LogActivityModel::create($log);
+}
+
+
+function logActivityLists()
+{
+    return LogActivityModel::latest()->get();
+}
+
+function rateCourse($uuid,$text = false){
+    $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
+    $total_data = $data->count();
+    $total_poin = $data->selectRaw("sum(rating) as poin")->first();
+    if(!empty($text)){
+        return !empty($total_data) ? number_format($total_poin->poin/$total_data,2) : '';
+    }else{
+        return !empty($total_data) ? '<div class="crse_reviews"><i class="uil uil-star"></i>'.number_format($total_poin->poin/$total_data,2).'</div>' : '';
+    }
+}
+
+function rateCourseProgres($uuid,$rate_poin = 0){
+    $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
+    $total_data = $data->count();
+
+    $rate_1 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 0 and rating <= 1) ")->count();
+    $rate_2 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 1 and rating <= 2) ")->count();
+    $rate_3 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 2 and rating <= 3) ")->count();
+    $rate_4 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 3 and rating <= 4) ")->count();
+    $rate_5 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 4 and rating <= 5) ")->count();
+
+    if($rate_poin == 1){
+        return (!empty($rate_1) ? ($rate_1/$total_data)*100 : 0);
+    }else if($rate_poin ==2){
+        return (!empty($rate_2) ? ($rate_2/$total_data)*100 : 0);
+    }else if($rate_poin == 3){
+        return (!empty($rate_3) ? ($rate_3/$total_data)*100 : 0);
+    }else if($rate_poin == 4){
+        return (!empty($rate_4) ? ($rate_4/$total_data)*100 : 0);
+    }else if($rate_poin == 5){
+        return (!empty($rate_5) ? ($rate_5/$total_data)*100 : 0);
+    }else {
+        return 0;
+    }
+}
+
+function userRateCourse($uuid){
+    $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
+    $total_data = $data->count();
+
+    return $total_data;
+}
+
+function userCourse($uuid,$type){
+    if($type == 'course'){
+        $data = CourseUser::where('user_id',$uuid)->whereRaw("deleted_at is null");
+    }else{
+        $data = CourseUser::where('user_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
+    }
+
+    $total_data = $data->count();
+
+    return $total_data;
+}
+
+function countCourseUser($uuid,$type = null){
+    if($type == 'review'){
+        $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
+    }else{
+        $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null");
+    }
+
+    $total_data = $data->count();
+
+    return $total_data;
+}
+
+function actionWithCourse($uuid){
+    $data = CourseUser::where('course_id',$uuid)->where('user_id',session('id'))->first();
+
+    if(!empty($data)){
+        if($data->certificate_number){
+            return '<span onclick="location.href=\''.url('mycourse/certificate?id='.$data->id).'\'"><i class="uil uil-download-alt"></i> Sertifikat</span>';
+        }else{
+            return '<span onclick="location.href=\''.url('course/add?id='.getEncryptId($uuid)).'\'"><i class="uil uil-arrow-circle-right"></i> Lanjutkan</span>';
+        }        
+    }else{
+        return '<span onclick="location.href=\''.url('course/add?id='.getEncryptId($uuid)).'\'"><i class="uil uil-arrow-circle-right"></i> Mulai</span>';
+    }
+}
+
+function valueRate($value){
+    if(!empty($value)){
+        $rate = round($value);
+        for ($x = 0; $x < $rate; $x++) {
+            echo '<span class="rating-star full-star"></span>';
+        }
+        for ($x = 0; $x < 5-$rate; $x++) {
+            echo '<span class="rating-star empty-star"></span>';
+        }
+    }else{
+        echo '<span class="rating-star empty-star"></span>';
+    }
+}
+
+function nameSecret($full_name){
+    // Your name
+    $name = $full_name;
+    $name_fragments = explode(" ", $name);
+
+    $result = "";
+    foreach ($name_fragments as $fragment) {
+        if (strlen($result) !== 0) {
+            $result .= " ";
+        }
+
+        $result .= $fragment[0];
+
+        $result .= str_repeat("*", strlen($fragment) - 1);
+    }
+
+    return ($result);
+}
+
+function sumTotalLearnByGroupUser($id,$type,$year = null){
+    $model = DB::select(DB::raw(" select *,(avg_post-avg_pre) as enhancement from (
+            select count( * ) as total,sum( score_pre ) as pre,sum( score_pre ) / count( * ) as avg_pre,sum( score_post ) as post,sum( score_post ) / count( * ) as avg_post 
+            from course_users where status='Selesai' and course_id='".$id."'
+            group by course_id
+            )t"));
+
+    if($type == 'total'){
+        return !empty($model[0]->total) ? $model[0]->total : '';
+    }else if($type == 'avgpre'){
+        return !empty($model[0]->avg_pre) ? $model[0]->avg_pre : 0;
+    }else if($type == 'avgpost'){
+        return !empty($model[0]->avg_post) ? $model[0]->avg_post : 0;
+    }else if($type == 'peningkatan'){
+        return !empty($model[0]->enhancement) ? $model[0]->enhancement : 0;
+    }else{
+        return '';
+    }
+}

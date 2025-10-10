@@ -1,0 +1,187 @@
+@extends('layouts.app')
+
+@section('title', 'Kalender Kegiatan')
+
+@section('content')
+<div class="row">
+    <div class="col-lg-12 mb-30"> 
+        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> Kalender Kegiatan</h2>
+    </div>
+    <div class="col-md-12">
+        <div class="card_dash1">
+            <div class="card_dash_left1">
+                <i class="uil uil-calendar-alt"></i>
+                <h1>Kalender Kegiatan</h1>
+            </div>
+            <div class="card_dash_right1">
+                <button class="create_btn_dash" onclick="window.location.href = '{{ url('master/event/create') }}';">Tambah Kalender Kegiatan</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-30">
+    @include('layouts.notification')
+
+    <div class="col-lg-12" style="min-height: 50vh;">
+        <div class="top_countries">            
+            <div class="statement_content">
+                <div class="col-md-6 mb-2 form-inline">
+                    <label class="my-1 mr-2">Show Data</label>
+                    <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
+                        @foreach ($list['limit'] as $limit_val)
+                            <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="table-responsive" style="border: none">
+                    <table class="table table-bordered ucp-table earning__table">
+                        <thead>
+                            <tr>
+                                <th class="text-center align-middle" rowspan="2">No</th>
+                                <th class="text-left align-middle">Judul Kegiatan</th>
+                                <th class="text-left align-middle">Tanggal Kegiatan</th>
+                                <th class="text-left align-middle">Deskripsi</th>
+                                <th class="text-left align-middle">Kategori</th>
+                                <th class="text-center align-middle" rowspan="2">Aksi</th>
+                            </tr>
+                            <tr>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Kegiatan" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Tanggal Kegiatan" name="title" id="date" value="{{ $param['date'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Deskripsi" name="description" id="description" value="{{ $param['description'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Kategori" name="category" id="category" value="{{ $param['category'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>                            
+                            @forelse ($items as $key => $item)
+                                <tr>
+                                    <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
+                                    <td class="text-left align-middle">{{ $item->title }}</td>
+                                    <td class="text-left align-middle">{{ IndonesianDate($item->start_date, false) }} s.d {{ IndonesianDate($item->end_date, false) }}</td>
+                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{{ $item->category }}</td>
+                                    <td class="text-center align-middle">
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
+                                                Opsi
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-right">
+                                                <a class="dropdown-item" href="{{ url('master/event/edit?id='.$item->id) }}">Ubah</a>
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('master/event/detail?id='.$item->id) }}')">Detail</a>
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td class="text-center text-muted" colspan="6">- No data available -</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                {{ $items->appends(request()->query())->links('modules.general.pagination') }}
+            </div>
+        </div>
+    </div>            
+</div>
+@endsection
+
+@section('css')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.min.css">
+    <link href="{{ asset('asse/vendor/bootstrap-datepicker/css/bootstrap-datepicker.min.css') }}" rel="stylesheet">
+@endsection
+
+@section('js')
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.all.min.js"></script>
+    <script src="{{ asset('asse/vendor/bootstrap-datepicker/js/bootstrap-datepicker.min.js') }}"></script>
+    <script type="text/javascript">
+        $(function() {
+            $("#date").datepicker( {
+                format: "yyyy-mm",
+                viewMode: "months", 
+                minViewMode: "months"
+            });
+        });
+
+        function updateFilter() {
+            var title = $('#title').val();
+            var date = $('#date').val();
+            var description = $('#description').val();
+            var category = $('#category').val();
+            var limit = $('#limit').val();
+            location.href = '?title='+title+'&date='+date+'&description='+description+'&category='+category+'&limit='+limit;
+        }
+
+        const swalWithBootstrapButtons = Swal.mixin({
+            customClass: {
+                confirmButton: 'btn btn-success mb-2',
+                cancelButton: 'btn btn-outline-danger mr-2 mb-2'
+            },
+            buttonsStyling: false
+        });
+
+        function swalDelete(id) {
+            swalWithBootstrapButtons.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'No, cancel!',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('master/event/delete') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Deleted!",
+                                text: "Your data has been deleted.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.reload();
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Cancelled",
+                        text: "Your imaginary data is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+    </script>
+@endsection

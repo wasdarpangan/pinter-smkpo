@@ -1,0 +1,221 @@
+@extends('layouts.app')
+
+@section('title', 'Daftar Pengguna')
+
+@section('content')
+<div class="row">
+    <div class="col-lg-12 mb-30"> 
+        <h2 class="st_title mb-0"><i class="uil uil-users-alt"></i> Daftar Pengguna</h2>
+    </div>
+    @include('layouts.notification')
+    <div class="col-lg-12" style="min-height: 80vh;">
+        <div class="top_countries">
+            <div class="top_countries_title">
+                <h2>Form {{ $title }} Pengguna Aplikasi {{ config('app.name') }}</h2>
+            </div>
+            <div class="statement_content">
+                @if ($title == 'Tambah')
+                    {!! Form::open(['url' => 'management/user/store', 'method' => 'post', 'id' => 'my-form']) !!}
+                @else
+                    {!! Form::model($user, ['url' => 'management/user/update', 'method' => 'post', 'id' => 'my-form']) !!}
+                    {!! Form::hidden('id', $user->id) !!}
+                @endif
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Nomor WhatsApp <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#waInformation"><i class="fas fa-info-circle"></i></a></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('phone_number', null, ['class' => $errors->has('phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor WhatsApp Yang Masih Aktif', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Email <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('email', null, ['class' => $errors->has('email') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Email Aktif','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                    @if ($title == 'Tambah')
+                        <div class="col-md-4">
+                            <div class="ui search focus">
+                                <label class="form-label font-weight-bold">Password <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
+                                <div class="ui left icon input swdh19">
+                                    {!! Form::text('password', null, ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password','autocomplete'=>"off"]) !!}
+                                </div>
+                                {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
+                            </div>                            
+                        </div>
+                    @else
+                        <div class="col-md-4">
+                            <div class="ui search focus">
+                                <label class="form-label font-weight-bold">Password <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
+                                <div class="ui left icon input swdh19">
+                                    {!! Form::text('new_password', null, ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti password','autocomplete'=>"off"]) !!}
+                                </div>
+                                {!! $errors->first('new_password', '<div class="invalid-feedback">:message</div>') !!}
+                            </div>
+                        </div>
+                    @endif
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Nama Lengkap <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('name', null, ['class' => $errors->has('name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Lengkap','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">NIK <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('nik', null, ['class' => $errors->has('nik') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor Induk Kependudukan (NIK)', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Peran <span class="text-danger">*</span></label>
+                            <div class="ui hj145 dropdown prompt srch_explore @error('role') is-invalid @enderror selection" style="width:100%">
+                                {!! Form::select('role', $list['role'], null, ['class' => $errors->has('role') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose please..']) !!}
+                                <i class="dropdown icon"></i>
+                                <div class="default text">Choose please</div>
+                                <div class="menu" tabindex="-1">
+                                    @foreach ($list['role'] as $key => $item)
+                                        <div class="item" data-value="{{$key}}">{{$item}}</div>
+                                    @endforeach
+                                </div>
+                            </div>
+                            {!! $errors->first('role', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Alamat Lengkap <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('address', null, ['class' => $errors->has('address') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Alamat Lengkap','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Tipe Pendaftaran <span class="text-danger">*</span></label>
+                            <div class="ui search focus">
+                                <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
+                                    {!! Form::select('type', $list['type_regis'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '','id'=>'type', 'placeholder' => '- Pilih Jenis Pendaftaran-']) !!}
+                                    <i class="dropdown icon"></i>
+                                    <div class="default text">Pilih Jenis Pendaftaran</div>
+                                    <div class="menu" tabindex="-1">
+                                        @foreach ($list['type_regis'] as $item)
+                                            <div class="item" data-value="{{$item}}">{{$item}}</div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Nama Perusahaan <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('company_name', null, ['class' => $errors->has('company_name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Perusahaan','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Jabatan <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('position', null, ['class' => $errors->has('position') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jabatan','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
+                </div>
+                {!! Form::close() !!}
+            </div>
+        </div>
+    </div>            
+</div>
+
+<div class="modal fade" id="passwordInformation" tabindex="-1" aria-labelledby="passwordInformationLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="passwordInformationLabel">Ketentuan Password</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-left">
+                <div class="new-section-block">
+                    Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="waInformation" tabindex="-1" aria-labelledby="waInformationLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="waInformationLabel">Kegunaan Nomor WhatsApp</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-left">
+                <div class="new-section-block">
+                    Nomor ini akan digunakan sebagai media notifikasi!<br>
+                    Contoh entrian Nomor WhatsApp yang benar : <strong>081234432567</strong>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('css')
+
+@endsection
+
+@section('js')
+    <script type="text/javascript">
+        $(function() {
+            $("#my-form").submit(function (e) {
+                $("#btn-submit").attr('disabled', true);
+                $('#btn-submit').html('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span> Loading...');
+                return true;
+            });
+        });
+    </script>
+@endsection
