@@ -12,8 +12,8 @@ Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
-composer.json
-composer.lock
+# composer.json
+# composer.lock
 /.idea
 /.vscode
 .DS_Store
