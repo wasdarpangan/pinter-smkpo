@@ -30,14 +30,24 @@
         {!! Form::open(['url' => 'login', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('username') is-invalid @enderror" type="text" required name="username" placeholder="Enter your email or number whatsapp" value="{{ old('username') }}">															
+                    <input class="prompt srch_explore @error('username') is-invalid @enderror" type="text" required name="username" placeholder="Enter your email or number whatsapp" 
+                    @if(ENV('APP_ENV') == 'local')
+                        value="superadmin@pom.go.id"
+                    @else
+                        value="{{ old('username') }}"
+                    @endif
+                    >															
                     <i class="uil uil-envelope icon icon2"></i>                    
                 </div>
                 {!! $errors->first('username', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" required name="password" placeholder="Enter your password">
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" required name="password" placeholder="Enter your password"
+                    @if(ENV('APP_ENV') == 'local')
+                        value="123123"
+                    @endif
+                    >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
                 {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
