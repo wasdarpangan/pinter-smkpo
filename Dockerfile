@@ -22,7 +22,19 @@ COPY --from=composer:2.7 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
 # Copy application files
-COPY . .
+# COPY . .
+COPY app/ app/
+COPY bootstrap/ bootstrap/
+COPY config/ config/
+COPY database/ database/
+COPY public/ public/
+COPY resources/ resources/
+COPY routes/ routes/
+COPY storage/ storage/
+COPY .editorconfig artisan ./
+COPY composer.json composer.lock ./
+COPY package.json package-lock.json ./
+COPY phpunit.xml server.php webpack.mix.js ./
 
 # Install Laravel dependencies
 RUN composer install --optimize-autoloader
