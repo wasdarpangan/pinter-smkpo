@@ -82,9 +82,6 @@ jobs:
     #   run: |
     #     docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
     #       -t ghcr.io/fandratt/pinter_smkpo_stg:latest -f Dockerfile
-
-    - name: Logout from Docker
-      run: docker logout
     
     - name: Deploy to VPS
       uses: appleboy/ssh-action@v0.1.10
@@ -93,8 +90,11 @@ jobs:
         username: ${{ secrets.VPS_USER }}
         key: ${{ secrets.VPS_SSH_KEY }}
         script: |
-          docker login ghcr.io -u ${{ github.actor }} --password ${{ secrets.GHCR_PAT }}
+          echo $CR_PAT | docker login ghcr.io -u fandratt --password-stdin
           docker pull ghcr.io/fandratt/pinter_smkpo_stg:latest
           docker stop pinter_smkpo_stg_app || true
           docker rm pinter_smkpo_stg_app || true
           docker run -d --name pinter_smkpo_stg_app --network bpom/smkpo/data ghcr.io/fandratt/pinter_smkpo_stg:latest
+    
+    - name: Logout from Docker
+      run: docker logout
