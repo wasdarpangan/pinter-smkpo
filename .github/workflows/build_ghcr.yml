@@ -1,35 +1,35 @@
 name: Build and Push Docker Image to GHCR then Deploy to VPS
 
-on:
-  push:
-    branches:
-      - runner/**
 # on:
-#   pull_request:
-#     types:
-#       - closed
+#   push:
 #     branches:
-#       - main
-#     paths:
-#       - app/*
-#       - bootstrap/*
-#       - config/*
-#       - database/*
-#       - resources/*
-#       - routes/*
-#       - storage/*
-#       - stubs/*
-#       - tests/*
-#       - .editorconfig
-#       - artisan
-#       - composer.json
-#       - composer.lock
-#       - Dockerfile
-#       - package-lock.json
-#       - package.json
-#       - phpunit.xml
-#       - server.php
-#       - webpack.mix.js
+#       - runner/**
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+    paths:
+      - app/*
+      - bootstrap/*
+      - config/*
+      - database/*
+      - resources/*
+      - routes/*
+      - storage/*
+      - stubs/*
+      - tests/*
+      - .editorconfig
+      - artisan
+      - composer.json
+      - composer.lock
+      - Dockerfile
+      - package-lock.json
+      - package.json
+      - phpunit.xml
+      - server.php
+      - webpack.mix.js
 
 jobs:
   build:
