@@ -90,6 +90,7 @@ jobs:
         username: ${{ secrets.VPS_USER }}
         key: ${{ secrets.VPS_SSH_KEY }}
         script: |
+          export CR_PAT="${{ secrets.GHCR_PAT }}"
           echo $CR_PAT | docker login ghcr.io -u fandratt --password-stdin
           docker pull ghcr.io/fandratt/pinter_smkpo_stg:latest
           docker stop pinter_smkpo_stg_app || true
