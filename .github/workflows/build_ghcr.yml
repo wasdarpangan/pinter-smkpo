@@ -64,7 +64,7 @@ jobs:
 
     - name: Create .env file
       run: |
-        printf "APP_NAME=%s\n" "APP NAME" >> .env
+        printf "APP_NAME=%s\n" "pinter_smkpo_app" >> .env
         printf "APP_ENV=%s\n" "local" >> .env
         printf "APP_KEY=%s\n" "${{ secrets.APP_KEY }}" >> .env
         printf "APP_DEBUG=%s\n" "true" >> .env
