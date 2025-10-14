@@ -78,10 +78,10 @@ jobs:
         printf "CAPTCHA_SECRET=%s\n" "${{ secrets.CAPTCHA_SECRET }}" >> .env
         printf "CAPTCHA_SITEKEY=%s\n" "${{ secrets.CAPTCHA_SITEKEY }}" >> .env
     
-    # - name: Build and Push Docker Image
-    #   run: |
-    #     docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
-    #       -t ghcr.io/fandratt/pinter_smkpo_stg:latest -f Dockerfile
+    - name: Build and Push Docker Image
+      run: |
+        docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
+          -t ghcr.io/fandratt/pinter_smkpo_stg:latest -f Dockerfile
     
     - name: Deploy to VPS
       uses: appleboy/ssh-action@v0.1.10
