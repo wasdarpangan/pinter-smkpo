@@ -1,15 +1,15 @@
 name: Build and Push Docker Image to GHCR
 
-on:
-  push:
-    branches:
-      - runner/**
 # on:
 #   push:
 #     branches:
-#       - main
-#     paths:
-#       - Dockerfile
+#       - runner/**
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - Dockerfile
 
 jobs:
   build:
