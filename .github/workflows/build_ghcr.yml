@@ -5,7 +5,9 @@ name: Build and Push Docker Image to GHCR
 #     branches:
 #       - runner/**
 on:
-  push:
+  pull_request:
+    types:
+      - closed
     branches:
       - main
     paths:
