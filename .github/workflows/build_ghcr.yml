@@ -83,6 +83,7 @@ jobs:
 
         printf "CAPTCHA_SECRET=%s\n" "${{ secrets.CAPTCHA_SECRET }}" >> .env
         printf "CAPTCHA_SITEKEY=%s\n" "${{ secrets.CAPTCHA_SITEKEY }}" >> .env
+        printf "JWT_SECRET=%s\n" "" >> .env
     
     - name: Build and Push Docker Image
       run: |
