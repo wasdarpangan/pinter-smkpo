@@ -61,22 +61,22 @@ jobs:
       run: |
         printf "APP_NAME=%s\n" "pinter_smkpo_app" >> .env
         printf "APP_ENV=%s\n" "local" >> .env
-        printf "APP_KEY=%s\n" "${{ secrets.APP_KEY}}" >> .env
+        printf "APP_KEY=%s\n" "${{ secrets.APP_KEY }}" >> .env
         printf "APP_DEBUG=%s\n" "true" >> .env
-        printf "APP_URL=%s\n" "${{ vars.APP_URL_STG}}" >> .env
+        printf "APP_URL=%s\n" "${{ vars.APP_URL_STG }}" >> .env
         printf "LOG_CHANNEL=%s\n" "daily" >> .env
         printf "LOG_DEPRECATIONS_CHANNEL=%s\n" "null" >> .env
         printf "LOG_LEVEL=%s\n" "debug" >> .env
 
         printf "DB_CONNECTION=%s\n" "pgsql" >> .env
-        printf "DB_HOST=%s\n" "${{ secrets.DB_HOST}}" >> .env
-        printf "DB_PORT=%s\n" "${{ secrets.DB_PORT}}" >> .env
-        printf "DB_DATABASE=%s\n" "${{ secrets.DB_DATABASE}}" >> .env
-        printf "DB_USERNAME=%s\n" "${{ secrets.DB_USERNAME}}" >> .env
-        printf "DB_PASSWORD=%s\n" "${{ secrets.DB_PASSWORD}}" >> .env
+        printf "DB_HOST=%s\n" "${{ secrets.DB_HOST }}" >> .env
+        printf "DB_PORT=%s\n" "${{ secrets.DB_PORT }}" >> .env
+        printf "DB_DATABASE=%s\n" "${{ secrets.DB_DATABASE }}" >> .env
+        printf "DB_USERNAME=%s\n" "${{ secrets.DB_USERNAME }}" >> .env
+        printf "DB_PASSWORD=%s\n" "${{ secrets.DB_PASSWORD }}" >> .env
 
-        printf "CAPTCHA_SECRET=%s\n" "${{ secrets.CAPTCHA_SECRET}}" >> .env
-        printf "CAPTCHA_SITEKEY=%s\n" "${{ secrets.CAPTCHA_SITEKEY}}" >> .env
+        printf "CAPTCHA_SECRET=%s\n" "${{ secrets.CAPTCHA_SECRET }}" >> .env
+        printf "CAPTCHA_SITEKEY=%s\n" "${{ secrets.CAPTCHA_SITEKEY }}" >> .env
     
     - name: Build and Push Docker Image
       run: |
