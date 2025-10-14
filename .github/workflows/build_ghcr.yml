@@ -69,6 +69,7 @@ jobs:
         printf "APP_KEY=%s\n" "${{ secrets.APP_KEY }}" >> .env
         printf "APP_DEBUG=%s\n" "true" >> .env
         printf "APP_URL=%s\n" "${{ vars.APP_URL_STG }}" >> .env
+
         printf "LOG_CHANNEL=%s\n" "daily" >> .env
         printf "LOG_DEPRECATIONS_CHANNEL=%s\n" "null" >> .env
         printf "LOG_LEVEL=%s\n" "debug" >> .env
