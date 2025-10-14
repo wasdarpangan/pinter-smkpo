@@ -1,35 +1,35 @@
 name: Build and Push Docker Image to GHCR
 
-# on:
-#   push:
-#     branches:
-#       - runner/**
 on:
-  pull_request:
-    types:
-      - closed
+  push:
     branches:
-      - main
-    paths:
-      - app/*
-      - bootstrap/*
-      - config/*
-      - database/*
-      - resources/*
-      - routes/*
-      - storage/*
-      - stubs/*
-      - tests/*
-      - .editorconfig
-      - artisan
-      - composer.json
-      - composer.lock
-      - Dockerfile
-      - package-lock.json
-      - package.json
-      - phpunit.xml
-      - server.php
-      - webpack.mix.js
+      - runner/**
+# on:
+#   pull_request:
+#     types:
+#       - closed
+#     branches:
+#       - main
+#     paths:
+#       - app/*
+#       - bootstrap/*
+#       - config/*
+#       - database/*
+#       - resources/*
+#       - routes/*
+#       - storage/*
+#       - stubs/*
+#       - tests/*
+#       - .editorconfig
+#       - artisan
+#       - composer.json
+#       - composer.lock
+#       - Dockerfile
+#       - package-lock.json
+#       - package.json
+#       - phpunit.xml
+#       - server.php
+#       - webpack.mix.js
 
 jobs:
   build:
@@ -78,23 +78,23 @@ jobs:
         printf "CAPTCHA_SECRET=%s\n" "${{ secrets.CAPTCHA_SECRET }}" >> .env
         printf "CAPTCHA_SITEKEY=%s\n" "${{ secrets.CAPTCHA_SITEKEY }}" >> .env
     
-    - name: Build and Push Docker Image
-      run: |
-        docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
-          -t ghcr.io/fandratt/pinter_smkpo_stg:latest -f Dockerfile
+    # - name: Build and Push Docker Image
+    #   run: |
+    #     docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
+    #       -t ghcr.io/fandratt/pinter_smkpo_stg:latest -f Dockerfile
 
     - name: Logout from Docker
       run: docker logout
     
-    # - name: Deploy to VPS
-    #   uses: appleboy/ssh-action@v0.1.10
-    #   with:
-    #     host: ${{ secrets.VPS_HOST }}
-    #     username: ${{ secrets.VPS_USER }}
-    #     key: ${{ secrets.VPS_SSH_KEY }}
-    #     script: |
-    #       docker login ghcr.io -u ${{ github.actor }} --password ${{ secrets.GHCR_PAT }}
-    #       docker pull ghcr.io/fandratt/pinter_smkpo_stg:latest
-    #       docker stop pinter_smkpo_stg_app || true
-    #       docker rm pinter_smkpo_stg_app || true
-    #       docker run -d --name pinter_smkpo_stg_app --network bpom/smkpo/data ghcr.io/fandratt/pinter_smkpo_stg:latest
+    - name: Deploy to VPS
+      uses: appleboy/ssh-action@v0.1.10
+      with:
+        host: ${{ secrets.VPS_HOST }}
+        username: ${{ secrets.VPS_USER }}
+        key: ${{ secrets.VPS_SSH_KEY }}
+        script: |
+          docker login ghcr.io -u ${{ github.actor }} --password ${{ secrets.GHCR_PAT }}
+          docker pull ghcr.io/fandratt/pinter_smkpo_stg:latest
+          docker stop pinter_smkpo_stg_app || true
+          docker rm pinter_smkpo_stg_app || true
+          docker run -d --name pinter_smkpo_stg_app --network bpom/smkpo/data ghcr.io/fandratt/pinter_smkpo_stg:latest
