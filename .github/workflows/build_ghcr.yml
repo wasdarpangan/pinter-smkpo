@@ -1,9 +1,5 @@
 name: Build and Push Docker Image to GHCR then Deploy to VPS
 
-# on:
-#   push:
-#     branches:
-#       - runner/**
 on:
   pull_request:
     types:
