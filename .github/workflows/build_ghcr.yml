@@ -7,15 +7,15 @@ on:
     branches:
       - main
     paths:
-      - app/*
-      - bootstrap/*
-      - config/*
-      - database/*
-      - resources/*
-      - routes/*
-      - storage/*
-      - stubs/*
-      - tests/*
+      - app/**
+      - bootstrap/**
+      - config/**
+      - database/**
+      - resources/**
+      - routes/**
+      - storage/**
+      - stubs/**
+      - tests/**
       - .editorconfig
       - artisan
       - composer.json
