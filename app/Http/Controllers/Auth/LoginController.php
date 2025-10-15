@@ -27,7 +27,7 @@ class LoginController extends Controller
             'username' => 'required',
             'password' => 'required',
             // hanya wajib captcha jika production
-            'g-recaptcha-response' => (env('APP_ENV') === 'production') ? 'required|captcha' : '',
+            'g-recaptcha-response' => (config('app.env') === 'production') ? 'required|captcha' : '',
             // 'g-recaptcha-response' => 'required|captcha',
         ], [
             'required' => 'Wajib diisi!',
