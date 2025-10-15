@@ -26,7 +26,9 @@ class LoginController extends Controller
         $request->validate([
             'username' => 'required',
             'password' => 'required',
-            'g-recaptcha-response' => 'required|captcha',
+            // hanya wajib captcha jika production
+            'g-recaptcha-response' => (env('APP_ENV') === 'production') ? 'required|captcha' : '',
+            // 'g-recaptcha-response' => 'required|captcha',
         ], [
             'required' => 'Wajib diisi!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
