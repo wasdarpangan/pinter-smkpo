@@ -32,8 +32,8 @@ COPY resources/ resources/
 COPY routes/ routes/
 COPY storage/ storage/
 COPY .editorconfig .env artisan ./
-COPY composer.json composer.lock ./
-COPY package.json package-lock.json ./
+COPY composer.json ./
+COPY package.json ./
 COPY phpunit.xml server.php webpack.mix.js ./
 
 # Install Laravel dependencies
