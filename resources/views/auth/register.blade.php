@@ -132,7 +132,7 @@
                         value="{{ old('phone_number') }}"
                     @endif
                     onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
-                    <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_wa();">
+                    <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_contact();">
                         <span class="fa fa-search"></span> Check Nomor
                     </div>
                     <i class="uil uil-whatsapp icon icon2"></i>                    
@@ -204,8 +204,8 @@
 
 @section('js')
 <script type="text/javascript">
-function check_wa() {
-    var number = $('#phone_number').val();
+function check_wa(number) {
+    // var number = $('#phone_number').val(); // This line is no longer needed as number is passed as a parameter
     if (number.length <10) {
         swal({
             title: "Failed!",
@@ -238,9 +238,40 @@ function check_wa() {
             },
             error:function (exception) {
                 swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+                $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
             }
         });
     }
+}
+
+function check_telegram(number) {
+    $('#btn-cek-wa').html('Loading...');
+
+    $.ajax({
+        url: '{{ url('get/telegram') }}',
+        type: 'post',
+        data: {
+            number: number,
+            "_token": "{{ csrf_token() }}",
+        },
+        success: function(data) {
+            console.log(data);
+            if (data.status == 'OK') {
+                swal({
+                    title: "Telegram Valid!",
+                    text: "<b>Bot Telegram : "+data.title+"</b>",
+                    type: "success",
+                    html: true
+                });
+            } else {
+                swal("Gagal", data.message+" !!", "error");
+            }
+            $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
+        },
+        error:function (exception) {
+            swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+        }
+    });
 }
 
 function check_siasn() {
@@ -280,6 +311,27 @@ function check_siasn() {
                 swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
             }
         });
+    }
+}
+
+function check_contact() {
+    var number = $('#phone_number').val();
+    if (number.length < 10) {
+        swal({
+            title: "Failed!",
+            text: "<b>Nomor minimal 10 karakter</b>",
+            type: "error",
+            html: true
+        });
+        return;
+    }
+
+    isNotProduction = {{ isNotProduction() }}
+
+    if (isNotProduction) {
+        check_telegram(number);
+    } else {
+        check_wa(number);
     }
 }
 

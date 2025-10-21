@@ -21,6 +21,7 @@ Route::get('password/confirm_otp', [App\Http\Controllers\Auth\ResetPasswordContr
 Route::post('password/update_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'updatePassword']);
 Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhatsapp']);
 Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee']);
+Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram']);
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
 Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);

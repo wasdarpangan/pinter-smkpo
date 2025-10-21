@@ -15,6 +15,12 @@ use Storage, Session;
 
 class RegisterController extends Controller
 {
+
+    public function __construct()
+    {
+        $this->isNotProduction = isNotProduction();
+    }
+
     public function showRegistrationForm()
     {
         if(!empty(session('tmp_id'))){
@@ -61,6 +67,7 @@ class RegisterController extends Controller
             'file_letter_assignment.mimes' => 'Format file wajib PDF!',
             'file_letter_assignment.max' => 'Ukuran file maksimal 2MB!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
+            'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
             'nip.max' => 'NIP maksimal 18 karakter!',
         ]);
 
@@ -69,6 +76,14 @@ class RegisterController extends Controller
         // if ($wa['status'] != 'OK' || ($wa['status'] == 'OK' && $wa['status_wa'] != 'online')) {
         //     return back()->with('failed', 'Nomor WhatsApp yang dimasukkan tidak tersedia!')->withInput();
         // }
+
+
+        if($this->isNotProduction){
+            $telegram = getTelegramUser();
+            if ($telegram['status'] != 'OK') {
+                return back()->with('failed', 'Telegram Chat ID tidak tersedia atau tidak valid!')->withInput();
+            }
+        }
         
         $destinationPath = null;
         if ($request->hasFile('file_letter_assignment')) {
@@ -107,8 +122,13 @@ class RegisterController extends Controller
         ]);
 
         $phone_number = $user->phone_number;
-        $message_wa = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
-        sendMessageWa(getTokenWhatsapp(), $phone_number, $message_wa);
+        $message_otp = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
+
+        if($this->isNotProduction){
+            sendTelegramMessage($message_otp);
+        } else {
+            sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
+        }
         // set session temporary id
         session(['tmp_id' => $user->id]);
         
@@ -164,9 +184,16 @@ class RegisterController extends Controller
     {
         $user = User::uuid($request->id);
 
-        $wa = getWhatsapp($user->phone_number);
-        if ($wa['status'] != 'OK' || ($wa['status'] == 'OK' && $wa['status_wa'] != 'online')) {
-            return redirect('register/confirm_otp?id='.$user->id)->with('failed', 'Nomor WhatsApp ('.$user->phone_number.') tidak tersedia!');
+        if($this->isNotProduction){
+            $telegram = getTelegramUser();
+            if ($telegram['status'] != 'OK') {
+                return redirect('register/confirm_otp?id='.$user->id)->with('failed', 'Telegram Chat ID tidak tersedia atau tidak valid!');
+            }
+        } else {
+            $wa = getWhatsapp($user->phone_number);
+            if ($wa['status'] != 'OK' || ($wa['status'] == 'OK' && $wa['status_wa'] != 'online')) {
+                return redirect('register/confirm_otp?id='.$user->id)->with('failed', 'Nomor WhatsApp ('.$user->phone_number.') tidak tersedia!');
+            }
         }
 
         do {
@@ -178,10 +205,20 @@ class RegisterController extends Controller
         $user->save();
 
         $phone_number = $user->phone_number;
-        $message_wa = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
-        sendMessageWa(getTokenWhatsapp(), $phone_number, $message_wa);
+        $message      = '';
+        $message_otp  = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *" . $otp . "*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
+        
+        if($this->isNotProduction){
+            sendTelegramMessage($message_otp);
+            $message = 'Kode OTP kamu berhasil dikirim ke Bot Telegram ('.$telegram['title'].')';
+        } else {
+            sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
+            $message = 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$phone_number.')';
+        }
 
-        return redirect('register/confirm_otp?id='.$user->id)->with('success', 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$phone_number.')');
+
+
+        return redirect('register/confirm_otp?id='.$user->id)->with('success', $message);
     }
 
     public function verificationRegistration(Request $request)
@@ -192,13 +229,14 @@ class RegisterController extends Controller
         ], [
             'required' => 'Wajib diisi!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
+            'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
         ]);
 
         $user = User::uuid($request->id);
         if ($user->otp == $request->otp) {
-            $user->status = 'Aktif';
+            $user->status                   = 'Aktif';
             $user->phone_number_verified_at = date('Y-m-d H:i:s');
-            $user->otp = null;
+            $user->otp                      = null;
             $user->save();
             return LoginController::putSessionLogin($user);
         } else {
@@ -209,12 +247,15 @@ class RegisterController extends Controller
     public function changeNumberWhatsapp(Request $request)
     {
         $request->validate([
-            'new_phone_number' => 'required|min:10|max:14|unique:users,phone_number',
+            'new_phone_number'     => 'required|min:10|max:14|unique:users,phone_number',
             'g-recaptcha-response' => 'required|captcha',
         ], [
-            'required' => 'Wajib diisi!',
+            'required'                      => 'Wajib diisi!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
+            'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
         ]);
+
+        $message      = '';
 
         $user = User::uuid($request->id);
         if ($user->phone_number != $request->new_phone_number) {
@@ -228,12 +269,20 @@ class RegisterController extends Controller
             $user->save();
     
             $phone_number = $user->phone_number;
-            $message_wa = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
-            sendMessageWa(getTokenWhatsapp(), $phone_number, $message_wa);
+            $message_otp  = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *" . $otp . "*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
 
-            return redirect('register/confirm_otp?id='.$user->id)->with('success', 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$phone_number.')');
+            if($this->isNotProduction){
+                sendTelegramMessage($message_otp);
+                $message = 'Kode OTP kamu berhasil dikirim ke Nomor Telegram ('.$user->telegram_id.')';
+            } else {
+                sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
+                $message = 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$user->phone_number.')';
+            }
+
+
+            return redirect('register/confirm_otp?id='.$user->id)->with('success', $message);
         } else {
-            return back()->with('failed', 'Kode OTP tidak sesuai!')->withInput();
+            return back()->with('failed', 'Nomor yang Anda masukkan sama dengan nomor sebelumnya. Mohon masukkan nomor yang berbeda.')->withInput();
         }
     }
 

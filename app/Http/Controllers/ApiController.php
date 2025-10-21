@@ -106,4 +106,11 @@ class ApiController extends Controller
 			abort(500);
 		}
 	}
+
+    public function getTelegram(Request $request)
+    {
+        $telegram = getTelegramUser();
+
+        return response()->json($telegram);
+    }
 }

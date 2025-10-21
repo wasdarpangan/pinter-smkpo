@@ -28,6 +28,18 @@ function getUrlEndPointWhatsappPhone() {
     return 'https://phone.wablas.com';
 }
 
+function getTelegramBotToken() {
+    return '8496673139:AAHbOW7GRL7-LRyLIARY8MrAPx7MPdy3tCs';
+}
+
+function getTelegramChatId() {
+    return '-1002945485878';
+}
+
+function getTelegramApiUrl() {
+    return 'https://api.telegram.org/bot' . getTelegramBotToken();
+}
+
 function getPhoneNumberTesting() {
     return '089612594997';
 }

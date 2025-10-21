@@ -64,6 +64,14 @@ function isDevelopment() {
     return $development;
 }
 
+function isNotProduction() {
+    $not_production = false;
+    if (env('APP_ENV') != 'production') {
+        $not_production = true;
+    }
+    return $not_production;
+}
+
 function getStatusDevice() {
     $url = getUrlEndPointWhatsapp().'/api/device/info?token='.getTokenWhatsapp();
 
@@ -175,4 +183,100 @@ function getAverageTimeCourse($start_time, $end_time) {
     $end = new Carbon($end_time);
     $result = $start->diffInHours($end) . ':' . $start->diff($end)->format('%I:%S');
     return $result;
+}
+
+
+function getTelegramStatus() {
+    $url = getTelegramApiUrl() . '/getMe';
+
+    $curl = curl_init();
+
+    curl_setopt_array($curl, array(
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_ENCODING => '',
+        CURLOPT_MAXREDIRS => 10,
+        CURLOPT_TIMEOUT => 0,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        CURLOPT_CUSTOMREQUEST => 'GET',
+    ));
+
+    $response = curl_exec($curl);
+    curl_close($curl);
+
+    $result = json_decode($response, true);
+    return $result;
+}
+
+function sendTelegramMessage($message) {
+    $url = getTelegramApiUrl() . '/sendMessage';
+
+    $payload = array(
+        'chat_id' => getTelegramChatId(),
+        'text' => $message,
+        'parse_mode' => 'None'
+    );
+
+    $curl = curl_init();
+
+    curl_setopt_array($curl, array(
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_ENCODING => '',
+        CURLOPT_MAXREDIRS => 10,
+        CURLOPT_TIMEOUT => 0,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        CURLOPT_CUSTOMREQUEST => 'POST',
+        CURLOPT_POSTFIELDS => json_encode($payload),
+        CURLOPT_HTTPHEADER => array(
+            'Content-Type: application/json'
+        ),
+    ));
+
+    $response = curl_exec($curl);
+    curl_close($curl);
+
+    $result = json_decode($response, true);
+    return $result;
+}
+
+function getTelegramUser() {
+    $url = getTelegramApiUrl() . '/getChat?chat_id=' . getTelegramChatId();
+
+    $curl = curl_init();
+
+    curl_setopt_array($curl, array(
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_ENCODING => '',
+        CURLOPT_MAXREDIRS => 10,
+        CURLOPT_TIMEOUT => 0,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        CURLOPT_CUSTOMREQUEST => 'GET',
+    ));
+
+    $response = curl_exec($curl);
+    curl_close($curl);
+
+    $result = json_decode($response, true);
+
+    if (isset($result['ok']) && $result['ok'] === true) {
+        return [
+            'status' => 'OK',
+            'message' => null,
+            'chat_id' => getTelegramChatId(),
+            'title' => $result['result']['title'] ?? ($result['result']['first_name'] ?? 'Unknown'),
+        ];
+    } else {
+        return [
+            'status' => 'ERROR',
+            'message' => 'Telegram Chat ID Tidak Valid!',
+        ];
+    }
 }
