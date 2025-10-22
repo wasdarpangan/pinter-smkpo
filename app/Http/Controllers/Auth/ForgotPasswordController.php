@@ -98,7 +98,8 @@ class ForgotPasswordController extends Controller
                 $exist = User::where('otp', $otp)->exists();
             } while ($exist);
 
-            $user->otp = $otp;
+            $user->otp           = $otp;
+            $user->validity_time = now()->addMinutes(3);
             $user->save();
 
             $phone_number = $user->phone_number;

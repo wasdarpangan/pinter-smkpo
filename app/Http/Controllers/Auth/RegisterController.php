@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Providers\RouteServiceProvider;
 use App\Models\User;
-use Storage, Session;
+use Storage, Session, Cache;
 
 class RegisterController extends Controller
 {
@@ -104,21 +104,22 @@ class RegisterController extends Controller
         } while ($exist);
 
         $user = User::create([
-            'email' => $request->email,
-            'password' => bcrypt($request->password),
-            'name' => getTextSanitation($request->name),
-            'nik' => getTextSanitation($request->nik),
-            'phone_number' => getTextSanitation($request->phone_number),
-            'address' => getTextSanitation($request->address),
-            'company_name' => getTextSanitation($request->company_name),
-            'type' => getTextSanitation($request->type),
-            'type_detail' => !empty($request->type_detail) ? getTextSanitation($request->type_detail) : null,
-            'position' => getTextSanitation($request->position),
-            'nip' => getTextSanitation($request->nip),
+            'email'                  => $request->email,
+            'password'               => bcrypt($request->password),
+            'name'                   => getTextSanitation($request->name),
+            'nik'                    => getTextSanitation($request->nik),
+            'phone_number'           => getTextSanitation($request->phone_number),
+            'address'                => getTextSanitation($request->address),
+            'company_name'           => getTextSanitation($request->company_name),
+            'type'                   => getTextSanitation($request->type),
+            'type_detail'            => !empty($request->type_detail) ? getTextSanitation($request->type_detail) : null,
+            'position'               => getTextSanitation($request->position),
+            'nip'                    => getTextSanitation($request->nip),
             'file_letter_assignment' => $destinationPath,
-            'role' => 'Peserta',
-            'status' => 'Pengajuan',
-            'otp' => $otp,
+            'role'                   => 'Peserta',
+            'status'                 => 'Pengajuan',
+            'otp'                    => $otp,
+            'validity_time'          => now()->addMinutes(3),
         ]);
 
         $phone_number = $user->phone_number;
@@ -131,7 +132,13 @@ class RegisterController extends Controller
         }
         // set session temporary id
         session(['tmp_id' => $user->id]);
-        
+
+        $cacheKey = 'otp_timer_' . $user->id;
+
+        if (!Cache::has($cacheKey)) {
+            Cache::put($cacheKey, now()->addMinutes(1), 60);
+        }
+
         return redirect('register/confirm_otp?id='.$user->id);
     }
 
@@ -142,7 +149,12 @@ class RegisterController extends Controller
             if($user->status == 'Aktif'){
                 abort(404);
             }
-            return view('auth.register_confirm_otp', compact('user'));
+
+            $cacheKey       = 'otp_timer_' . $user->id;
+            $otpTimerEndsAt = Cache::get($cacheKey);
+            $remainingTime  = $otpTimerEndsAt ? $otpTimerEndsAt->diffInSeconds(now()) : 0;
+
+            return view('auth.register_confirm_otp', compact('user', 'remainingTime'));
         } else {
             abort(404);
         }
@@ -201,8 +213,12 @@ class RegisterController extends Controller
             $exist = User::where('otp', $otp)->exists();
         } while ($exist);
 
-        $user->otp = $otp;
+        $user->otp           = $otp;
+        $user->validity_time = now()->addMinutes(3);
         $user->save();
+
+        $cacheKey = 'otp_timer_' . $user->id;
+        Cache::put($cacheKey, now()->addMinutes(1), 60);
 
         $phone_number = $user->phone_number;
         $message      = '';
@@ -224,23 +240,29 @@ class RegisterController extends Controller
     public function verificationRegistration(Request $request)
     {
         $request->validate([
-            'otp' => 'required',
+            'otp'                  => 'required',
             'g-recaptcha-response' => 'required|captcha',
         ], [
-            'required' => 'Wajib diisi!',
+            'required'                      => 'Wajib diisi!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
-            'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
+            'g-recaptcha-response.captcha'  => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
         ]);
 
         $user = User::uuid($request->id);
-        if ($user->otp == $request->otp) {
+        if ($user->otp == $request->otp && $user->validity_time > now()) {
             $user->status                   = 'Aktif';
             $user->phone_number_verified_at = date('Y-m-d H:i:s');
             $user->otp                      = null;
             $user->save();
             return LoginController::putSessionLogin($user);
         } else {
-            return back()->with('failed', 'Kode OTP tidak sesuai!')->withInput();
+            $message = 'Kode OTP tidak sesuai!';
+
+            if($user->validity_time < now()){
+                $message = 'Kode OTP sudah kedaluwarsa!';
+            }
+
+            return back()->with('failed', $message)->withInput();
         }
     }
 
@@ -252,7 +274,7 @@ class RegisterController extends Controller
         ], [
             'required'                      => 'Wajib diisi!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
-            'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
+            'g-recaptcha-response.captcha'  => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
         ]);
 
         $message      = '';
@@ -266,6 +288,8 @@ class RegisterController extends Controller
             } while ($exist);
     
             $user->otp = $otp;
+            $user->validity_time = now()->addMinutes(5);
+            $user->validity_time = now()->addMinutes(3);
             $user->save();
     
             $phone_number = $user->phone_number;
