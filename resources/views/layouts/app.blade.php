@@ -202,9 +202,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/app/index') }}" class="sub_menu--link {{ Active::check('setting/app', true) }}">App</a>
                                 </li>
-                                <li class="sub_menu--item">
+                                {{-- <li class="sub_menu--item">
                                     <a href="{{ url('setting/role/index') }}" class="sub_menu--link {{ Active::check('setting/role', true) }}">Role</a>
-                                </li>
+                                </li> --}}
                             </ul>
                         </li>
                         <li class="menu--item">
