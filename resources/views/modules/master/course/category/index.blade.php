@@ -25,6 +25,12 @@
         <div class="top_countries">
             <div class="statement_content">
                 <div class="row">
+                    <div class="col-md-12">
+                        <div class="alert alert-info alert-dismissible fade show text-left" role="alert">
+                            <h3 class="alert-heading mb-1">Informasi!</h3>
+                            Kategori Pembelajaran dapat dihapus secara permanen apabila total course = 0
+                        </div>
+                    </div>
                     <div class="col-md-6 mb-2 form-inline">
                         <label class="my-1 mr-2">Show Data</label>
                         <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
@@ -40,6 +46,7 @@
                             <tr>
                                 <th class="text-center align-middle" rowspan="2">Urutan</th>
                                 <th class="text-left align-middle">Kategori Pembelajaran</th>
+                                <th class="text-center align-middle" rowspan="2">Total<br>Course</th>
                                 <th class="text-center align-middle">Status</th>
                                 <th class="text-center align-middle" rowspan="2">Aksi</th>
                             </tr>
@@ -70,6 +77,7 @@
                                 <tr>
                                     <td class="text-center align-middle">{{ $item->order }}</td>
                                     <td class="text-left align-middle">{{ $item->label }}</td>
+                                    <td class="text-center align-middle">{{ $item->courses->count() }}</td>
                                     <td class="text-center align-middle">
                                         @if ($item->deleted_at)
                                             <span class="badge bg-danger text-white">Tidak Aktif</span>
@@ -88,6 +96,9 @@
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($item->id) }}')">Aktifkan</a>
                                                 @else
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($item->id) }}')">Non Aktifkan</a>
+                                                @endif
+                                                @if ($item->courses->count() == 0)
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus Permanen</a>
                                                 @endif
                                             </div>
                                         </div>
@@ -218,6 +229,52 @@
                     swalWithBootstrapButtons.fire({
                         title: "Cancelled",
                         text: "Your imaginary data is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+
+        function swalDelete(id) {
+            swalWithBootstrapButtons.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, delete it!",
+                cancelButtonText: "No, cancel!",
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('master/course/category/destroy') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Deleted!",
+                                text: "Your data has been deleted.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.reload();
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Cancelled",
+                        text: "Your imaginary file is safe :)",
                         icon: "error",
                     });
                 }

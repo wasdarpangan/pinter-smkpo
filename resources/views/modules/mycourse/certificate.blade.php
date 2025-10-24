@@ -27,6 +27,32 @@
             body {
                 position: relative;
             }
+            .stamp {
+                position: absolute;
+                top: 354; /* Atur posisi vertikal stempel */
+                left: 320; /* Atur posisi horizontal stempel */
+                width: auto; /* Atur ukuran stempel sesuai ukuran tanda tangan */
+                height: 450px; /* Mempertahankan rasio aspek gambar */
+                opacity: 1; /* Transparansi stempel */
+                z-index: -2;
+            }
+            .stamp-1 {
+                position: absolute;
+                top: {{ $stamp1_top }}; /* Atur posisi vertikal stempel */
+                left: 465; /* Atur posisi horizontal stempel */
+                width: auto; /* Atur ukuran stempel sesuai ukuran tanda tangan */
+                height: 450px; /* Mempertahankan rasio aspek gambar */
+                opacity: 1; /* Transparansi stempel */
+                z-index: -2;
+            }
+            .stamp-1-bc {
+                position: absolute;
+                width: auto; /* Atur ukuran stempel sesuai ukuran tanda tangan */
+                height: 450px; /* Mempertahankan rasio aspek gambar */
+                opacity: 1; /* Transparansi stempel */
+                z-index: 9999;
+            }
+
             .overlay {
                 position: absolute;
                 top: 0;
@@ -86,58 +112,60 @@
             <div class="overlay"></div>
             <div class="content">
                 <center>
-                    <img src="{{ $logo ?? '' }}" width="350px" alt="">
-                    <p style="font-family: 'Merriweather', serif !important; font-size: 165px; margin: 30px 0px 0px 0px;">SERTIFIKAT</p>
+                    <img src="{{ $logo ?? '' }}" width="300px" alt="" style="margin-top: 120px;">
+                    <p style="font-family: 'Merriweather', serif !important; font-size: 150px; margin: 30px 0px 0px 0px;">SERTIFIKAT</p>
                     <p style="font-size: 60px; margin: 0px;">NOMOR: {{ $number ?? '-' }}</p>
                     <p style="font-size: 60px; margin: 70px 0px 0px 0px;">Sertifikat ini menerangkan bahwa:</p>
-                    <p style="font-size: 120px; margin: 20px 0px 0px 0px;">{{ $name ?? 'Nama Peserta' }}</p>
+                    <p style="font-size: 100px; margin: 20px 0px 0px 0px;">{{ $name ?? 'Nama Peserta' }}</p>
                     <p align="justify" style="font-size: 60px; margin: 60px 0px;">
                         telah dinyatakan LULUS dalam pelatihan <strong>{{ $title ?? '{Nama Pelatihan}' }}</strong> melalui aplikasi Pembelajaran Terintegrasi Sistem Manajemen Keamanan Pangan Olahan (PINTeR SMKPO) yang diselenggarakan oleh Direktorat Pengawasan Peredaran Pangan Olahan, Badan POM
                     </p>
-                    <p style="font-size: 60px; margin: 175px 0px 0px 0px;">Jakarta, {{ date('d F Y') }}</p>
+                    <p style="font-size: 60px; margin: 100px 0px 0px 0px;">Jakarta, {{ IndonesianDate(date('Y-m-d')) }}</p>
                     <p style="font-size: 60px; margin: 0px;">{{ $signer_position ?? '' }}</p>
-                    <img src="{{ $sign ?? '' }}" height="250px" alt="">
+                    <img src="{{ $stamp ?? '' }}" height="400px" alt="Stempel" class="stamp">
+                    <img src="{{ $sign ?? '' }}" height="250px" alt="Tanda Tangan" class="sign">
                     <p style="font-size: 60px; margin: 0px;">{{ $signer_name ?? '' }}</p>
                 </center>
             </div>
         </div>
-        @if (count($contents) > 0)
-            <div class="page-break"></div>
-            <div class="page-detail">
-                <div class="overlay"></div>
-                <div class="content">
-                    <center>
-                        <img src="{{ $logo ?? '' }}" width="350px" alt="">
-                        <p style="font-size: 100px; margin: 60px 0px 0px 0px;">MATERI PELATIHAN PINTeR SMKPO</p>
-                        <p style="font-size: 60px; margin: 10px 0px 60px 0px;">{{ $title ?? '{Nama Pelatihan}' }}</p>
-                    </center>
-                    <table class="table table-bordered" width="100%">
-                        <tr style="background-color: #f0ad4e;">
-                            <td><strong><center>No</center></strong></td>
-                            <td><strong><center>Materi Pelatihan</center></strong></td>
-                        </tr>
-                        @foreach ($contents as $key => $content)
-                            <tr>
-                                <td><center>{{ $content['no'] }}</center></td>
-                                <td><center>{{ $content['title'] }}</center></td>
-                            </tr>
-                        @endforeach
-                    </table>
-                    <table class="table-sign" style="margin-top: 60px">
+        <div class="page-break"></div>
+        <div class="page-detail">
+            <div class="overlay"></div>
+            <div class="content">
+                <center>
+                    <img src="{{ $logo ?? '' }}" width="300px" alt="" style="margin-top: 120px;">
+                    <p style="font-size: 100px; margin: 60px 0px 0px 0px;">MATERI PELATIHAN PINTeR SMKPO</p>
+                    <p style="font-size: 60px; margin: 10px 0px 60px 0px;">{{ $title ?? '{Nama Pelatihan}' }}</p>
+                </center>
+                <table class="table table-bordered" width="100%">
+                    <tr style="background-color: #f0ad4e;">
+                        <td><strong><center>No</center></strong></td>
+                        <td><strong><center>Materi Pelatihan</center></strong></td>
+                        <td><strong><center>JP</center></strong></td>
+                    </tr>
+                    @foreach ($contents as $key => $content)
                         <tr>
-                            <td width="50%"></td>
-                            <td width="50%">
-                                <center>
-                                    <p style="font-size: 55px; margin: 0px;">Jakarta, {{ date('d F Y') }}</p>
-                                    <p style="font-size: 55px; margin: 0px;">{{ $signer_position ?? '' }}</p>
-                                    <img src="{{ $sign ?? '' }}" height="230px" alt="">
-                                    <p style="font-size: 55px; margin: 0px;">{{ $signer_name ?? '' }}</p>
-                                </center>
-                            </td>
+                            <td><center>{{ $content['no'] }}</center></td>
+                            <td><center>{{ $content['title'] }}</center></td>
+                            <td><center>{{ $content['lesson_hours'] }}</center></td>
                         </tr>
-                    </table>
-                </div>
+                    @endforeach
+                </table>
+                <table class="table-sign" style="margin-top: 60px">
+                    <tr>
+                        <td width="50%"></td>
+                        <td width="50%">
+                            <center>
+                                <p style="font-size: 55px; margin: 0px;">Jakarta, {{ IndonesianDate(date('Y-m-d')) }}</p>
+                                <p style="font-size: 55px; margin: 0px;">{{ $signer_position ?? '' }}</p>
+                                <img src="{{ $stamp ?? '' }}" height="400px" alt="Stempel" class="stamp-1">
+                                <img src="{{ $sign ?? '' }}" height="250px" alt="Tanda Tangan" class="sign-1">
+                                <p style="font-size: 55px; margin: 0px;">{{ $signer_name ?? '' }}</p>
+                            </center>
+                        </td>
+                    </tr>
+                </table>
             </div>
-        @endif
+        </div>
     </body>
 </html>

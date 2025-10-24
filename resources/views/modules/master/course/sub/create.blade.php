@@ -82,6 +82,15 @@
                             {!! $errors->first('image', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
+                    <div class="col-md-4">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Jam Pelajaran</label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::text('lesson_hours', null, ['class' => $errors->has('lesson_hours') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jam Pelajaran','autocomplete'=>"off"]) !!}
+                            </div>
+                            {!! $errors->first('lesson_hours', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>

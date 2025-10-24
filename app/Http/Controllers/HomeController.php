@@ -112,7 +112,11 @@ class HomeController extends Controller
         switch ($action) {
             case 'index':
                 $user = User::findOrFail(session('id'));
-                $data['total_mycourse'] = CourseUser::whereNull('deleted_at')->where('user_id', session('id'))->count();
+                // $data['total_mycourse'] = CourseUser::whereNull('deleted_at')->where('user_id', session('id'))->count();
+                $data['total_mycourse'] = DB::table('course_users as cu')
+                        ->join('courses as c', 'c.id', '=', 'cu.course_id')
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?", [session('id')])
+                        ->count();
                 $data['total_mycourse_detail'] = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')

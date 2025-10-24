@@ -45,6 +45,7 @@
                                 <th class="text-center align-middle" rowspan="2">Urutan</th>
                                 <th class="text-left align-middle">Judul Sub Pembelajaran</th>
                                 <th class="text-left align-middle">Deskripsi</th>
+                                <th class="text-center align-middle" rowspan="2">JP</th>
                                 <th class="text-center align-middle" rowspan="2">Ada Kuis?</th>
                                 <th class="text-center align-middle" rowspan="2">Image</th>
                                 <th class="text-center align-middle" rowspan="2">Aksi</th>
@@ -68,6 +69,7 @@
                                     <td class="text-center align-middle">{{ $item->order }}</td>
                                     <td class="text-left align-middle">{{ $item->title }}</td>
                                     <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-center align-middle">{{ $item->lesson_hours }}</td>
                                     <td class="text-center align-middle">{{ $item->has_quiz ? 'Ya' : 'Tidak' }}</td>
                                     <td class="text-center align-middle">
                                         <img src="{{ url('storage/'.$item->image) }}" alt="Thumbnail" height="50">
@@ -92,7 +94,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="6">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="7">- No data available -</td>
                                 </tr>
                             @endforelse
                         </tbody>

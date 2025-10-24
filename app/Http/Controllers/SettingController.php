@@ -120,4 +120,67 @@ class SettingController extends Controller
                 break;
         }
     }
+
+    public function watzap(Request $request, $action=null){
+        if (!isAdmin()) abort(403);
+        switch ($action) {
+            case 'index':                                
+                $data = Apps::first();
+                return view('modules.setting.watzap.'.$action, compact('data'));            
+                break;
+            case 'update':
+                $request->validate([                    
+                    'api_key_watzap' => 'required|max:255',
+                    'number_key_watzap' => 'required|max:255',                                        
+                ], [
+                    'required' => 'Wajib diisi!',
+                ]);
+
+                $data = Apps::uuid($request->id);
+                $data->api_key_watzap = $request->api_key_watzap;
+                $data->number_key_watzap = $request->number_key_watzap;
+
+                addToLog('Merubah data konfigurasi whatsapp');
+                $data->save();
+
+                return redirect('setting/watzap/index')->with('success', 'Whatsapp berhasil di perbarui.');
+                break;
+            case 'info':
+                    $curl = curl_init();            
+                    $url = getUrlEndPointWhatsapp().'/checking_key';
+                    $datas = array(
+                        'api_key' => $request->token
+                    );
+            
+                    $payload = json_encode($datas);
+            
+                    curl_setopt_array($curl, array(
+                        CURLOPT_URL => $url,
+                        CURLOPT_RETURNTRANSFER => true,
+                        CURLOPT_ENCODING => '',
+                        CURLOPT_MAXREDIRS => 10,
+                        CURLOPT_TIMEOUT => 0,
+                        CURLOPT_FOLLOWLOCATION => true,
+                        CURLOPT_SSL_VERIFYPEER => false,
+                        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                        CURLOPT_CUSTOMREQUEST => 'POST',
+                        CURLOPT_POSTFIELDS => $payload,
+                        CURLOPT_HTTPHEADER => array(
+                            'Content-Type: application/json'
+                        ),
+                    ));
+            
+                    $response = curl_exec($curl);
+            
+                    curl_close($curl);
+            
+                    $result = json_decode($response, true);
+            
+                    return $result;
+                break;
+            default:
+                abort(404);
+                break;
+        }
+    }
 }

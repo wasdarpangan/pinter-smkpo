@@ -25,12 +25,22 @@
 
 @section('css')
     <link rel="stylesheet" href="{{ asset('asse/vendor/fullcalendar/fullcalendar.bundle.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.min.css">
 @endsection
 
 @section('js')
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.18.1/moment.min.js"></script>
     <script src="{{ asset('asse/vendor/fullcalendar/fullcalendar.bundle.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.all.min.js"></script>
     <script type="text/javascript">
+        const swalWithBootstrapButtons = Swal.mixin({
+            customClass: {
+                confirmButton: 'btn btn-success mb-2',
+                cancelButton: 'btn btn-outline-danger mr-2 mb-2'
+            },
+            buttonsStyling: false
+        });
+
         document.addEventListener('DOMContentLoaded', function() {
             var calendarEl = document.getElementById('calendar');
             var todayDate = moment().startOf("day");
@@ -67,7 +77,22 @@
                 dayMaxEvents: true, // allow "more" link when too many events
                 navLinks: true,
                 eventLimit: true,
-                events: <?php echo json_encode($data) ?>
+                events: <?php echo json_encode($data) ?>,
+
+                eventClick: function(info) {
+                    swalWithBootstrapButtons.fire({
+                        title: info.event.title,
+                        html: info.event.extendedProps.description+'<br><br>'+moment(info.event.start).format('DD MMM YYYY')+' - '+moment(info.event.end).format('DD MMM YYYY'),
+                        icon: "info",
+                    });
+                    // alert('Title: ' + info.event.title);
+                    // alert('Description: ' + info.event.extendedProps.description);
+                    // alert('Coordinates: ' + info.jsEvent.pageX + ',' + info.jsEvent.pageY);
+                    // alert('View: ' + info.view.type);
+
+                    // change the border color just for fun
+                    info.el.style.borderColor = 'red';
+                }
             });
 
             calendar.render();

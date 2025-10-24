@@ -44,7 +44,15 @@
                             <div class="ui search focus">
                                 <label class="form-label font-weight-bold">Password <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::text('password', null, ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password','autocomplete'=>"off"]) !!}
+                                    {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password','autocomplete'=>"off", 'id' => 'myPassword']) !!}
+                                </div>
+                                <div class="ui form mt-2 checkbox_sign">
+                                    <div class="inline field">
+                                        <div class="ui checkbox mncheck">
+                                            <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
+                                            <label class="text-muted">Show Password</label>
+                                        </div>
+                                    </div>
                                 </div>
                                 {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
                             </div>                            
@@ -54,7 +62,15 @@
                             <div class="ui search focus">
                                 <label class="form-label font-weight-bold">Password <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::text('new_password', null, ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti password','autocomplete'=>"off"]) !!}
+                                    {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti password','autocomplete'=>"off", 'id' => 'myPassword']) !!}
+                                </div>
+                                <div class="ui form mt-2 checkbox_sign">
+                                    <div class="inline field">
+                                        <div class="ui checkbox mncheck">
+                                            <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
+                                            <label class="text-muted">Show Password</label>
+                                        </div>
+                                    </div>
                                 </div>
                                 {!! $errors->first('new_password', '<div class="invalid-feedback">:message</div>') !!}
                             </div>
@@ -209,6 +225,7 @@
 @endsection
 
 @section('js')
+    <script src="{{ asset('asse/js/custom.js') }}"></script>  
     <script type="text/javascript">
         $(function() {
             $("#my-form").submit(function (e) {
@@ -217,5 +234,14 @@
                 return true;
             });
         });
+
+        function eyePassword() {
+            var show = $('#showPassword').prop('checked');
+            if (show) {
+                document.getElementById('myPassword').type = "text";
+            } else {
+                document.getElementById('myPassword').type = "password";
+            }
+        }
     </script>
 @endsection

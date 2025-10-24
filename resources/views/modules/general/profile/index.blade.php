@@ -32,7 +32,7 @@
                                 <li>
                                     <div class="_ttl121">
                                         <div class="_ttl122">My Certificate</div>
-                                        <div class="_ttl123">0</div>
+                                        <div class="_ttl123">{{ count($certificates) }}</div>
                                     </div>
                                 </li>
                                 <li>

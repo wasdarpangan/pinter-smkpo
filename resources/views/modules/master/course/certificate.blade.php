@@ -42,7 +42,7 @@
                             <div class="ui left icon input swdh19">
                                 {!! Form::file('certificate_bg', ['class' => $errors->has('certificate_bg') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) !!}
                             </div>
-                            <small class="text-muted">Unggah file dalam bentuk jpg/jpeg/png, max 1024 KB, ukuran dimensi 3508×2480 pixel!</small>
+                            <small class="text-muted">Unggah file dalam bentuk jpg/jpeg/png, max 5120 KB, ukuran dimensi 3508×2480 pixel!</small>
                             {!! $errors->first('certificate_bg', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>

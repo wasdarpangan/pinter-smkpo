@@ -709,17 +709,32 @@ class MyCourseController extends Controller
                     $sign = 'data:image/'.$type.';base64,'.base64_encode($data);
                 }
 
+                $stamp_path = 'img/stamp-bpom.png';
+                $stamp_type = pathinfo($stamp_path, PATHINFO_EXTENSION);
+                $stamp_data = file_get_contents($stamp_path);
+                $stamp = 'data:image/'.$stamp_type.';base64,'.base64_encode($stamp_data);
+
+                $stamp1_top = 268;
                 $contents = [];
-                if ($course->type == 'Many') {
+                if ($course->type == 'One') {
+                    $contents[0]['id'] = $course->id;
+                    $contents[0]['no'] = 1;
+                    $contents[0]['title'] = $course->title;
+                    $contents[0]['lesson_hours'] = $course->lesson_hours;
+                } else { //  Many
                     $subs = $course->subs;
                     foreach ($subs as $key => $sub) {
                         $contents[$key]['id'] = $sub->id;
                         $contents[$key]['no'] = $key+1;
                         $contents[$key]['title'] = $sub->title;
+                        $contents[$key]['lesson_hours'] = $sub->lesson_hours;
+                        if ($key > 0) {
+                            $stamp1_top += 25;
+                        }
                     }
                 }
 
-                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'signer_position', 'signer_name', 'contents'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Sertifikat '.$title.'.pdf');
                 break;
 
@@ -879,7 +894,7 @@ class MyCourseController extends Controller
                 
                 return view('modules.mycourse.preview.pre', compact('cu','questions'));
                 break;
-            break;
+
             case 'preview-materi':
                 $cu = CourseUser::with(['course.contents'])->uuid($request->id);
                 $lectures = [];
@@ -889,10 +904,7 @@ class MyCourseController extends Controller
                     if ($request->has('lecture_id')) {
                         $lecture = CourseUser::with(['course.contents'])->uuid($request->lecture_id);
                     } else {
-                        $lecture = CourseUser::with(['course.contents'])->where('course_user_id', $cu->id)->whereNull('deleted_at')->where('status', 'Pembelajaran')->orderBy('course_order')->orderBy('created_at')->first();
-                        if (!$lecture) {
-                            $lecture = CourseUser::with(['course.contents'])->where('course_user_id', $cu->id)->whereNull('deleted_at')->where('status', 'Belum Aktif')->orderBy('course_order')->orderBy('created_at')->firstOrFail();
-                        }
+                        $lecture = CourseUser::with(['course.contents'])->where('course_user_id', $cu->id)->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->firstOrFail();
                     }
                 }
 
@@ -918,56 +930,40 @@ class MyCourseController extends Controller
                     $last_item_id = $temp['id'];
                 }
 
-                if ($cu->course->type == 'One') {
-                    if ($item->id == $last_item_id) {
-                        $btn['url'] = '';
-                        $btn['label'] = 'Selesai';
-                        $btn['color'] = 'primary';
-                    } else {
-                        $btn['url'] = url('mycourse/preview-materi?id='.$cu->id.'&lecture_id='.$lecture->id.'&cuc_id='.$temps[($index+1)]['id']);
-                        $btn['label'] = 'Materi Selanjutnya';
-                        $btn['color'] = 'success';
+                $btn['prev']['url'] = null;
+                $btn['prev']['label'] = null;
+                $btn['prev']['color'] = null;
+                $btn['next']['url'] = null;
+                $btn['next']['label'] = null;
+                $btn['next']['color'] = null;
+                if ($cu->course->type != 'One') {
+                    $prev_lecture = CourseUser::where('course_user_id', $cu->id)->whereNull('deleted_at')->where('course_order', '<', $lecture->course_order)->orderBy('course_order', 'desc')->orderBy('created_at', 'desc')->first();
+                    if ($prev_lecture) {
+                        $btn['prev']['url'] = url('mycourse/preview-materi?id='.$cu->id.'&lecture_id='.$prev_lecture->id);
+                        $btn['prev']['label'] = 'Pembelajaran Sebelumnya';
+                        $btn['prev']['color'] = 'warning';
                     }
-                } else {
-                    if ($item->id == $last_item_id) {
-                        if ($lecture->has_quiz) {
-                            $btn['url'] = url('mycourse/quiz?id='.$lecture->id);
-                            $btn['label'] = 'Kuis';
-                            $btn['color'] = 'warning';
-                        } else {
-                            $next_lecture = CourseUser::where('course_user_id', $cu->id)->where('status', 'Belum Aktif')->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->first();
-                            if ($next_lecture) {
-                                $btn['url'] = '';
-                                $btn['label'] = 'Pembelajaran Selanjutnya';
-                                $btn['color'] = 'primary';
-                            } else {
-                                $btn['url'] = '';
-                                $btn['label'] = 'Lanjut Post Test';
-                                $btn['color'] = 'primary';
-                            }
-                        }
-                    } else {
-                        $btn['url'] = url('mycourse/preview-materi?id='.$cu->id.'&lecture_id='.$lecture->id.'&cuc_id='.$temps[($index+1)]['id']);
-                        $btn['label'] = 'Materi Selanjutnya';
-                        $btn['color'] = 'success';
+
+                    $next_lecture = CourseUser::where('course_user_id', $cu->id)->whereNull('deleted_at')->where('course_order', '>', $lecture->course_order)->orderBy('course_order')->orderBy('created_at')->first();
+                    if ($next_lecture) {
+                        $btn['next']['url'] = url('mycourse/preview-materi?id='.$cu->id.'&lecture_id='.$next_lecture->id);
+                        $btn['next']['label'] = 'Pembelajaran Selanjutnya';
+                        $btn['next']['color'] = 'primary';
                     }
                 }
-
                 return view('modules.mycourse.preview.materi', compact('cu', 'lecture', 'contents', 'item', 'btn'));
                 break;
-            break;
+
             case 'preview-post':
                 $cu = CourseUser::uuid($request->id);
                 $quiz = Quiz::where('course_id', $cu->course_id)->where('category', 'Post Test')->whereNull('deleted_at')->first();
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
                 }
-                
                 $questions = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
-                
                 return view('modules.mycourse.preview.post', compact('cu','questions'));
                 break;
-            break;
+
             default:
                 abort(404);
                 break;
