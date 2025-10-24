@@ -22,9 +22,15 @@ Route::post('password/update_otp', [App\Http\Controllers\Auth\ResetPasswordContr
 Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhatsapp']);
 Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee']);
 Route::get('get/device-wa', [App\Http\Controllers\ApiController::class, 'getStatuDevice']);
-Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
-Route::get('file-sharing-pinter-smpko/download/{id}', [App\Http\Controllers\FileSmkpoController::class, 'download'])->name('downloadSmkpo');
-Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
+// Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
+// Route::get('file-sharing-pinter-smpko/download/{id}', [App\Http\Controllers\FileSmkpoController::class, 'download'])->name('downloadSmkpo');
+// Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
+// File sharing routes — require authentication
+Route::middleware('auth')->group(function () {
+    Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
+    Route::get('file-sharing-pinter-smpko/download/{id}', [App\Http\Controllers\FileSmkpoController::class, 'download'])->name('downloadSmkpo');
+    Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
+});
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
 Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);
