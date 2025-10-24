@@ -33,7 +33,7 @@
                 <h2>{{ $data['total_user'] }}</h2>                
             </div>
             <div class="card_dash_right">
-                <img src="{{asset('img/activeuser.png')}}" alt="">
+                <img src="{{asset('img/icon-smkpo.png')}}" alt="">
             </div>
         </div>
     </div>        

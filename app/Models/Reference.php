@@ -25,4 +25,9 @@ class Reference extends Model
     {
         return $this->belongsTo(User::class, 'updated_by', 'id');
     }
+
+    public function courses()
+    {
+        return $this->hasMany(Course::class, 'category_id', 'id')->whereNull('deleted_at')->orderBy('created_at');
+    }
 }

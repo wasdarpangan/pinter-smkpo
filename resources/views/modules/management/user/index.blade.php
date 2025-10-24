@@ -15,6 +15,7 @@
             </div>
             <div class="card_dash_right1">
                 <button class="create_btn_dash" onclick="window.location.href = '{{ url('management/user/create') }}';">Tambah Pengguna</button>
+                <button class="create_btn_dash" onclick="window.location.href = '{{ url('management/user/export') }}';">Export</button>
             </div>
         </div>
     </div>
@@ -39,6 +40,7 @@
                                 <th class="text-center align-middle" rowspan="2">No</th>
                                 <th class="text-left align-middle">Email</th>
                                 <th class="text-left align-middle">Nama</th>
+                                <th class="text-left align-middle">No WA</th>
                                 <th class="text-left align-middle">Pendaftaran</th>
                                 <th class="text-left align-middle">Peran</th>
                                 <th class="text-left align-middle">Status</th>
@@ -55,7 +57,11 @@
                                         <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Nama" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">															
                                     </div>
                                 </th>
-
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="No WA" name="phone_number" id="phone_number" value="{{ $param['phone_number'] }}" onchange="updateFilter()">                                                          
+                                    </div>
+                                </th>
                                 <th class="text-center align-middle">
                                     <div class="ui search focus">
                                         <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
@@ -107,6 +113,7 @@
                                     <td class="text-center align-middle">{{ $users->firstItem() + $key }}</td>
                                     <td class="text-left align-middle">{{ $user->email }}</td>
                                     <td class="text-left align-middle">{{ $user->name }}</td>
+                                    <td class="text-left align-middle">{{ $user->phone_number }}</td>
                                     <td class="text-left align-middle">{{ $user->type }}</td>
                                     <td class="text-left align-middle">{{ $user->role }}</td>
                                     <td class="text-left align-middle">{{ $user->status }}</td>
@@ -117,7 +124,7 @@
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-right">
                                                 @if ($user->status == 'Pengajuan')
-                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/form_verification?id='.$user->id) }}')">Verifikasi</a>
+                                                    <a class="dropdown-item" href="{{ url('management/user/form_verification?id='.$user->id) }}">Verifikasi</a>
                                                 @endif
                                                 <a class="dropdown-item" href="{{ url('management/user/edit?id='.$user->id) }}">Ubah</a>
                                                 <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/detail?id='.$user->id) }}')">Detail</a>
@@ -158,11 +165,12 @@
         function updateFilter() {
             var email = $('#email').val();
             var name = $('#name').val();
+            var phone_number = $('#phone_number').val();
             var type = $('#type').val();
             var role = $('#role').val();
             var status = $('#status').val();
             var limit = $('#limit').val();
-            location.href = '?email='+email+'&name='+name+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
+            location.href = '?email='+email+'&name='+name+'&phone_number='+phone_number+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

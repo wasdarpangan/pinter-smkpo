@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Apps;
 use Illuminate\Http\Request;
 
 class ApiController extends Controller
@@ -106,4 +107,42 @@ class ApiController extends Controller
 			abort(500);
 		}
 	}
+
+    public static function getStatuDevice()
+    {
+        $conf = Apps::first();
+
+        $url = getUrlEndPointWhatsapp().'/checking_key';
+        $curl = curl_init();
+
+        $datas = array(
+            'api_key' => $conf->api_key_watzap
+        );
+
+        $payload = json_encode($datas);
+
+        curl_setopt_array($curl, array(
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => '',
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 0,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => 'POST',
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => array(
+                'Content-Type: application/json'
+            ),
+        ));
+
+        $response = curl_exec($curl);
+
+        curl_close($curl);
+
+        $result = json_decode($response, true);
+
+        return $result;
+    }
 }

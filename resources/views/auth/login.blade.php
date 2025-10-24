@@ -37,10 +37,18 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" required name="password" placeholder="Enter your password">
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" required name="password" placeholder="Enter your password" id="myPassword">
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
                 {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui form mt-10 checkbox_sign">
+                <div class="inline field">
+                    <div class="ui checkbox mncheck">
+                        <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
+                        <label class="text-muted">Show Password</label>
+                    </div>
+                </div>
             </div>
             <div class="ui search focus mt-15">
                 {!! Captcha::display() !!}
@@ -54,7 +62,21 @@
         {!! Form::close() !!}
         <p class="mt-30">Or <a href="{{ url('password/reset') }}">Forgot Password</a></p>
         <p class="mb-0 mt-30">Don't have an account? <a href="{{ url('register') }}">Sign Up</a></p>
+        <p class="mb-0 mt-6"><a href="{{ url('file-sharing-pinter-smpko') }}">File Sharing PiNTER SMKPO</a></p>
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>
+@endsection
+
+@section('js')
+<script type="text/javascript">
+    function eyePassword() {
+        var show = $('#showPassword').prop('checked');
+        if (show) {
+            document.getElementById('myPassword').type = "text";
+        } else {
+            document.getElementById('myPassword').type = "password";
+        }
+    }
+</script>
 @endsection

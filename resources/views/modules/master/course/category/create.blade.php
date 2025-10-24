@@ -25,7 +25,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('order', null, ['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan','autocomplete'=>"off"]) !!}
+                                {!! Form::text('order', $order, ['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan','autocomplete'=>"off"]) !!}
                             </div>
                             {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
                         </div>

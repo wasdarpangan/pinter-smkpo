@@ -34,6 +34,14 @@
             .form-control::-webkit-input-placeholder { color: #cccccc; } /*support google chrome*/
             .form-control::-moz-input-placeholder { color: #cccccc; } /*support mozilla*/
             .form-control::-ms-input-placeholder { color: #cccccc; } /*support internet explorer*/
+            #icon-smkpo{
+                position: fixed;
+                bottom: 1.9vw;
+                right: 0;
+                width: 20vw;  /* 10% dari lebar viewport */
+                transform: translateY(40px);
+                transition: transform .3s;
+            }
         </style>
     </head>
 
@@ -56,9 +64,9 @@
 
                 </div>              
             </div>              
+            <img src="{{ asset('img/icon-smkpo.png') }}" id="icon-smkpo" alt="">
         </div>
         <!-- Signup End -->
-
         <script src="{{ asset('asse/js/jquery-3.3.1.min.js') }}"></script>
         <script src="{{ asset('asse/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
         <script src="{{ asset('asse/vendor/OwlCarousel/owl.carousel.js') }}"></script>

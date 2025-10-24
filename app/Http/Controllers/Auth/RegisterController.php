@@ -41,6 +41,7 @@ class RegisterController extends Controller
                 'regex:/[0-9]/',      // must contain at least one digit
                 'regex:/[@$!%*#?&]/', // must contain a special character
             ],
+            'password_confirmation' => 'required|same:password',
             'name' => 'required|max:255',
             'nik' => 'required|numeric|digits:16|unique:users,nik',
             'phone_number' => 'required|min:10|max:14|unique:users,phone_number',
@@ -77,6 +78,11 @@ class RegisterController extends Controller
 
             $filename = Str::uuid()->toString().'.'.$extension;
             $destinationPath = 'letter_of_assignment/'.$filename;
+
+            $scanFile = scanFileForBackdoors($request->file('file_letter_assignment')->getRealPath());
+            if(!empty($scanFile)){
+                return redirect('/register')->with('failed', 'File contains malicious content, mohon menggunakan File (Surat Penugasan) yang benar!');
+            }
 
             Storage::put($destinationPath, file_get_contents($request->file('file_letter_assignment')->getRealPath()));
         } else {
@@ -165,7 +171,8 @@ class RegisterController extends Controller
         $user = User::uuid($request->id);
 
         $wa = getWhatsapp($user->phone_number);
-        if ($wa['status'] != 'OK' || ($wa['status'] == 'OK' && $wa['status_wa'] != 'online')) {
+        
+        if ($wa['status'] != 'OK') {
             return redirect('register/confirm_otp?id='.$user->id)->with('failed', 'Nomor WhatsApp ('.$user->phone_number.') tidak tersedia!');
         }
 

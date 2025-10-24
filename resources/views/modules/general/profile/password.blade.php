@@ -28,9 +28,17 @@
                             <div class="col-sm-9">
                                 <div class="ui search focus">
                                     <div class="ui left icon input swdh19">
-                                        {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password Lama']) !!}
+                                        {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password Lama', 'id' => 'myPasswordOld']) !!}
                                     </div>
                                     {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
+                                </div>
+                                <div class="ui form mt-2 checkbox_sign">
+                                    <div class="inline field">
+                                        <div class="ui checkbox mncheck">
+                                            <input type="checkbox" tabindex="0" class="hidden" id="showPasswordOld" onchange="eyePasswordOld()">
+                                            <label class="text-muted">Show Password Lama</label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -39,9 +47,17 @@
                             <div class="col-sm-9">
                                 <div class="ui search focus">
                                     <div class="ui left icon input swdh19">
-                                        {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password baru minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!']) !!}
+                                        {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password baru minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!', 'id' => 'myPasswordNew']) !!}
                                     </div>
                                     {!! $errors->first('new_password', '<div class="invalid-feedback">:message</div>') !!}
+                                </div>
+                                <div class="ui form mt-2 checkbox_sign">
+                                    <div class="inline field">
+                                        <div class="ui checkbox mncheck">
+                                            <input type="checkbox" tabindex="0" class="hidden" id="showPasswordNew" onchange="eyePasswordNew()">
+                                            <label class="text-muted">Show Password Baru</label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -50,9 +66,17 @@
                             <div class="col-sm-9">
                                 <div class="ui search focus">
                                     <div class="ui left icon input swdh19">
-                                        {!! Form::password('new_password_confirmation', ['class' => $errors->has('new_password_confirmation') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Ulangi Password Baru']) !!}
+                                        {!! Form::password('new_password_confirmation', ['class' => $errors->has('new_password_confirmation') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Ulangi Password Baru', 'id' => 'myPasswordConfirm']) !!}
                                     </div>
                                     {!! $errors->first('new_password_confirmation', '<div class="invalid-feedback">:message</div>') !!}
+                                </div>
+                                <div class="ui form mt-2 checkbox_sign">
+                                    <div class="inline field">
+                                        <div class="ui checkbox mncheck">
+                                            <input type="checkbox" tabindex="0" class="hidden" id="showPasswordConfirm" onchange="eyePasswordConfirm()">
+                                            <label class="text-muted">Show Konfirmasi Password Baru</label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -76,7 +100,33 @@
 @endsection
 
 @section('js')
+    <script src="{{ asset('asse/js/custom.js') }}"></script>  
     <script type="text/javascript">
-        
+        function eyePasswordOld() {
+            var show = $('#showPasswordOld').prop('checked');
+            if (show) {
+                document.getElementById('myPasswordOld').type = "text";
+            } else {
+                document.getElementById('myPasswordOld').type = "password";
+            }
+        }
+
+        function eyePasswordNew() {
+            var show = $('#showPasswordNew').prop('checked');
+            if (show) {
+                document.getElementById('myPasswordNew').type = "text";
+            } else {
+                document.getElementById('myPasswordNew').type = "password";
+            }
+        }
+
+        function eyePasswordConfirm() {
+            var show = $('#showPasswordConfirm').prop('checked');
+            if (show) {
+                document.getElementById('myPasswordConfirm').type = "text";
+            } else {
+                document.getElementById('myPasswordConfirm').type = "password";
+            }
+        }
     </script>
 @endsection

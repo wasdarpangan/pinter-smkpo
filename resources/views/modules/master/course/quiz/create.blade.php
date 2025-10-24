@@ -52,9 +52,9 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Durasi <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::number('duration', null, ['class' => $errors->has('duration') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : 1200']) !!}
+                                {!! Form::number('duration', $duration, ['class' => $errors->has('duration') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : 20']) !!}
                             </div>
-                            <small class="text-muted">Detik</small>
+                            <small class="text-muted">Menit</small>
                             {!! $errors->first('duration', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
