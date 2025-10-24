@@ -30,7 +30,7 @@ Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard'
 Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);
 Route::any('mycourse/{action}', [App\Http\Controllers\MyCourseController::class, 'manage']);
 Route::any('mycertificate/{action}', [App\Http\Controllers\MyCertificateController::class, 'manage']);
-Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
+// Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
 Route::any('ticket/{action}', [App\Http\Controllers\TicketController::class, 'manage']);
 Route::any('profile/{action}', [App\Http\Controllers\HomeController::class, 'profile']);
 Route::any('general/{action}', [App\Http\Controllers\HomeController::class, 'general']);
@@ -49,6 +49,6 @@ Route::any('master/course/{course_id}/content/{action}', [App\Http\Controllers\M
 Route::any('master/course/{course_id}/question/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuestion']);
 Route::any('master/course/{course_id}/quiz/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuiz']);
 Route::any('master/course/{course_id}/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSurvey']);
-Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event']);
+// Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event']);
 Route::any('master/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'survey']);
 Route::any('monitoring/course/{action}', [App\Http\Controllers\MonitoringController::class, 'course']);
