@@ -36,7 +36,7 @@ Route::any('profile/{action}', [App\Http\Controllers\HomeController::class, 'pro
 Route::any('general/{action}', [App\Http\Controllers\HomeController::class, 'general']);
 
 Route::any('management/user/{action}', [App\Http\Controllers\ManagementController::class, 'user']);
-Route::any('setting/role/{action}', [App\Http\Controllers\SettingController::class, 'role']);
+// Route::any('setting/role/{action}', [App\Http\Controllers\SettingController::class, 'role']);
 Route::any('setting/app/{action}', [App\Http\Controllers\SettingController::class, 'app']);
 Route::any('setting/watzap/{action}', [App\Http\Controllers\SettingController::class, 'watzap']);
 Route::any('sharing/dashboard/{action}', [App\Http\Controllers\SharingController::class, 'dashboard']);
