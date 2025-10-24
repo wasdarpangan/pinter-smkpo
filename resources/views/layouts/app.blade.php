@@ -227,9 +227,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/watzap/index') }}" class="sub_menu--link {{ Active::check('setting/watzap', true) }}">Whatsapp</a>
                                 </li>
-                                <li class="sub_menu--item">
+                                <!-- <li class="sub_menu--item">
                                     <a href="{{ url('setting/role/index') }}" class="sub_menu--link {{ Active::check('setting/role', true) }}">Role</a>
-                                </li>
+                                </li> -->
                             </ul>
                         </li>
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing']) }}">
