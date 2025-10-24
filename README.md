@@ -38,7 +38,11 @@ MAIL_FROM_NAME="${APP_NAME}"
 3. **Instalasi website**
 ```bash
 php artisan key:generate
+
+php artisan migrate:status
+php artisan migrate --pretend
 php artisan migrate
+
 php artisan laravolt:indonesia:seed
 ```
 
