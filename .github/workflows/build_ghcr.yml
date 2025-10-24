@@ -125,27 +125,27 @@ jobs:
         printf "CAPTCHA_SITEKEY=%s\n" "${{ secrets.CAPTCHA_SITEKEY }}" >> .env
         printf "JWT_SECRET=%s\n" "" >> .env
     
-    # - name: Build and Push Docker Image
-    #   run: |
-    #     docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
-    #       -t ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_TAG }}:latest -f Dockerfile
+    - name: Build and Push Docker Image
+      run: |
+        docker buildx build . --platform linux/arm64,linux/amd64 --no-cache --push \
+          -t ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_TAG }}:latest -f Dockerfile
     
-    - name: Try pull image
-      run: docker pull ghcr.io/${{ github.repository_owner }}/pinter_smkpo_stg:latest
+    # - name: Try pull image
+    #   run: docker pull ghcr.io/${{ github.repository_owner }}/pinter_smkpo_stg:latest
     
-    # - name: Deploy to VPS
-    #   uses: appleboy/ssh-action@v0.1.10
-    #   with:
-    #     host: ${{ secrets.VPS_HOST }}
-    #     username: ${{ secrets.VPS_USER }}
-    #     key: ${{ secrets.VPS_SSH_KEY }}
-    #     script: |
-    #       export CR_PAT="${{ secrets.GHCR_PAT }}"
-    #       echo $CR_PAT | docker login ghcr.io -u fandratt --password-stdin
-    #       docker pull ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_TAG }}:latest
-    #       docker stop ${{ env.CONTAINER_NAME }} || true
-    #       docker rm ${{ env.CONTAINER_NAME }} || true
-    #       docker run -d --name ${{ env.CONTAINER_NAME }} --network bpom/smkpo/data ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_TAG }}:latest
+    - name: Deploy to VPS
+      uses: appleboy/ssh-action@v0.1.10
+      with:
+        host: ${{ secrets.VPS_HOST }}
+        username: ${{ secrets.VPS_USER }}
+        key: ${{ secrets.VPS_SSH_KEY }}
+        script: |
+          export CR_PAT="${{ secrets.GHCR_PAT }}"
+          echo $CR_PAT | docker login ghcr.io -u fandratt --password-stdin
+          docker pull ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_TAG }}:latest
+          docker stop ${{ env.CONTAINER_NAME }} || true
+          docker rm ${{ env.CONTAINER_NAME }} || true
+          docker run -d --name ${{ env.CONTAINER_NAME }} --network bpom/smkpo/data ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_TAG }}:latest
     
     - name: Logout from Docker
       run: docker logout
