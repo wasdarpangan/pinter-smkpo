@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
     Route::get('file-sharing-pinter-smpko/download/{id}', [App\Http\Controllers\FileSmkpoController::class, 'download'])->name('downloadSmkpo');
     Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
+    Route::get('file-sharing-pinter-smpko/preview/{id}', [App\Http\Controllers\FileSmkpoController::class, 'preview'])->name('file.preview');
 });
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);

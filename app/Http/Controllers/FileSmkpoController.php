@@ -10,6 +10,7 @@ use DB;
 
 class FileSmkpoController extends Controller
 {
+
     public function index()
     {
         //$data = Sharing::whereNull('deleted_at')->whereNotNull('file')->orderBy('created_at','asc')->get();
@@ -47,22 +48,25 @@ class FileSmkpoController extends Controller
             'Content-Type' => mime_content_type($path),
         ]);
     }
+
+    public function preview(Request $request) {
+        if (!Str::isUuid($request->id)) {
+            abort(404);
+        }
+        $data = Sharing::where('id', $request->id)->whereNull('deleted_at')->first();
+        if (empty($data) || empty($data->file)) {
+            abort(404);
+        }
+        $path = storage_path('app/public/' . $data->file);
+        if (!file_exists($path)) {
+            abort(404);
+        }
+        $mime = mime_content_type($path);
+        $disposition = in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/gif']) ? 'inline' : 'attachment';
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => $disposition . '; filename="' . basename($path) . '"',
+        ]);
+    }
+
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
