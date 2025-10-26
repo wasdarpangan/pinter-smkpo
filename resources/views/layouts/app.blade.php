@@ -175,12 +175,6 @@
                             </a>
                     </li>
                     @endif
-                    <!-- <li class="menu--item">
-                        <a href="{{ url('file-sharing-pinter-smpko') }}" class="menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
-                          <i class='uil uil-file menu--icon'></i>
-                          <span class="menu--label">Informasi SMKPO</span>
-                        </a>
-                    </li> -->
                 </ul>
             </div>
             @if (isAdmin())
