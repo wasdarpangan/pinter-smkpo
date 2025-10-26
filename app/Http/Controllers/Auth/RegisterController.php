@@ -125,7 +125,7 @@ class RegisterController extends Controller
             'role'                   => 'Peserta',
             'status'                 => 'Pengajuan',
             'otp'                    => $otp,
-            'validity_time'          => now()->addMinutes(3),
+
         ]);
 
         $phone_number = $user->phone_number;
@@ -220,7 +220,7 @@ class RegisterController extends Controller
         } while ($exist);
 
         $user->otp           = $otp;
-        $user->validity_time = now()->addMinutes(3);
+
         $user->save();
 
         $cacheKey = 'otp_timer_' . $user->id;
@@ -255,7 +255,7 @@ class RegisterController extends Controller
         ]);
 
         $user = User::uuid($request->id);
-        if ($user->otp == $request->otp && $user->validity_time > now()) {
+        if ($user->otp == $request->otp) {
             $user->status                   = 'Aktif';
             $user->phone_number_verified_at = date('Y-m-d H:i:s');
             $user->otp                      = null;
@@ -263,10 +263,6 @@ class RegisterController extends Controller
             return LoginController::putSessionLogin($user);
         } else {
             $message = 'Kode OTP tidak sesuai!';
-
-            if($user->validity_time < now()){
-                $message = 'Kode OTP sudah kedaluwarsa!';
-            }
 
             return back()->with('failed', $message)->withInput();
         }
@@ -294,8 +290,6 @@ class RegisterController extends Controller
             } while ($exist);
     
             $user->otp = $otp;
-            $user->validity_time = now()->addMinutes(5);
-            $user->validity_time = now()->addMinutes(3);
             $user->save();
     
             $phone_number = $user->phone_number;
