@@ -20,8 +20,10 @@
                 <div class="card file-card p-3 text-center shadow-sm">
                     <i class="fas fa-file-pdf fa-3x text-danger"></i>
                     <h5 class="mt-2">{{$item->title}}</h5>
-                        <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="btn btn-success btn-sm mt-2 me-2">Pratinjau</a>
-                        <a target="_blank" href="{{url('file-sharing-pinter-smpko/download/'.$item->id)}}" class="btn btn-primary btn-sm mt-2">Unduh</a>
+                        <div class="d-flex justify-content-center gap-2 mt-2">
+                            <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="btn btn-success btn-sm flex-fill" style="min-width: 90px; max-width: 140px;">Pratinjau</a>
+                            <a target="_blank" href="{{url('file-sharing-pinter-smpko/download/'.$item->id)}}" class="btn btn-primary btn-sm flex-fill" style="min-width: 90px; max-width: 140px;">Unduh</a>
+                        </div>
                 </div>
             </div>
             @endforeach
