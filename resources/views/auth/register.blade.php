@@ -58,11 +58,11 @@
             <div class="ui search focus mt-15" id="nip_pegawas" style="display: none;">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" 
-                        @if(ENV('APP_ENV') == 'local')
+                        {{-- @if(ENV('APP_ENV') == 'local')
                             value="123456789012345678"
-                        @else
+                        @else --}}
                             value="{{ old('nip') }}"
-                        @endif
+                        {{-- @endif --}}
                         onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
                     <div class="form-control-counter" id="btn-cek-siasn" data-purpose="form-control-counter" onclick="check_siasn();">
                         <span class="fa fa-search"></span> SIASN
@@ -74,11 +74,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('name') is-invalid @enderror" type="text" name="name" placeholder="Nama Lengkap" 
-                    @if(ENV('APP_ENV') == 'local')
+                    {{-- @if(ENV('APP_ENV') == 'local')
                         value="Zoel"
-                    @else
+                    @else --}}
                         value="{{ old('name') }}"
-                    @endif
+                    {{-- @endif --}}
                     >															
                     <i class="uil uil-user icon icon2"></i>                    
                 </div>
@@ -87,11 +87,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('nik') is-invalid @enderror" type="text" maxlength="18" name="nik" placeholder="Nomor Induk Kependudukan (NIK)" 
-                    @if(ENV('APP_ENV') == 'local')
-                        value="9876543210987654"
-                    @else
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="9876543210987654" --}}
+                    {{-- @else --}}
                         value="{{ old('nik') }}"
-                    @endif
+                    {{-- @endif --}}
                     onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
                     <i class="uil uil-file icon icon2"></i>                    
                 </div>
@@ -100,11 +100,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('address') is-invalid @enderror" type="text" name="address" placeholder="Alamat Lengkap" 
-                    @if(ENV('APP_ENV') == 'local')
-                        value="Dummy Address, 123 Main St"
-                    @else
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Dummy Address, 123 Main St" --}}
+                    {{-- @else --}}
                         value="{{ old('address') }}"
-                    @endif
+                    {{-- @endif --}}
                     >															
                     <i class="uil uil-location-pin-alt icon icon2"></i>                    
                 </div>
@@ -113,11 +113,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('email') is-invalid @enderror" type="email" name="email" placeholder="Email Yang Masih Aktif" 
-                    @if(ENV('APP_ENV') == 'local')
-                        value="katsurito12@gmail.com"
-                    @else
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="katsurito12@gmail.com" --}}
+                    {{-- @else --}}
                         value="{{ old('email') }}"
-                    @endif
+                    {{-- @endif --}}
                     >															
                     <i class="uil uil-fast-mail-alt icon icon2"></i>                    
                 </div>
@@ -126,11 +126,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('phone_number') is-invalid @enderror" maxlength="15" type="text" name="phone_number" id="phone_number" placeholder="Nomor WhatsApp Yang Masih Aktif" 
-                    @if(ENV('APP_ENV') == 'local')
+                    {{-- @if(ENV('APP_ENV') == 'local')
                         value="081937405027"
-                    @else
+                    @else --}}
                         value="{{ old('phone_number') }}"
-                    @endif
+                    {{-- @endif --}}
                     onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
                     <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_contact();">
                         <span class="fa fa-search"></span> Check Nomor
@@ -143,11 +143,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('company_name') is-invalid @enderror" type="text" name="company_name" placeholder="Nama Perusahaan Anda" 
-                    @if(ENV('APP_ENV') == 'local')
-                        value="Dummy Company Inc."
-                    @else
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Dummy Company Inc." --}}
+                    {{-- @else --}}
                         value="{{ old('company_name') }}"
-                    @endif
+                    {{-- @endif --}}
                     >															
                     <i class="uil uil-building icon icon2"></i>                    
                 </div>
@@ -156,11 +156,11 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('position') is-invalid @enderror" type="text" name="position" placeholder="Jabatan Anda" 
-                    @if(ENV('APP_ENV') == 'local')
-                        value="Dummy Position"
-                    @else
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Dummy Position" --}}
+                    {{-- @else --}}
                         value="{{ old('position') }}"
-                    @endif
+                    {{-- @endif --}}
                     maxlength="350">															
                     <i class="uil uil-user-times icon icon2"></i>                    
                 </div>
@@ -177,9 +177,9 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password" id="myPassword"
-                    @if(ENV('APP_ENV') == 'local')
-                        value="Password8!@"
-                    @endif
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Password8!@" --}}
+                    {{-- @endif --}}
                     >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
@@ -197,9 +197,9 @@
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm"
-                    @if(ENV('APP_ENV') == 'local')
-                        value="Password8!@"
-                    @endif
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Password8!@" --}}
+                    {{-- @endif --}}
                     >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
