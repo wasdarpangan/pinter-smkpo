@@ -167,6 +167,14 @@
                             </a>
                         @endif
                     </li>
+                    @if (!isAdmin())
+                    <li class="menu--item">
+                        <a href="{{ url('file-sharing-pinter-smpko') }}" target="_blank" class="menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
+                            <i class='uil uil-file menu--icon'></i>
+                            <span class="menu--label">Informasi SMKPO</span>
+                        </a>
+                    </li>
+                    @endif
                 </ul>
             </div>
             @if (isAdmin())
@@ -233,9 +241,9 @@
                             </ul>
                         </li>
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing']) }}">
-                            <label class="menu--link {{ Active::check('sharing', true) }}" title="Setting">
+                            <label class="menu--link {{ Active::check('sharing', true) }}" title="Informasi SMKPO">
                                 <i class='uil uil-file menu--icon'></i>
-                                <span class="menu--label">File Sharing</span>
+                                <span class="menu--label">Informasi SMKPO</span>
                             </label>
                             <ul class="sub_menu">
                                 {{-- <li class="sub_menu--item">

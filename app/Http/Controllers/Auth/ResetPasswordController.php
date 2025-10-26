@@ -60,7 +60,9 @@ class ResetPasswordController extends Controller
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
         ]);
 
-        $user = User::where('phone_number', getTextSanitation($request->phone_number))->where('otp', getTextSanitation($request->otp))->whereNull('deleted_at')->first();
+        $user = User::where('phone_number', getTextSanitation($request->phone_number))
+                    ->where('otp', getTextSanitation($request->otp))
+                    ->whereNull('deleted_at')->first();
         if ($user) {
             $user->password = bcrypt($request->password);
             $user->otp = null;

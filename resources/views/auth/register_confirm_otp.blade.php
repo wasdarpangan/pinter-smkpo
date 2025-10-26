@@ -110,7 +110,7 @@
             element.classList.add("btn-success");
         }
 
-        timer(30);
+        timer({{ $remainingTime }});
 
         function delete_user(uuid) {
             if (uuid == '') {

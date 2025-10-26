@@ -30,14 +30,24 @@
         {!! Form::open(['url' => 'login', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('username') is-invalid @enderror" type="text" required name="username" placeholder="Masukkan email atau nomor whatsapp anda" value="{{ old('username') }}">															
+                    <input class="prompt srch_explore @error('username') is-invalid @enderror" type="text" required name="username" placeholder="Masukkan email atau nomor whatsapp anda" 
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="superadmin@pom.go.id" --}}
+                    {{-- @else --}}
+                        value="{{ old('username') }}"
+                    {{-- @endif --}}
+                    >															
                     <i class="uil uil-envelope icon icon2"></i>                    
                 </div>
                 {!! $errors->first('username', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" required name="password" placeholder="Masukkan kata sandi Anda" id="myPassword">
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" required name="password" placeholder="Masukkan kata sandi Anda" id="myPassword"
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="123123" --}}
+                    {{-- @endif --}}
+                    >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
                 {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
@@ -62,7 +72,7 @@
         {!! Form::close() !!}
         <p class="mt-30">atau <a href="{{ url('password/reset') }}">Atur ulang kata sandi</a></p>
         <p class="mb-0 mt-30">Belum memiliki akun? <a href="{{ url('register') }}">Daftar</a></p>
-        <p class="mb-0 mt-6"><a href="{{ url('file-sharing-pinter-smpko') }}">File Sharing PiNTER SMKPO</a></p>
+        <!-- <p class="mb-0 mt-6"><a href="{{ url('file-sharing-pinter-smpko') }}">File Sharing PiNTER SMKPO</a></p> -->
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>

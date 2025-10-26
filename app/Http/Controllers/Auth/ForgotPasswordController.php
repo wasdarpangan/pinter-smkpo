@@ -9,6 +9,11 @@ use App\Models\User;
 
 class ForgotPasswordController extends Controller
 {
+    public function __construct()
+    {
+        $this->isNotProduction = isNotProduction();
+    }
+
     public function showLinkRequestForm()
     {
         return view('auth.passwords.email');
@@ -93,16 +98,21 @@ class ForgotPasswordController extends Controller
                 $exist = User::where('otp', $otp)->exists();
             } while ($exist);
 
-            $user->otp = $otp;
+            $user->otp           = $otp;
             $user->save();
 
             $phone_number = $user->phone_number;
-            $message_wa = "*Halo Sobat ".config('app.name')."*\n\nKode OTP kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
-            sendMessageWa(getTokenWhatsapp(), $phone_number, $message_wa);
+            $message_otp = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
+
+            if($this->isNotProduction){
+                sendTelegramMessage($message_otp);
+            } else {
+                sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
+            }
 
             return redirect('password/confirm_otp?phone='.$user->phone_number);
         } else {
-            return back()->with('failed', 'Nomor Whatsapp tidak ditemukan!')->withInput();
+            return back()->with('failed', 'Nomor telepon tidak ditemukan!')->withInput();
         }
     }
 }

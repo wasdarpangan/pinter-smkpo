@@ -57,7 +57,13 @@
             </div>
             <div class="ui search focus mt-15" id="nip_pegawas" style="display: none;">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" value="{{ old('nip') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
+                    <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" 
+                        {{-- @if(ENV('APP_ENV') == 'local')
+                            value="123456789012345678"
+                        @else --}}
+                            value="{{ old('nip') }}"
+                        {{-- @endif --}}
+                        onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
                     <div class="form-control-counter" id="btn-cek-siasn" data-purpose="form-control-counter" onclick="check_siasn();">
                         <span class="fa fa-search"></span> SIASN
                     </div>
@@ -67,36 +73,66 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('name') is-invalid @enderror" type="text" name="name" placeholder="Nama Lengkap" value="{{ old('name') }}">															
+                    <input class="prompt srch_explore @error('name') is-invalid @enderror" type="text" name="name" placeholder="Nama Lengkap" 
+                    {{-- @if(ENV('APP_ENV') == 'local')
+                        value="Zoel"
+                    @else --}}
+                        value="{{ old('name') }}"
+                    {{-- @endif --}}
+                    >															
                     <i class="uil uil-user icon icon2"></i>                    
                 </div>
                 {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('nik') is-invalid @enderror" type="text" maxlength="18" name="nik" placeholder="Nomor Induk Kependudukan (NIK)" value="{{ old('nik') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
+                    <input class="prompt srch_explore @error('nik') is-invalid @enderror" type="text" maxlength="18" name="nik" placeholder="Nomor Induk Kependudukan (NIK)" 
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="9876543210987654" --}}
+                    {{-- @else --}}
+                        value="{{ old('nik') }}"
+                    {{-- @endif --}}
+                    onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
                     <i class="uil uil-file icon icon2"></i>                    
                 </div>
                 {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('address') is-invalid @enderror" type="text" name="address" placeholder="Alamat Lengkap" value="{{ old('address') }}">															
+                    <input class="prompt srch_explore @error('address') is-invalid @enderror" type="text" name="address" placeholder="Alamat Lengkap" 
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Dummy Address, 123 Main St" --}}
+                    {{-- @else --}}
+                        value="{{ old('address') }}"
+                    {{-- @endif --}}
+                    >															
                     <i class="uil uil-location-pin-alt icon icon2"></i>                    
                 </div>
                 {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('email') is-invalid @enderror" type="email" name="email" placeholder="Email Yang Masih Aktif" value="{{ old('email') }}">															
+                    <input class="prompt srch_explore @error('email') is-invalid @enderror" type="email" name="email" placeholder="Email Yang Masih Aktif" 
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="katsurito12@gmail.com" --}}
+                    {{-- @else --}}
+                        value="{{ old('email') }}"
+                    {{-- @endif --}}
+                    >															
                     <i class="uil uil-fast-mail-alt icon icon2"></i>                    
                 </div>
                 {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('phone_number') is-invalid @enderror" maxlength="15" type="text" name="phone_number" id="phone_number" placeholder="Nomor WhatsApp Yang Masih Aktif" value="{{ old('phone_number') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
-                    <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_wa();">
+                    <input class="prompt srch_explore @error('phone_number') is-invalid @enderror" maxlength="15" type="text" name="phone_number" id="phone_number" placeholder="Nomor WhatsApp Yang Masih Aktif" 
+                    {{-- @if(ENV('APP_ENV') == 'local')
+                        value="081937405027"
+                    @else --}}
+                        value="{{ old('phone_number') }}"
+                    {{-- @endif --}}
+                    onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
+                    <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_contact();">
                         <span class="fa fa-search"></span> Check Nomor
                     </div>
                     <i class="uil uil-whatsapp icon icon2"></i>                    
@@ -106,14 +142,26 @@
             </div>        
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('company_name') is-invalid @enderror" type="text" name="company_name" placeholder="Nama Perusahaan Anda" value="{{ old('company_name') }}">															
+                    <input class="prompt srch_explore @error('company_name') is-invalid @enderror" type="text" name="company_name" placeholder="Nama Perusahaan Anda" 
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Dummy Company Inc." --}}
+                    {{-- @else --}}
+                        value="{{ old('company_name') }}"
+                    {{-- @endif --}}
+                    >															
                     <i class="uil uil-building icon icon2"></i>                    
                 </div>
                 {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('position') is-invalid @enderror" type="text" name="position" placeholder="Jabatan Anda" value="{{ old('position') }}" maxlength="350">															
+                    <input class="prompt srch_explore @error('position') is-invalid @enderror" type="text" name="position" placeholder="Jabatan Anda" 
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Dummy Position" --}}
+                    {{-- @else --}}
+                        value="{{ old('position') }}"
+                    {{-- @endif --}}
+                    maxlength="350">															
                     <i class="uil uil-user-times icon icon2"></i>                    
                 </div>
                 {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
@@ -128,7 +176,11 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password" id="myPassword">
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password" id="myPassword"
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Password8!@" --}}
+                    {{-- @endif --}}
+                    >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
                 <small class="text-muted">Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
@@ -144,7 +196,11 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm">
+                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm"
+                    {{-- @if(ENV('APP_ENV') == 'local') --}}
+                        {{-- value="Password8!@" --}}
+                    {{-- @endif --}}
+                    >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
                 {!! $errors->first('password_confirmation', '<div class="invalid-feedback">:message</div>') !!}
@@ -175,8 +231,8 @@
 
 @section('js')
 <script type="text/javascript">
-function check_wa() {
-    var number = $('#phone_number').val();
+function check_wa(number) {
+    // var number = $('#phone_number').val(); // This line is no longer needed as number is passed as a parameter
     if (number.length <10) {
         swal({
             title: "Failed!",
@@ -209,9 +265,40 @@ function check_wa() {
             },
             error:function (exception) {
                 swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+                $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
             }
         });
     }
+}
+
+function check_telegram(number) {
+    $('#btn-cek-wa').html('Loading...');
+
+    $.ajax({
+        url: '{{ url('get/telegram') }}',
+        type: 'post',
+        data: {
+            number: number,
+            "_token": "{{ csrf_token() }}",
+        },
+        success: function(data) {
+            console.log(data);
+            if (data.status == 'OK') {
+                swal({
+                    title: "Telegram Valid!",
+                    text: "<b>Bot Telegram : "+data.title+"</b>",
+                    type: "success",
+                    html: true
+                });
+            } else {
+                swal("Gagal", data.message+" !!", "error");
+            }
+            $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
+        },
+        error:function (exception) {
+            swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+        }
+    });
 }
 
 function check_siasn() {
@@ -269,6 +356,27 @@ function eyePasswordConfirm() {
         document.getElementById('myPasswordConfirm').type = "text";
     } else {
         document.getElementById('myPasswordConfirm').type = "password";
+    }
+}
+
+function check_contact() {
+    var number = $('#phone_number').val();
+    if (number.length < 10) {
+        swal({
+            title: "Failed!",
+            text: "<b>Nomor minimal 10 karakter</b>",
+            type: "error",
+            html: true
+        });
+        return;
+    }
+
+    isNotProduction = {{ isNotProduction() }}
+
+    if (isNotProduction) {
+        check_telegram(number);
+    } else {
+        check_wa(number);
     }
 }
 
