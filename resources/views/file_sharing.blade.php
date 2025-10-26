@@ -4,7 +4,7 @@
 
 @section('content')
    <div class="container mt-5">
-        <h2 class="text-center mb-4">📂 File Sharing PiNTER SMKPO</h2>
+        <h2 class="text-center mb-4">📂 Pusat Informasi PiNTER SMKPO</h2>
         <div class="row">
             @foreach ($data as $item)
             <div class="col-md-4 mt-1">
@@ -12,9 +12,9 @@
                     <i class="fas fa-file-pdf fa-3x text-danger"></i>
                     <h5 class="mt-2">{{$item->title}}</h5>
                     @if (empty($item->parent_id))
-                        <a href="{{url('file-sharing-pinter-smpko/view/'.$item->id)}}" class="btn btn-success btn-sm mt-2">View</a>
+                        <a href="{{url('file-sharing-pinter-smpko/view/'.$item->id)}}" class="btn btn-success btn-sm mt-2">Buka</a>
                     @else
-                        <a target="_blank" href="{{url('file-sharing-pinter-smpko/download/'.$item->id)}}" class="btn btn-primary btn-sm mt-2">Download</a>
+                        <a target="_blank" href="{{url('file-sharing-pinter-smpko/download/'.$item->id)}}" class="btn btn-primary btn-sm mt-2">Unduh</a>
                     @endif
                 </div>
             </div>

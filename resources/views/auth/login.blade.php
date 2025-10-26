@@ -72,7 +72,7 @@
         {!! Form::close() !!}
         <p class="mt-30">atau <a href="{{ url('password/reset') }}">Atur ulang kata sandi</a></p>
         <p class="mb-0 mt-30">Belum memiliki akun? <a href="{{ url('register') }}">Daftar</a></p>
-        <p class="mb-0 mt-6"><a href="{{ url('file-sharing-pinter-smpko') }}">File Sharing PiNTER SMKPO</a></p>
+        <!-- <p class="mb-0 mt-6"><a href="{{ url('file-sharing-pinter-smpko') }}">File Sharing PiNTER SMKPO</a></p> -->
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>
