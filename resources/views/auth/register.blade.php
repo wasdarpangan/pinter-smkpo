@@ -196,7 +196,11 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm">
+                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm"
+                    @if(ENV('APP_ENV') == 'local')
+                        value="Password8!@"
+                    @endif
+                    >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
                 {!! $errors->first('password_confirmation', '<div class="invalid-feedback">:message</div>') !!}

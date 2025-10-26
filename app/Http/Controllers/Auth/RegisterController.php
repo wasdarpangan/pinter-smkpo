@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Providers\RouteServiceProvider;
 use App\Models\User;
-use Storage, Session, Cache;
+use Storage, Session;
 
 class RegisterController extends Controller
 {
@@ -136,14 +136,10 @@ class RegisterController extends Controller
         } else {
             sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
         }
-        // set session temporary id
+
         session(['tmp_id' => $user->id]);
-
-        $cacheKey = 'otp_timer_' . $user->id;
-
-        if (!Cache::has($cacheKey)) {
-            Cache::put($cacheKey, now()->addMinutes(1), 60);
-        }
+        $sessionKey = 'otp_timer_' . $user->id;
+        session([$sessionKey => now()->addMinutes(1)->getTimestamp()]);
 
         return redirect('register/confirm_otp?id='.$user->id);
     }
@@ -156,9 +152,9 @@ class RegisterController extends Controller
                 abort(404);
             }
 
-            $cacheKey       = 'otp_timer_' . $user->id;
-            $otpTimerEndsAt = Cache::get($cacheKey);
-            $remainingTime  = $otpTimerEndsAt ? $otpTimerEndsAt->diffInSeconds(now()) : 0;
+            $sessionKey     = 'otp_timer_' . $user->id;
+            $otpTimerEndsAt = session($sessionKey);
+            $remainingTime  = $otpTimerEndsAt ? min(60, max(0, (is_object($otpTimerEndsAt) ? $otpTimerEndsAt->timestamp : $otpTimerEndsAt) - now()->timestamp)) : 0;
 
             return view('auth.register_confirm_otp', compact('user', 'remainingTime'));
         } else {
@@ -219,12 +215,11 @@ class RegisterController extends Controller
             $exist = User::where('otp', $otp)->exists();
         } while ($exist);
 
-        $user->otp           = $otp;
-
+        $user->otp = $otp;
         $user->save();
 
-        $cacheKey = 'otp_timer_' . $user->id;
-        Cache::put($cacheKey, now()->addMinutes(1), 60);
+        $sessionKey = 'otp_timer_' . $user->id;
+        session([$sessionKey => now()->addMinutes(1)->getTimestamp()]);
 
         $phone_number = $user->phone_number;
         $message      = '';
@@ -237,8 +232,6 @@ class RegisterController extends Controller
             sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
             $message = 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$phone_number.')';
         }
-
-
 
         return redirect('register/confirm_otp?id='.$user->id)->with('success', $message);
     }
@@ -260,10 +253,13 @@ class RegisterController extends Controller
             $user->phone_number_verified_at = date('Y-m-d H:i:s');
             $user->otp                      = null;
             $user->save();
+
+            $sessionKey = 'otp_timer_' . $user->id;
+            session()->forget([$sessionKey, 'tmp_id']);
+            
             return LoginController::putSessionLogin($user);
         } else {
             $message = 'Kode OTP tidak sesuai!';
-
             return back()->with('failed', $message)->withInput();
         }
     }
@@ -279,7 +275,7 @@ class RegisterController extends Controller
             'g-recaptcha-response.captcha'  => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
         ]);
 
-        $message      = '';
+        $message = '';
 
         $user = User::uuid($request->id);
         if ($user->phone_number != $request->new_phone_number) {
@@ -291,7 +287,10 @@ class RegisterController extends Controller
     
             $user->otp = $otp;
             $user->save();
-    
+
+            $sessionKey = 'otp_timer_' . $user->id;
+            session([$sessionKey => now()->addMinutes(1)->getTimestamp()]);
+
             $phone_number = $user->phone_number;
             $message_otp  = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *" . $otp . "*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
 
@@ -302,7 +301,6 @@ class RegisterController extends Controller
                 sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
                 $message = 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$user->phone_number.')';
             }
-
 
             return redirect('register/confirm_otp?id='.$user->id)->with('success', $message);
         } else {
