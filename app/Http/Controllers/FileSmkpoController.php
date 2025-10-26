@@ -42,9 +42,11 @@ class FileSmkpoController extends Controller
         if(empty($data)){
             abort(404);
         }
-        $path = storage_path('app/public/'.$data->file); // Sesuaikan dengan lokasi file PDF
-
-        return response()->file($path, [
+        $path = storage_path('app/public/'.$data->file); // Sesuaikan dengan lokasi file
+        if (!file_exists($path)) {
+            abort(404);
+        }
+        return response()->download($path, basename($path), [
             'Content-Type' => mime_content_type($path),
         ]);
     }
