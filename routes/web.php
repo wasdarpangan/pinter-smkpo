@@ -29,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
     Route::get('file-sharing-pinter-smpko/preview/{id}', [App\Http\Controllers\FileSmkpoController::class, 'preview'])->name('file.preview');
 });
+Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram']);
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
 Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);
