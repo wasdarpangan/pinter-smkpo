@@ -34,6 +34,11 @@ class MasterDataController extends Controller
                 $param['description'] = $request->description ?? null;
                 $param['category'] = $request->category ?? null;
                 $param['limit'] = $request->limit ?? 10;
+
+                $param['title'] = getTextSanitation($param['title']);
+                $param['description'] = getTextSanitation($param['description']);
+                $param['category'] = getTextSanitation($param['category']);
+                $param['limit'] = getTextSanitation($param['limit']);
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
@@ -70,6 +75,7 @@ class MasterDataController extends Controller
                     'type' => 'required',
                     'image' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:300',
                     'category_id' => 'required',
+                    'lesson_hours' => 'nullable|numeric',
                 ], [
                     'required' => 'Wajib diisi!',
                     'image.mimes' => 'Format file wajib jpg/jpeg/png!',
@@ -107,6 +113,7 @@ class MasterDataController extends Controller
                         'order' => $request->order,
                         'image' => $destinationPath,
                         'type' => $request->type,
+                        'lesson_hours' => ($request->type=='One') ? $request->lesson_hours : null,
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
@@ -133,6 +140,7 @@ class MasterDataController extends Controller
                     'description' => 'required',
                     'type' => 'required',
                     'category_id' => 'required',
+                    'lesson_hours' => 'nullable|numeric',
                 ], [
                     'required' => 'Wajib diisi!',
                 ]);
@@ -183,6 +191,7 @@ class MasterDataController extends Controller
                     $data->title = getTextSanitation($request->title);
                     $data->description = getTextSanitation($request->description);
                     $data->type = $request->type;
+                    $data->lesson_hours = ($request->type=='One') ? $request->lesson_hours : null;
                     $data->updated_by = session('id');
                     $data->save();
 
@@ -218,26 +227,26 @@ class MasterDataController extends Controller
                 $data = Course::uuid($request->id);
                 if ($data->certificate_bg) {
                     $request->validate([
-                        'certificate_bg' => 'mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:1024',
+                        'certificate_bg' => 'mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:5120',
                         'certificate_sign' => 'mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:512',
                         'certificate_signer_position' => 'required',
                         'certificate_signer_name' => 'required',
                     ], [
                         'required' => 'Wajib diisi!',
                         'mimes' => 'Format file wajib jpg/jpeg/png!',
-                        'certificate_bg.max' => 'Ukuran file maksimal 1024 KB!',
+                        'certificate_bg.max' => 'Ukuran file maksimal 5120 KB!',
                         'certificate_sign.max' => 'Ukuran file maksimal 512 KB!',
                     ]);
                 } else {
                     $request->validate([
-                        'certificate_bg' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:1024',
+                        'certificate_bg' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:5120',
                         'certificate_sign' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:512',
                         'certificate_signer_position' => 'required',
                         'certificate_signer_name' => 'required',
                     ], [
                         'required' => 'Wajib diisi!',
                         'mimes' => 'Format file wajib jpg/jpeg/png!',
-                        'certificate_bg.max' => 'Ukuran file maksimal 1024 KB!',
+                        'certificate_bg.max' => 'Ukuran file maksimal 5120 KB!',
                         'certificate_sign.max' => 'Ukuran file maksimal 512 KB!',
                     ]);
                 }
@@ -320,17 +329,32 @@ class MasterDataController extends Controller
                     $sign = 'data:image/'.$type.';base64,'.base64_encode($data);
                 }
 
+                $stamp_path = 'img/stamp-bpom.png';
+                $stamp_type = pathinfo($stamp_path, PATHINFO_EXTENSION);
+                $stamp_data = file_get_contents($stamp_path);
+                $stamp = 'data:image/'.$stamp_type.';base64,'.base64_encode($stamp_data);
+
+                $stamp1_top = 268;
                 $contents = [];
-                if ($course->type == 'Many') {
+                if ($course->type == 'One') {
+                    $contents[0]['id'] = $course->id;
+                    $contents[0]['no'] = 1;
+                    $contents[0]['title'] = $course->title;
+                    $contents[0]['lesson_hours'] = $course->lesson_hours;
+                } else { //  Many
                     $subs = $course->subs;
                     foreach ($subs as $key => $sub) {
                         $contents[$key]['id'] = $sub->id;
                         $contents[$key]['no'] = $key+1;
                         $contents[$key]['title'] = $sub->title;
+                        $contents[$key]['lesson_hours'] = $sub->lesson_hours;
+                        if ($key > 0) {
+                            $stamp1_top += 25;
+                        }
                     }
                 }
 
-                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'signer_position', 'signer_name', 'contents'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Sertifikat '.$title.'.pdf');
                 break;
 
@@ -399,6 +423,13 @@ class MasterDataController extends Controller
                 $param['label'] = $request->label ?? null;
                 $param['status'] = $request->status ?? 'All';
                 $param['limit'] = $request->limit ?? 10;
+
+                $param['label'] = getTextSanitation($param['label']);
+                $param['status'] = getTextSanitation($param['status']);
+                $param['limit'] = getTextSanitation($param['limit']);
+                if (filter_var($param['limit'], FILTER_VALIDATE_INT) === false) {
+                    $param['limit'] = 10;
+                }
                 
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
@@ -411,7 +442,7 @@ class MasterDataController extends Controller
                 }
 
                 try {
-                    $items = Reference::whereRaw("type='Kategori Pembelajaran'".$q)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
+                    $items = Reference::with(['courses'])->whereRaw("type='Kategori Pembelajaran'".$q)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
                     return view('modules.master.course.category.'.$action, compact('items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/course/category/index');
@@ -481,6 +512,13 @@ class MasterDataController extends Controller
                 return response()->json(['status' => 'OK']);
                 break;
 
+            case 'destroy':
+                $id = getDecryptId($request->id);
+                $data = Reference::uuid($id);
+                $data->delete();
+                return response()->json(['status' => 'OK']);
+                break;
+
             default:
                 abort(404);
                 break;
@@ -533,6 +571,7 @@ class MasterDataController extends Controller
                     'description' => 'required',
                     'has_quiz' => 'required',
                     'image' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:300',
+                    'lesson_hours' => 'nullable|numeric',
                 ], [
                     'required' => 'Wajib diisi!',
                     'image.mimes' => 'Format file wajib jpg/jpeg/png!',
@@ -563,6 +602,7 @@ class MasterDataController extends Controller
                         'has_quiz' => ($request->has_quiz == 'Ya') ? true : false,
                         'image' => $destinationPath,
                         'type' => 'One',
+                        'lesson_hours' => $request->lesson_hours,
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
@@ -588,6 +628,7 @@ class MasterDataController extends Controller
                     'title' => 'required|max:500',
                     'description' => 'required',
                     'has_quiz' => 'required',
+                    'lesson_hours' => 'nullable|numeric',
                 ], [
                     'required' => 'Wajib diisi!',
                 ]);
@@ -631,10 +672,11 @@ class MasterDataController extends Controller
                     $data->title = getTextSanitation($request->title);
                     $data->description = getTextSanitation($request->description);
                     $data->has_quiz = $has_quiz;
+                    $data->lesson_hours = $request->lesson_hours;
                     $data->updated_by = session('id');
                     $data->save();
 
-                    CourseUser::where('course_id', $data->id)->update(['course_order' => $request->order]);
+                    CourseUser::where('course_id', $data->id)->update(['course_order' => $request->order, 'lesson_hours' => $request->lesson_hours]);
                     CourseUser::where('course_id', $data->id)->whereNull('time_quiz')->update(['has_quiz' => $has_quiz]);
                     DB::commit();
                     return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.$data->title.'</b> berhasil diperbarui.');
@@ -695,7 +737,8 @@ class MasterDataController extends Controller
                 $order++;
                 $title = 'Tambah';
                 $exist = false;
-                return view('modules.master.course.content.'.$action, compact('action', 'title', 'order', 'course', 'exist'));
+                $duration_iframe = null;
+                return view('modules.master.course.content.'.$action, compact('action', 'title', 'order', 'course', 'exist', 'duration_iframe'));
                 break;
 
             case 'store':
@@ -724,16 +767,56 @@ class MasterDataController extends Controller
                             'required' => 'Wajib diisi!',
                         ]);
 
-                        $duration_iframe = $request->duration_iframe;
+                        $duration_iframe = ($request->duration_iframe * 60);
                         $link = $request->link;
                     } else {
                         $request->validate([
-                            'file' => 'required|mimes:mp4,mkv,avi,pdf,PDF,pptx,ppt,docx,doc|max:20000',
+                            'file' => 'required|max:50000',
                         ], [
-                            'required' => 'Wajib diisi!',
-                            'file.mimes' => 'Format file wajib video/pdf/ppt/pptx/doc/docx!',
-                            'file.max' => 'Ukuran file maksimal 20 MB!',
+                            'file.required' => 'Wajib diisi!',
+                            'file.max' => 'Ukuran file maksimal 50 MB!',
                         ]);
+
+                        switch ($request->type) {
+                            case 'video':
+                                $validator = Validator::make($request->all(), [
+                                    'file' => 'required|mimes:mp4,mkv,avi',
+                                ], [
+                                    'file.mimes' => 'Format file wajib mp4/mkv/avi!',
+                                ]);
+                                break;
+
+                            case 'pdf':
+                                $validator = Validator::make($request->all(), [
+                                    'file' => 'mimes:pdf,PDF',
+                                ], [
+                                    'file.mimes' => 'Format file wajib pdf!',
+                                ]);
+                                break;
+
+                            case 'ppt':
+                                $validator = Validator::make($request->all(), [
+                                    'file' => 'mimes:pptx,ppt',
+                                ], [
+                                    'file.mimes' => 'Format file wajib ppt/pptx!',
+                                ]);
+                                break;
+
+                            case 'word':
+                                $validator = Validator::make($request->all(), [
+                                    'file' => 'mimes:docx,doc',
+                                ], [
+                                    'file.mimes' => 'Format file wajib doc/docx!',
+                                ]);
+                                break;
+                            
+                            default: abort(404); break;
+                        }
+
+                        if ($validator->fails()) {
+                            $input_error = $validator->errors()->first();
+                            return back()->with('failed', $input_error)->withInput();
+                        }
 
                         if ($request->hasFile('file')) {
 
@@ -787,7 +870,8 @@ class MasterDataController extends Controller
                 $order = $data->order;
                 $title = 'Ubah';
                 $exist = CourseUserContent::where('content_id', $data->id)->exists();
-                return view('modules.master.course.content.create', compact('data', 'action', 'title', 'order', 'course', 'exist'));
+                $duration_iframe = round($data->duration_iframe / 60);
+                return view('modules.master.course.content.create', compact('data', 'action', 'title', 'order', 'course', 'exist', 'duration_iframe'));
                 break;
 
             case 'update':
@@ -825,7 +909,7 @@ class MasterDataController extends Controller
                             }  
                         }
 
-                        $duration_iframe = $request->duration_iframe;
+                        $duration_iframe = ($request->duration_iframe * 60);
                         $link = $request->link;
                     } else {
                         $destinationPath = $data->file;
@@ -834,11 +918,51 @@ class MasterDataController extends Controller
 
                         if ($request->hasFile('file')) {
                             $request->validate([
-                                'file' => 'mimes:mp4,mkv,avi,pdf,PDF,pptx,ppt,docx,doc|max:20000',
+                                'file' => 'max:50000',
                             ], [
-                                'file.mimes' => 'Format file wajib video/pdf/ppt/pptx/doc/docx!',
-                                'file.max' => 'Ukuran file maksimal 20 MB!',
+                                'file.max' => 'Ukuran file maksimal 50 MB!',
                             ]);
+
+                            switch ($request->type) {
+                                case 'video':
+                                    $validator = Validator::make($request->all(), [
+                                        'file' => 'required|mimes:mp4,mkv,avi',
+                                    ], [
+                                        'file.mimes' => 'Format file wajib mp4/mkv/avi!',
+                                    ]);
+                                    break;
+
+                                case 'pdf':
+                                    $validator = Validator::make($request->all(), [
+                                        'file' => 'mimes:pdf,PDF',
+                                    ], [
+                                        'file.mimes' => 'Format file wajib pdf!',
+                                    ]);
+                                    break;
+
+                                case 'ppt':
+                                    $validator = Validator::make($request->all(), [
+                                        'file' => 'mimes:pptx,ppt',
+                                    ], [
+                                        'file.mimes' => 'Format file wajib ppt/pptx!',
+                                    ]);
+                                    break;
+
+                                case 'word':
+                                    $validator = Validator::make($request->all(), [
+                                        'file' => 'mimes:docx,doc',
+                                    ], [
+                                        'file.mimes' => 'Format file wajib doc/docx!',
+                                    ]);
+                                    break;
+                                
+                                default: abort(404); break;
+                            }
+
+                            if ($validator->fails()) {
+                                $input_error = $validator->errors()->first();
+                                return back()->with('failed', $input_error)->withInput();
+                            }
 
                             // check byte
                             $byte = magicBytes($request->file('file')->getRealPath());
@@ -1298,7 +1422,8 @@ class MasterDataController extends Controller
                 } else {
                     $list['category'] = ['Pre Test' => 'Pre Test', 'Post Test' => 'Post Test'];
                 }
-                return view('modules.master.course.quiz.'.$action, compact('action', 'title', 'course', 'list'));
+                $duration = null;
+                return view('modules.master.course.quiz.'.$action, compact('action', 'title', 'course', 'list', 'duration'));
                 break;
 
             case 'store':
@@ -1323,7 +1448,7 @@ class MasterDataController extends Controller
                         'course_id' => $course->id,
                         'title' => getTextSanitation($request->title),
                         'category' => $request->category,
-                        'duration' => $request->duration,
+                        'duration' => ($request->duration * 60),
                         'score_min' => $request->score_min,
                         'total_soal' => $request->total_soal,
                         'created_by' => session('id'),
@@ -1344,7 +1469,8 @@ class MasterDataController extends Controller
                 } else {
                     $list['category'] = ['Pre Test' => 'Pre Test', 'Post Test' => 'Post Test'];
                 }
-                return view('modules.master.course.quiz.create', compact('data', 'action', 'title', 'course', 'list'));
+                $duration = round($data->duration / 60);
+                return view('modules.master.course.quiz.create', compact('data', 'action', 'title', 'course', 'list', 'duration'));
                 break;
 
             case 'update':
@@ -1368,7 +1494,7 @@ class MasterDataController extends Controller
                 try {
                     $data->title = getTextSanitation($request->title);
                     $data->category = $request->category;
-                    $data->duration = $request->duration;
+                    $data->duration = ($request->duration * 60);
                     $data->score_min = $request->score_min;
                     $data->total_soal = $request->total_soal;
                     $data->updated_by = session('id');

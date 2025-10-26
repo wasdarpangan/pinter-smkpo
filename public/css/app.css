@@ -112,3 +112,44 @@
     }
 }
 
+.my_courses_tabs .nav-pills .nav-link.active, .my_courses_tabs .nav-pills .show>.nav-link {
+    color: #fff;
+    background-color: #004282 !important;
+}
+
+.my_courses_tabs .nav-pills .nav-link:hover {
+    color: #fff !important;
+    background-color: #004282 !important;
+}
+
+#btn-submit,.download_btn,.create_btn_dash{
+    color: #fff;
+    background-color: #004282 !important;
+    border-color: #004282 !important;
+}
+
+.studio-link-btn{
+    color: #fff;
+    background-color: #009b43 !important;
+    border-color: #009b43 !important;
+}
+
+.setting_tabs .nav-pills .nav-link.active, .setting_tabs .nav-pills .show>.nav-link {
+    color: #fff !important;
+    background-color: #009b43 !important;
+    border-radius: 3px;
+}
+
+.ucp-table thead tr th {
+    color: #333;
+	font-size: 14px;
+    background-color: #dbf3e4;
+}
+
+.course_tabs .nav-tabs .nav-item.show .nav-link, .course_tabs .nav-tabs .nav-link.active {
+    border-bottom: 2px solid #004282 !important;
+}
+
+
+
+

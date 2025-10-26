@@ -10,7 +10,7 @@ Pembelajaran Terintegrasi Sistem Manajemen Keamanan Pangan Olahan
 
 1. **Clone Repository**
 ```bash
-git clone https://github.com/indosolusi/PINTer-SMKPO.git
+git clone https://github.com/xxx/PINTer-SMKPO.git
 cd pintersmkpo
 composer install
 copy .env.example .env
@@ -38,7 +38,11 @@ MAIL_FROM_NAME="${APP_NAME}"
 3. **Instalasi website**
 ```bash
 php artisan key:generate
+
+php artisan migrate:status
+php artisan migrate --pretend
 php artisan migrate
+
 php artisan laravolt:indonesia:seed
 ```
 

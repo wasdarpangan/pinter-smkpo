@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Arr;
 use App\Models\CourseUser;
+use App\Exports\Certificate\DataCertificateExport;
+use Maatwebsite\Excel\Facades\Excel;
 use DB;
 
 class MonitoringController extends Controller
@@ -59,6 +61,12 @@ class MonitoringController extends Controller
                 $data->deleted_at = date('Y-m-d H:i:s');
                 $data->save();
                 return response()->json(['status' => 'OK']);
+                break;
+
+            case 'certificate_export':
+                $items = CourseUser::with(['course', 'user'])->whereNull('deleted_at')->where('certificate', true)->orderBy('created_at', 'desc')->get();
+                $export = new DataCertificateExport($items);
+                return Excel::download($export, 'Daftar Sertifikat Yang Diterbitkan - '.date('YmdHis').'.xlsx');
                 break;
 
             default:

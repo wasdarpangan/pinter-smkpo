@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Role')
+@section('title', 'Setting Aplikasi')
 
 @section('content')
 <div class="row">

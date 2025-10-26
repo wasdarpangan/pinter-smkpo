@@ -42,6 +42,16 @@
                             @endphp
                             <li><a href="{{ $content->is_view ? url('mycourse/preview-materi?id='.$cu->id.'&lecture_id='.$lecture->id.'&cuc_id='.$content->id) : 'javascript:void(0);' }}" class="ct_item {{ $cls }}"><i class="uil {{ $content->is_view ? getIconFileType($content->type) : 'uil-file-lock-alt' }}"></i> {{ $content->title }}</a></li>
                         @endforeach
+                        @if ($btn['prev']['url'])
+                            <li>
+                                <a href="{{ $btn['prev']['url'] }}" class="btn btn-{{ $btn['prev']['color'] }}" style="margin: 0px 0px 20px 20px">{{ $btn['prev']['label'] }}</a>
+                            </li>
+                        @endif
+                        @if ($btn['next']['url'])
+                            <li>
+                                <a href="{{ $btn['next']['url'] }}" class="btn btn-{{ $btn['next']['color'] }}" style="margin: 0px 0px 20px 20px">{{ $btn['next']['label'] }}</a>
+                            </li>
+                        @endif
                     </ul>
                 </div>
             </div>

@@ -29,48 +29,48 @@
         @endif
 
         {!! Form::open(['url' => 'register', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form', 'files' => true]) !!}
-                <div class="ui search focus mt-15">
-                    <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                        {!! Form::select('type', $data['type_regis'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '','id'=>'type', 'placeholder' => '- Pilih Jenis Pendaftaran-']) !!}
-                        <i class="dropdown icon"></i>
-                        <div class="default text">Pilih Jenis Pendaftaran</div>
-                        <div class="menu" tabindex="-1">
-                            @foreach ($data['type_regis'] as $item)
-                                <div class="item" data-value="{{$item}}">{{$item}}</div>
-                            @endforeach
-                        </div>
+            <div class="ui search focus mt-15">
+                <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
+                    {!! Form::select('type', $data['type_regis'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '','id'=>'type', 'placeholder' => '- Pilih Jenis Pendaftaran-']) !!}
+                    <i class="dropdown icon"></i>
+                    <div class="default text">Pilih Jenis Pendaftaran</div>
+                    <div class="menu" tabindex="-1">
+                        @foreach ($data['type_regis'] as $item)
+                            <div class="item" data-value="{{$item}}">{{$item}}</div>
+                        @endforeach
                     </div>
-                    {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
                 </div>
-                <div class="ui search focus mt-15" id="regis_type_detail" style="display: none;">
-                    <div class="ui hj145 dropdown prompt srch_explore @error('type_detail') is-invalid @enderror selection" style="width:100%">
-                        {!! Form::select('type_detail', $data['type_regis_detail'], null, ['class' => $errors->has('type_detail') ? 'prompt srch_explore is-invalid' : '','id'=>'type_detail', 'placeholder' => '- Pilih Jenis Pelaku Usaha-']) !!}
-                        <i class="dropdown icon"></i>
-                        <div class="default text">Pilih Jenis Pelaku Usaha</div>
-                        <div class="menu" tabindex="-1">
-                            @foreach ($data['type_regis_detail'] as $item)
-                                <div class="item" data-value="{{$item}}">{{$item}}</div>
-                            @endforeach
-                        </div>
+                {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15" id="regis_type_detail" style="display: none;">
+                <div class="ui hj145 dropdown prompt srch_explore @error('type_detail') is-invalid @enderror selection" style="width:100%">
+                    {!! Form::select('type_detail', $data['type_regis_detail'], null, ['class' => $errors->has('type_detail') ? 'prompt srch_explore is-invalid' : '','id'=>'type_detail', 'placeholder' => '- Pilih Jenis Pelaku Usaha-']) !!}
+                    <i class="dropdown icon"></i>
+                    <div class="default text">Pilih Jenis Pelaku Usaha</div>
+                    <div class="menu" tabindex="-1">
+                        @foreach ($data['type_regis_detail'] as $item)
+                            <div class="item" data-value="{{$item}}">{{$item}}</div>
+                        @endforeach
                     </div>
-                    {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
                 </div>
-                <div class="ui search focus mt-15" id="nip_pegawas" style="display: none;">
-                    <div class="ui left icon input swdh95">
-                        <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" 
+                {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui search focus mt-15" id="nip_pegawas" style="display: none;">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" 
                         @if(ENV('APP_ENV') == 'local')
                             value="123456789012345678"
                         @else
                             value="{{ old('nip') }}"
                         @endif
                         onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
-                        <div class="form-control-counter" id="btn-cek-siasn" data-purpose="form-control-counter" onclick="check_siasn();">
-                            <span class="fa fa-search"></span> SIASN
-                        </div>
-                        <i class="uil uil-user icon icon2"></i>                    
+                    <div class="form-control-counter" id="btn-cek-siasn" data-purpose="form-control-counter" onclick="check_siasn();">
+                        <span class="fa fa-search"></span> SIASN
                     </div>
-                    {!! $errors->first('nip', '<div class="invalid-feedback">:message</div>') !!}
+                    <i class="uil uil-user icon icon2"></i>                    
                 </div>
+                {!! $errors->first('nip', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('name') is-invalid @enderror" type="text" name="name" placeholder="Nama Lengkap" 
@@ -176,7 +176,7 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password"
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password" id="myPassword"
                     @if(ENV('APP_ENV') == 'local')
                         value="Password8!@"
                     @endif
@@ -185,6 +185,29 @@
                 </div>
                 <small class="text-muted">Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
                 {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui form mt-2 checkbox_sign">
+                <div class="inline field">
+                    <div class="ui checkbox mncheck">
+                        <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
+                        <label class="text-muted">Show Password</label>
+                    </div>
+                </div>
+            </div>
+            <div class="ui search focus mt-15">
+                <div class="ui left icon input swdh95">
+                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm">
+                    <i class="uil uil-key-skeleton-alt icon icon2"></i>
+                </div>
+                {!! $errors->first('password_confirmation', '<div class="invalid-feedback">:message</div>') !!}
+            </div>
+            <div class="ui form mt-2 checkbox_sign">
+                <div class="inline field">
+                    <div class="ui checkbox mncheck">
+                        <input type="checkbox" tabindex="0" class="hidden" id="showPasswordConfirm" onchange="eyePasswordConfirm()">
+                        <label class="text-muted">Show Konfirmasi Password</label>
+                    </div>
+                </div>
             </div>
             <div class="ui search focus mt-15">
                 {!! Captcha::display() !!}
@@ -311,6 +334,24 @@ function check_siasn() {
                 swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
             }
         });
+    }
+}
+
+function eyePassword() {
+    var show = $('#showPassword').prop('checked');
+    if (show) {
+        document.getElementById('myPassword').type = "text";
+    } else {
+        document.getElementById('myPassword').type = "password";
+    }
+}
+
+function eyePasswordConfirm() {
+    var show = $('#showPasswordConfirm').prop('checked');
+    if (show) {
+        document.getElementById('myPasswordConfirm').type = "text";
+    } else {
+        document.getElementById('myPasswordConfirm').type = "password";
     }
 }
 

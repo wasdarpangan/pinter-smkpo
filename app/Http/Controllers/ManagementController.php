@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Arr;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\User\DataUserExport;
 use App\Models\User;
 use App\Models\Roles;
 use DB;
@@ -231,6 +233,13 @@ class ManagementController extends Controller
                 
                 return response()->json(['status' => 'OK']);
                 break;
+
+            case 'export':
+                $items = DB::table('users')->where('role', '!=', 'Super Admin')->orderBy('created_at', 'desc')->get();
+                $export = new DataUserExport($items);
+                return Excel::download($export, 'Data User Pengguna - '.date('YmdHis').'.xlsx');
+                break;
+
             default:
                 abort(404);
                 break;

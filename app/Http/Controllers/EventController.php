@@ -20,8 +20,9 @@ class EventController extends Controller
                 $items = Event::whereNull('deleted_at')->orderBy('start_date', 'desc')->get()->toArray();
                 foreach ($items as $key => $item) {
                     $data[$key]['title'] = $item['title'];
-                    $data[$key]['start'] = $item['start_date'].'T02:00:00';
-                    $data[$key]['end'] = $item['end_date'].'T24:00:00';
+                    $data[$key]['start'] = $item['start_date'].'T00:01:00';
+                    $data[$key]['end'] = $item['end_date'].'T23:59:00';
+                    $data[$key]['extendedProps']['description'] = $item['description'];
                 }
                 return view('modules.event.'.$action, compact('data'));
                 break;

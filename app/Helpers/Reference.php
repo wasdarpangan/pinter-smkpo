@@ -1,8 +1,17 @@
 <?php
 use App\Models\LogActivity as LogActivityModel;
 use App\Models\CourseUser;
+use App\Models\Apps;
 
 const PASS_DEFAULT = 'W45d4rPO#';
+
+const API_KEY_WATZAP = 'LNP6KRUY8FMNURVS';
+const NUMBER_KEY_WATZAP = '2kNy7b4WGTrgONil';
+
+
+function getConfApps() {
+    return Apps::first();
+}
 
 function getByPass() {
     return 'esemkapeo';
@@ -21,10 +30,14 @@ function getTokenWhatsapp() {
 }
 
 function getUrlEndPointWhatsapp() {
-    return 'https://solo.wablas.com';
+    // wablast
+    //return 'https://solo.wablas.com';
+    // watzap
+    return 'https://api.watzap.id/v1/';
 }
 
 function getUrlEndPointWhatsappPhone() {
+    // wablast
     return 'https://phone.wablas.com';
 }
 

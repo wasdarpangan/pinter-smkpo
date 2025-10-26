@@ -1,16 +1,22 @@
-<div class="modal-dialog modal-lg">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h4 class="modal-title" id="exampleModalLabel">Detail Pengguna</h4>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-        </div>
-        {!! Form::open(['url' => 'management/user/verification', 'method' => 'post', 'id' => 'my-form']) !!}
-        {!! Form::hidden('id', $user->id) !!}
-        <div class="modal-body">
-            <div class="new-section-block">
-                <div class="row">
+@extends('layouts.app')
+
+@section('title', 'Form Verifikasi')
+
+@section('content')
+<div class="row">
+    <div class="col-lg-12 mb-30"> 
+        <h2 class="st_title mb-0"><i class="uil uil-users-alt"></i> Form Verifikasi</h2>
+    </div>
+    @include('layouts.notification')
+    <div class="col-lg-12" style="min-height: 80vh;">
+        <div class="top_countries">
+            <div class="top_countries_title">
+                <h2>Form Verifikasi Pengguna Aplikasi {{ config('app.name') }}</h2>
+            </div>
+            <div class="statement_content">
+                {!! Form::open(['url' => 'management/user/verification', 'method' => 'post', 'id' => 'my-form']) !!}
+                {!! Form::hidden('id', $user->id) !!}
+                <div class="row mb-3">
                     <div class="col-md-4">
                         <span class="font-weight-bold">Email</span>
                         <p>{{ $user->email }}</p>
@@ -24,7 +30,7 @@
                         <p>{{ $user->nik }}</p>
                     </div>
                 </div>
-                <div class="row">
+                <div class="row mb-3">
                     <div class="col-md-4">
                         <span class="font-weight-bold">No WA</span>
                         <p>{{ $user->phone_number }}</p>
@@ -38,7 +44,7 @@
                         <p>{{ $user->company_name }}</p>
                     </div>
                 </div>
-                <div class="row">
+                <div class="row mb-3">
                     <div class="col-md-4">
                         <span class="font-weight-bold">Peran</span>
                         <p>{{ $user->role }}</p>
@@ -52,7 +58,7 @@
                         <p>{{ $user->created_at ? IndonesianDateTime($user->created_at).' WIB' : '-' }}</p>
                     </div>
                 </div>
-                <div class="row">
+                <div class="row mb-3">
                     <div class="col-md-4">
                         <span class="font-weight-bold">File Surat Penugasan</span>
                         <p>
@@ -68,26 +74,30 @@
                         {!! Form::select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null, ['class' => 'form-control', 'placeholder' => 'Choose please..', 'required']) !!}
                     </div>
                 </div>
-                <div class="row mt-4">
-                    <div class="col-md-12">
-                        <button class="btn btn-danger" type="submit" id="btn-submit">Submit</button>
-                    </div>
+                <div>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
+                {!! Form::close() !!}
             </div>
         </div>
-        {!! Form::close() !!}
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
-        </div>
-    </div>
+    </div>            
 </div>
+@endsection
 
-<script type="text/javascript">
-    $(function() {
-        $("#my-form").submit(function (e) {
-            $("#btn-submit").attr('disabled', true);
-            $('#btn-submit').html('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span> Loading...');
-            return true;
+@section('css')
+
+@endsection
+
+@section('js')
+    <script src="{{ asset('asse/js/custom.js') }}"></script>  
+    <script type="text/javascript">
+        $(function() {
+            $("#my-form").submit(function (e) {
+                $("#btn-submit").attr('disabled', true);
+                $('#btn-submit').html('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span> Loading...');
+                return true;
+            });
         });
-    });
-</script>
+    </script>
+@endsection

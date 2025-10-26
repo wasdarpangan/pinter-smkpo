@@ -49,6 +49,9 @@
                                 <th class="text-center align-middle" rowspan="2">No</th>
                                 <th class="text-left align-middle">Judul Materi</th>
                                 <th class="text-left align-middle">Deskripsi</th>
+                                <th class="text-center align-middle" rowspan="2">File<br>Materi</th>
+                                <th class="text-center align-middle" rowspan="2">File<br>Size</th>
+                                <th class="text-center align-middle" rowspan="2">File<br>Ext</th>
                                 <th class="text-center align-middle" rowspan="2">Tipe</th>
                                 <th class="text-center align-middle" rowspan="2">Aksi</th>
                             </tr>
@@ -78,7 +81,23 @@
                                     <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
                                     <td class="text-left align-middle">{{ $item->title }}</td>
                                     <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
-                                    <td class="text-center align-middle">{{ $item->type }}</td>
+                                    <td class="text-center align-middle">
+                                        @if ($item->file)
+                                            <a href="{{ url('storage/'.$item->file) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
+                                        @endif
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        @if ($item->file_size)
+                                            {{ number_format(getSizeMb($item->file_size), 2) }} MB
+                                        @endif
+                                    </td>
+                                    <td class="text-center align-middle">{{ $item->file_type ? '.'.$item->file_type : '' }}</td>
+                                    <td class="text-center align-middle">
+                                        {{ $item->type }}
+                                        @if ($item->duration_iframe)
+                                            ({{ ($item->duration_iframe / 60) }} Menit)
+                                        @endif
+                                    </td>
                                     <td class="text-center align-middle">
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
@@ -94,7 +113,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="5">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="8">- No data available -</td>
                                 </tr>
                             @endforelse
                         </tbody>

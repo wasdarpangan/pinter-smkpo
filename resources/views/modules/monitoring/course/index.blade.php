@@ -13,6 +13,9 @@
                 <i class="uil uil-database-alt"></i>
                 <h1>Monitoring Pembelajaran</h1>
             </div>
+            <div class="card_dash_right1">
+                <button class="create_btn_dash" onclick="window.open('{{ url('monitoring/course/certificate_export') }}', '_blank')">Export Sertifikat</button>
+            </div>
         </div>
     </div>
 </div>

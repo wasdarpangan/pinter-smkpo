@@ -67,6 +67,15 @@
         </div>
 
         @endif
+        @if (isAdmin())
+        <div class="header_left">
+            <ul>
+                <li>
+					<a href="javascript:void(0)" id="device-wa" class="upload_btn" title="Status Whatsapp" style="background-color:#009b43 !important"><i class="uil uil-whatsapp mr-1"></i> Whatsapp : -</a>
+				</li>
+            </ul>
+        </div>
+        @endif
         <div class="header_right">
             <ul>
                 <li class="nav-item">
@@ -121,12 +130,12 @@
                             <span class="menu--label">Dashboard</span>
                         </a>
                     </li>
-                    <li class="menu--item">
+                    <!-- <li class="menu--item">
                         <a href="{{ url('event/index') }}" class="menu--link {{ Active::check('event', true) }}" title="Calendar Event">
                             <i class='uil uil-calendar-alt menu--icon'></i>
                             <span class="menu--label">Calendar Event</span>
                         </a>
-                    </li>
+                    </li> -->
                     <li class="menu--item">
                         <a href="{{ url('course/list') }}" class="menu--link {{ Active::check('course', true) }}" title="Course">
                           <i class='uil uil-book-alt menu--icon'></i>
@@ -144,6 +153,19 @@
                           <i class='uil uil-award menu--icon'></i>
                           <span class="menu--label">My Certificates</span>
                         </a>
+                    </li>
+                    <li class="menu--item">
+                        @if (isAdmin())
+                            <a href="{{ url('ticket/list') }}" class="menu--link {{ Active::check('ticket', true) }}" title="List Ticket">
+                              <i class='uil uil-windsock menu--icon'></i>
+                              <span class="menu--label">Ticket Report</span>
+                            </a>
+                        @else
+                            <a href="{{ url('ticket/index') }}" class="menu--link {{ Active::check('ticket', true) }}" title="My Ticket">
+                              <i class='uil uil-windsock menu--icon'></i>
+                              <span class="menu--label">Ticket Report</span>
+                            </a>
+                        @endif
                     </li>
                 </ul>
             </div>
@@ -185,9 +207,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('master/course/index') }}" class="sub_menu--link {{ Active::check('master/course', true) }}">Course</a>
                                 </li>
-                                <li class="sub_menu--item">
+                                <!-- <li class="sub_menu--item">
                                     <a href="{{ url('master/event/index') }}" class="sub_menu--link {{ Active::check('master/event', true) }}">Calendar Event</a>
-                                </li>
+                                </li> -->
                                 {{-- <li class="sub_menu--item">
                                     <a href="{{ url('master/survey/index') }}" class="sub_menu--link {{ Active::check('master/survey', true) }}">Survey</a>
                                 </li> --}}
@@ -203,7 +225,24 @@
                                     <a href="{{ url('setting/app/index') }}" class="sub_menu--link {{ Active::check('setting/app', true) }}">App</a>
                                 </li>
                                 <li class="sub_menu--item">
+                                    <a href="{{ url('setting/watzap/index') }}" class="sub_menu--link {{ Active::check('setting/watzap', true) }}">Whatsapp</a>
+                                </li>
+                                <!-- <li class="sub_menu--item">
                                     <a href="{{ url('setting/role/index') }}" class="sub_menu--link {{ Active::check('setting/role', true) }}">Role</a>
+                                </li> -->
+                            </ul>
+                        </li>
+                        <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing']) }}">
+                            <label class="menu--link {{ Active::check('sharing', true) }}" title="Setting">
+                                <i class='uil uil-file menu--icon'></i>
+                                <span class="menu--label">File Sharing</span>
+                            </label>
+                            <ul class="sub_menu">
+                                {{-- <li class="sub_menu--item">
+                                    <a href="{{ url('sharing/dashboard/index') }}" class="sub_menu--link {{ Active::check('sharing/dashboard', true) }}">Dashboard</a>
+                                </li> --}}
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('sharing/document/index') }}" class="sub_menu--link {{ Active::check('sharing/document', true) }}">Dokumen</a>
                                 </li>
                             </ul>
                         </li>
@@ -275,6 +314,26 @@
             speed: 500,
             reach: 20,
             glow: true,
+        });
+
+        $( document ).ready(function() {
+            $.ajax({
+                url: '{{url('get/device-wa')}}',
+                type: 'get',
+                success: function(data) {
+					// checking watzap
+					if(data.data.licenses_key[0].is_connected == true){
+						$('#device-wa').html('');
+						$('#device-wa').append('<i class="uil uil-whatsapp mr-1"></i> Whatsapp : Connected');
+					}else{
+						$('#device-wa').html('');
+	                    $('#device-wa').append('<i class="uil uil-whatsapp mr-1"></i> Whatsapp : Disconnect');
+					}
+                },
+                error:function (exception) {
+                   console.log(exception.statusText);
+                }
+            });
         });
 
     </script>

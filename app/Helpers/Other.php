@@ -73,87 +73,14 @@ function isNotProduction() {
 }
 
 function getStatusDevice() {
-    $url = getUrlEndPointWhatsapp().'/api/device/info?token='.getTokenWhatsapp();
+    $url = getUrlEndPointWhatsapp().'/checking_key?token='.getTokenWhatsapp();
 
     $curl = curl_init();
-
-    curl_setopt_array($curl, array(
-        CURLOPT_URL => $url,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_ENCODING => '',
-        CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-        CURLOPT_CUSTOMREQUEST => 'GET',
-    ));
-
-    $response = curl_exec($curl);
-    curl_close($curl);
-
-    $result = json_decode($response, true);
-    return $result;
-}
-
-function getWhatsapp($phone_number) {
-    try {
-        $connect_wa = getStatusDevice();
-        if ($connect_wa['data']['status'] == 'connected') {
-            $token = $connect_wa['data']['token'];
-            $url = getUrlEndPointWhatsappPhone().'/check-phone-number?phones='.$phone_number;
-            $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => $url,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 0,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'GET',
-                CURLOPT_HTTPHEADER => array(
-                    'Authorization: '.$token,
-                    'url: '.getUrlEndPointWhatsapp()
-                ),
-            ));
-            $response = curl_exec($curl);
-            curl_close($curl);
-            $result = json_decode($response, true);
-
-            if ($result['status'] == 'success') {
-                $data['status'] = 'OK';
-                $data['message'] = null;
-                $data['phone'] = $result['data'][0]['phone'];
-                $data['status_wa'] = $result['data'][0]['status'];
-                $data['pushName'] = $result['data'][0]['pushName'];
-            } else {
-                $data['status'] = 'ERROR';
-                $data['message'] = 'Number Not Found!';
-            }
-
-            return $data;
-        } else {
-            $data['status'] = 'ERROR';
-            $data['message'] = 'Whatsapp Disconnect';
-
-            return $data;
-        }
-
-    } catch (Exception $e) {
-        abort(500);
-    }
-}
-
-function sendMessageWa($token, $phone_number, $message) {
-    $curl = curl_init();
-    $url = getUrlEndPointWhatsapp().'/api/send-message';
-
-    $payload = array(
-        'phone' => $phone_number,
-        'message' => $message,
+    $datas = array(
+        'api_key' => API_KEY_WATZAP
     );
+
+    $payload = json_encode($datas);
 
     curl_setopt_array($curl, array(
         CURLOPT_URL => $url,
@@ -167,14 +94,123 @@ function sendMessageWa($token, $phone_number, $message) {
         CURLOPT_CUSTOMREQUEST => 'POST',
         CURLOPT_POSTFIELDS => $payload,
         CURLOPT_HTTPHEADER => array(
-            'Authorization: '.$token
+            'Content-Type: application/json'
         ),
     ));
 
     $response = curl_exec($curl);
+
     curl_close($curl);
 
     $result = json_decode($response, true);
+
+    return $result;
+}
+
+function getWhatsapp($phone_number) {
+    try {
+        $connect_wa = getStatusDevice();
+        if(!empty($connect_wa['data']['licenses_key'][0])){
+            if($connect_wa['data']['licenses_key'][0]['is_connected'] == true){
+                $url = getUrlEndPointWhatsapp().'/validate_number';
+                $curl = curl_init();
+                
+                $datas = array(
+                    'api_key' => API_KEY_WATZAP,
+                    'number_key'=>$connect_wa['data']['licenses_key'][0]['key'],
+                    'phone_no'=>$phone_number
+                );
+        
+                $payload = json_encode($datas);
+        
+                curl_setopt_array($curl, array(
+                    CURLOPT_URL => $url,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_ENCODING => '',
+                    CURLOPT_MAXREDIRS => 10,
+                    CURLOPT_TIMEOUT => 0,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_SSL_VERIFYPEER => false,
+                    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                    CURLOPT_CUSTOMREQUEST => 'POST',
+                    CURLOPT_POSTFIELDS => $payload,
+                    CURLOPT_HTTPHEADER => array(
+                        'Content-Type: application/json'
+                    ),
+                ));
+
+                $response = curl_exec($curl);
+                curl_close($curl);
+                $result = json_decode($response, true);
+
+                if($result['status']==200){
+                    $data['status'] = 'OK';
+                    $data['message'] = null;
+                    $data['phone'] = $phone_number;
+                    $data['status_wa'] = 'Active';
+                    $data['pushName'] = '-';
+                }else{
+                    $data['status'] = 'ERROR';
+                    $data['message'] = 'Number Not Found!';
+                }
+
+                return $data;
+            }else{
+                $data['status'] = 'ERROR';
+                $data['message'] = 'Whatsapp Disconnect';
+
+                return $data;
+            }
+            
+        }else{
+            $data['status'] = 'ERROR';
+            $data['message'] = 'Whatsapp Disconnect';
+
+            return $data;
+        }
+
+    } catch (Exception $e) {
+        abort(500);
+    }
+}
+
+function sendMessageWa($token, $phone_number, $message) {
+    $curl = curl_init();    
+    $url = getUrlEndPointWhatsapp().'/send_message';
+    $apps = getConfApps();
+
+    $datas = array(
+        'api_key'=>$apps->api_key_watzap,
+        'number_key'=>$apps->number_key_watzap,
+        'wait_until_send'=>1,
+        'phone_no' => $phone_number,
+        'message' => $message
+    );
+
+    $payload = json_encode($datas);
+
+    curl_setopt_array($curl, array(
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_ENCODING => '',
+        CURLOPT_MAXREDIRS => 10,
+        CURLOPT_TIMEOUT => 0,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        CURLOPT_CUSTOMREQUEST => 'POST',
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => array(
+            'Content-Type: application/json'
+        ),
+    ));
+
+    $response = curl_exec($curl);
+
+    curl_close($curl);
+
+    $result = json_decode($response, true);
+
     return $result;
 }
 

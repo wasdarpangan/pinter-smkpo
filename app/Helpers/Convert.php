@@ -47,7 +47,7 @@ function IndonesianDateTime($datetime, $full=true) {
 }
 
 function getTextSanitation($text) {
-    return ($text) ? strip_tags(trim($text)) : null;
+    return ($text) ? strip_tags(trim(str_replace('\'', '`', $text))) : null;
 }
 
 function getTypeLabelCourse($type=null) {
@@ -166,7 +166,72 @@ function magicBytes($file):bool
     return FALSE;
 }
 
+function cleanWordHTML($input) {
+    // Hapus tag <style> dan kontennya
+    $output = preg_replace('/<style[^>]*?>.*?<\/style>/is', '', $input);
+    
+    // Hapus atribut yang tidak diperlukan seperti style, class, dan lainnya
+    $output = preg_replace('/\s*style="[^"]*"/i', '', $output);
+    $output = preg_replace('/\s*class="[^"]*"/i', '', $output);
+    $output = preg_replace('/\s*mso-[^:]+:[^;"]+;?/i', '', $output);
+    $output = preg_replace('/\s*align="[^"]*"/i', '', $output);
+    $output = preg_replace('/\s*valign="[^"]*"/i', '', $output);
+    
+    // Hapus tag yang tidak diperlukan
+    $output = preg_replace('/<\/?span[^>]*>/i', '', $output);
+    $output = preg_replace('/<\/?div[^>]*>/i', '', $output);
+    $output = preg_replace('/<\/?o:p[^>]*>/i', '', $output);
+    
+    // Hapus komentar
+    $output = preg_replace('/<!--[^>]*-->/', '', $output);
+    
+    // Hapus tag <p> kosong
+    $output = preg_replace('/<p[^>]*><\/p>/i', '', $output);
+    
+    return $output;
+}
 
+function scanFileForBackdoors($filePath) {
+    $content = file_get_contents($filePath);
+
+    $phpKeywords = [
+        '<?php','eval(', 'system(', 'exec(', 'shell_exec(', 'passthru(', 'base64_decode(', 'assert(', 
+        'include(', 'require(', 'preg_replace(/e', 'create_function(', 'file_get_contents(', 
+        'file_put_contents(','phpinfo','shell_exec','exec'
+    ];
+
+    $jsKeywords = [
+        'eval(', 'document.write(', 'setTimeout(', 'setInterval(', 'Function(', 
+        'XMLHttpRequest(', 'fetch(', 'jQuery.ajax(', 'atob(', 'btoa(', 'window.location =', 
+        'document.cookie =', 'app.alert', 'alert(','document.ready(','JavaScript'
+    ];
+
+    $foundKeywords = [];
+
+    foreach ($phpKeywords as $keyword) {
+        if (stripos($content, $keyword) !== false) {
+            $foundKeywords[] = $keyword;
+        }
+    }
+
+    foreach ($jsKeywords as $keyword) {
+        if (stripos($content, $keyword) !== false) {
+            $foundKeywords[] = $keyword;
+        }
+    }
+
+    if (!empty($foundKeywords)) {
+        foreach ($foundKeywords as $keyword) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function getSizeMb($fileSizeInBytes=0) {
+    return $fileSizeInBytes / (1024 * 1024);
+}
 
 
 

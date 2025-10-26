@@ -56,7 +56,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Jenis Pembelajaran <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('type', ['One' => '1 Materi Pembelajaran', 'Many' => '> 1 Materi Pembelajaran'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..']) !!}
+                                {!! Form::select('type', ['One' => '1 Materi Pembelajaran', 'Many' => '> 1 Materi Pembelajaran'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..', 'id' => 'input-type']) !!}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Choose ...</div>
                                 <div class="menu" tabindex="-1">
@@ -68,7 +68,7 @@
                             {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         @if ($action == 'create')
                             <label class="form-label font-weight-bold">Image <span class="text-danger">*</span></label>
                         @else
@@ -82,7 +82,7 @@
                             {!! $errors->first('image', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
-                    <div class="col-md-5">
+                    <div class="col-md-3">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Kategori <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('category_id') is-invalid @enderror selection" style="width:100%">
@@ -96,6 +96,15 @@
                                 </div>
                             </div>
                             {!! $errors->first('category_id', '<div class="invalid-feedback">:message</div>') !!}
+                        </div>
+                    </div>
+                    <div class="col-md-3" id="form-jp">
+                        <div class="ui search focus">
+                            <label class="form-label font-weight-bold">Jam Pelajaran <span class="text-danger">*</span></label>
+                            <div class="ui left icon input swdh19">
+                                {!! Form::number('lesson_hours', null, ['class' => $errors->has('lesson_hours') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jam Pelajaran','autocomplete'=>"off", 'id' => 'input-jp']) !!}
+                            </div>
+                            {!! $errors->first('lesson_hours', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
                 </div>
@@ -129,5 +138,16 @@
                 placeholder: 'Pilih...',
             });
         });
+
+        setInterval(function () {
+            var itype = $('#input-type').val();
+            if (itype == 'One') {
+                $('#form-jp').show();
+                $('#input-jp').prop('required', true);
+            } else {
+                $('#form-jp').hide();
+                $('#input-jp').prop('required', false);
+            }
+        }, 100);
     </script>
 @endsection
