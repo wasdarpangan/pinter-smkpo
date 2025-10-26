@@ -44,6 +44,7 @@ class ManagementController extends Controller
                 if ($param['email']) $q .= " and email ilike '%".$param['email']."%'";
                 if ($param['name']) $q .= " and name ilike '%".$param['name']."%'";
                 if ($param['phone_number']) $q .= " and phone_number ilike '%".$param['phone_number']."%'";
+                if ($param['nik']) $q .= " and nik ilike '%".$param['nik']."%'";
                 if ($param['role'] != 'All') $q .= " and role='".$param['role']."'";
                 if ($param['type'] != 'All') $q .= " and type='".$param['type']."'";
                 if ($param['status'] != 'All') $q .= " and status='".$param['status']."'";

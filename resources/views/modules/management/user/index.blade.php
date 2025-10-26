@@ -164,23 +164,91 @@
 
 @section('css')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.min.css">
+    <style>
+        .table-responsive { 
+            position: relative; 
+        }
+        
+        #table-loading { 
+            position: absolute;
+            inset: 0; 
+            background: rgba(255,255,255,0.7);
+            z-index: 10;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #table-loading.active {
+            display: flex;
+        }
+
+        .loading-box {
+            text-align: center;
+        }
+        
+        .loading-spinner {
+            width: 36px;
+            height: 36px;
+            border: 4px solid #ddd;
+            border-top-color: #3c8dbc;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 8px;
+        }
+
+        .loading-text {
+            font-weight: 600;
+            color: #333;
+            font-size: 13px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
 @endsection
 
 @section('js')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.all.min.js"></script>
     <script type="text/javascript">
         $(document).ready(function() {
-            function updateFilter() {
-                var email = $('#email').val();
-                var name = $('#name').val();
-                var phone_number = $('#phone_number').val();
-                var type = $('#type').val();
-                var role = $('#role').val();
-                var status = $('#status').val();
-                var limit = $('#limit').val();
-                var nik = $('#nik').val();
-                location.href = '?email='+email+'&name='+name+'&nik='+nik+'&phone_number='+phone_number+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
+            var $tableWrap = $('.table-responsive');
+            if ($tableWrap.find('#table-loading').length === 0) {
+                $tableWrap.append('<div id="table-loading"><div class="loading-box"><div class="loading-spinner"></div><div class="loading-text">Processing...</div></div></div>');
             }
+
+            function showTableLoading() { $('#table-loading').addClass('active'); }
+            function hideTableLoading() { $('#table-loading').removeClass('active'); }
+
+            window.updateFilter = function() {
+                var email        = encodeURIComponent($('#email').val() || '');
+                var name         = encodeURIComponent($('#name').val() || '');
+                var phone_number = encodeURIComponent($('#phone_number').val() || '');
+                var type         = encodeURIComponent($('#type').val() || '');
+                var role         = encodeURIComponent($('#role').val() || '');
+                var status       = encodeURIComponent($('#status').val() || '');
+                var limit        = encodeURIComponent($('#limit').val() || '');
+                var nik          = encodeURIComponent($('#nik').val() || '');
+
+                showTableLoading();
+                setTimeout(function(){
+                    location.href = '?email='+email+'&name='+name+'&nik='+nik+'&phone_number='+phone_number+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
+                }, 60);
+            }
+
+            function debounce(fn, delay) {
+                var t;
+                return function() {
+                    var context = this, args = arguments;
+                    clearTimeout(t);
+                    t = setTimeout(function(){ fn.apply(context, args); }, delay);
+                };
+            }
+
+            var debouncedUpdate = debounce(function(){ window.updateFilter(); }, 400);
+            $('#email, #name, #nik, #phone_number').on('input', debouncedUpdate);
+            $('#type, #role, #status, #limit').on('change', function(){ window.updateFilter(); });
 
             const swalWithBootstrapButtons = Swal.mixin({
                 customClass: {
@@ -190,7 +258,7 @@
                 buttonsStyling: false
             });
 
-            function swalInactive(id) {
+            window.swalInactive = function(id) {
                 swalWithBootstrapButtons.fire({
                     title: 'Are you sure?',
                     text: "You won't be able to revert this!",
@@ -204,18 +272,16 @@
                         $.ajax({
                             url: '{{ url('management/user/inactive') }}',
                             type: 'post',
-                            data: {
-                                id: id
-                            },
+                            data: { id: id },
+                            beforeSend: showTableLoading,
+                            complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
                                     title: "Deleted!",
                                     text: "Your data has been inactivated.",
                                     icon: "success",
                                 }).then(function (result) {
-                                    if (result.value) {
-                                        location.reload();
-                                    }
+                                    if (result.value) { location.reload(); }
                                 });
                             }, 
                             error: function(exception) {
@@ -236,7 +302,7 @@
                 });
             }
 
-            function swalActive(id) {
+            window.swalActive = function(id) {
                 swalWithBootstrapButtons.fire({
                     title: "Are you sure?",
                     text: "You won't be able to revert this!",
@@ -250,18 +316,16 @@
                         $.ajax({
                             url: '{{ url('management/user/active') }}',
                             type: 'post',
-                            data: {
-                                id: id
-                            },
+                            data: { id: id },
+                            beforeSend: showTableLoading,
+                            complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
                                     title: "Deleted!",
                                     text: "Your data has been activated.",
                                     icon: "success",
                                 }).then(function (result) {
-                                    if (result.value) {
-                                        location.reload();
-                                    }
+                                    if (result.value) { location.reload(); }
                                 });
                             }, 
                             error: function(exception) {
@@ -282,7 +346,7 @@
                 });
             }
 
-            function swalDelete(id) {
+            window.swalDelete = function(id) {
                 swalWithBootstrapButtons.fire({
                     title: 'Are you sure?',
                     text: "You won't be able to revert this!",
@@ -296,18 +360,16 @@
                         $.ajax({
                             url: '{{ url('management/user/delete') }}',
                             type: 'post',
-                            data: {
-                                id: id
-                            },
+                            data: { id: id },
+                            beforeSend: showTableLoading,
+                            complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
                                     title: "Deleted!",
                                     text: "Your data has been deleted.",
                                     icon: "success",
                                 }).then(function (result) {
-                                    if (result.value) {
-                                        location.reload();
-                                    }
+                                    if (result.value) { location.reload(); }
                                 });
                             }, 
                             error: function(exception) {
@@ -328,7 +390,7 @@
                 });
             }
 
-            function loginAss(id) {
+            window.loginAss = function(id) {
                 swalWithBootstrapButtons.fire({
                     title: 'Are you sure?',
                     text: "Login to this account!",
@@ -342,18 +404,16 @@
                         $.ajax({
                             url: '{{ url('management/user/loginAss') }}',
                             type: 'post',
-                            data: {
-                                id: id
-                            },
+                            data: { id: id },
+                            beforeSend: showTableLoading,
+                            complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
                                     title: "Login!",
                                     text: "Your login has been success.",
                                     icon: "success",
                                 }).then(function (result) {
-                                    if (result.value) {
-                                        location.href = "{{url('/')}}";
-                                    }
+                                    if (result.value) { location.reload(); }
                                 });
                             }, 
                             error: function(exception) {
