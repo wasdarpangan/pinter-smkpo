@@ -28,6 +28,7 @@ class ManagementController extends Controller
             case 'index':
                 $param['email'] = $request->email ?? null;
                 $param['name'] = $request->name ?? null;
+                $param['nik'] = $request->nik ?? null;
                 $param['phone_number'] = $request->phone_number ?? null;
                 $param['role'] = $request->role ?? 'All';
                 $param['status'] = $request->status ?? 'All';

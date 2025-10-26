@@ -40,6 +40,7 @@
                                 <th class="text-center align-middle" rowspan="2">No</th>
                                 <th class="text-left align-middle">Email</th>
                                 <th class="text-left align-middle">Nama</th>
+                                <th class="text-left align-middle">NIK</th>
                                 <th class="text-left align-middle">No WA</th>
                                 <th class="text-left align-middle">Pendaftaran</th>
                                 <th class="text-left align-middle">Peran</th>
@@ -55,6 +56,11 @@
                                 <th class="text-center align-middle">
                                     <div class="ui left icon input swdh19">
                                         <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Nama" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">															
+                                    </div>
+                                </th>
+                                <th class="text-center align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="NIK" name="nik" id="nik" value="{{ $param['nik'] }}" onchange="updateFilter()">															
                                     </div>
                                 </th>
                                 <th class="text-center align-middle">
@@ -113,6 +119,7 @@
                                     <td class="text-center align-middle">{{ $users->firstItem() + $key }}</td>
                                     <td class="text-left align-middle">{{ $user->email }}</td>
                                     <td class="text-left align-middle">{{ $user->name }}</td>
+                                    <td class="text-left align-middle">{{ $user->nik }}</td>
                                     <td class="text-left align-middle">{{ $user->phone_number }}</td>
                                     <td class="text-left align-middle">{{ $user->type }}</td>
                                     <td class="text-left align-middle">{{ $user->role }}</td>
@@ -141,7 +148,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="7">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="8">- No data available -</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -162,207 +169,210 @@
 @section('js')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.all.min.js"></script>
     <script type="text/javascript">
-        function updateFilter() {
-            var email = $('#email').val();
-            var name = $('#name').val();
-            var phone_number = $('#phone_number').val();
-            var type = $('#type').val();
-            var role = $('#role').val();
-            var status = $('#status').val();
-            var limit = $('#limit').val();
-            location.href = '?email='+email+'&name='+name+'&phone_number='+phone_number+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
-        }
+        $(document).ready(function() {
+            function updateFilter() {
+                var email = $('#email').val();
+                var name = $('#name').val();
+                var phone_number = $('#phone_number').val();
+                var type = $('#type').val();
+                var role = $('#role').val();
+                var status = $('#status').val();
+                var limit = $('#limit').val();
+                var nik = $('#nik').val();
+                location.href = '?email='+email+'&name='+name+'&nik='+nik+'&phone_number='+phone_number+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
+            }
 
-        const swalWithBootstrapButtons = Swal.mixin({
-            customClass: {
-                confirmButton: 'btn btn-success mb-2',
-                cancelButton: 'btn btn-outline-danger mr-2 mb-2'
-            },
-            buttonsStyling: false
+            const swalWithBootstrapButtons = Swal.mixin({
+                customClass: {
+                    confirmButton: 'btn btn-success mb-2',
+                    cancelButton: 'btn btn-outline-danger mr-2 mb-2'
+                },
+                buttonsStyling: false
+            });
+
+            function swalInactive(id) {
+                swalWithBootstrapButtons.fire({
+                    title: 'Are you sure?',
+                    text: "You won't be able to revert this!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, inactivate it!',
+                    cancelButtonText: 'No, cancel!',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '{{ url('management/user/inactive') }}',
+                            type: 'post',
+                            data: {
+                                id: id
+                            },
+                            success: function(data) {
+                                swalWithBootstrapButtons.fire({
+                                    title: "Deleted!",
+                                    text: "Your data has been inactivated.",
+                                    icon: "success",
+                                }).then(function (result) {
+                                    if (result.value) {
+                                        location.reload();
+                                    }
+                                });
+                            }, 
+                            error: function(exception) {
+                                swalWithBootstrapButtons.fire({
+                                    title: 'Failed',
+                                    text: 'Error, '+exception.statusText,
+                                    icon: 'error',
+                                });
+                            }
+                        });
+                    } else if (result.dismiss === Swal.DismissReason.cancel) {
+                        swalWithBootstrapButtons.fire({
+                            title: "Cancelled",
+                            text: "Your imaginary data is safe :)",
+                            icon: "error",
+                        });
+                    }
+                });
+            }
+
+            function swalActive(id) {
+                swalWithBootstrapButtons.fire({
+                    title: "Are you sure?",
+                    text: "You won't be able to revert this!",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "Yes, activate it!",
+                    cancelButtonText: "No, cancel!",
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '{{ url('management/user/active') }}',
+                            type: 'post',
+                            data: {
+                                id: id
+                            },
+                            success: function(data) {
+                                swalWithBootstrapButtons.fire({
+                                    title: "Deleted!",
+                                    text: "Your data has been activated.",
+                                    icon: "success",
+                                }).then(function (result) {
+                                    if (result.value) {
+                                        location.reload();
+                                    }
+                                });
+                            }, 
+                            error: function(exception) {
+                                swalWithBootstrapButtons.fire({
+                                    title: 'Failed',
+                                    text: 'Error, '+exception.statusText,
+                                    icon: 'error',
+                                });
+                            }
+                        });
+                    } else if (result.dismiss === Swal.DismissReason.cancel) {
+                        swalWithBootstrapButtons.fire({
+                            title: "Cancelled",
+                            text: "Your imaginary file is safe :)",
+                            icon: "error",
+                        });
+                    }
+                });
+            }
+
+            function swalDelete(id) {
+                swalWithBootstrapButtons.fire({
+                    title: 'Are you sure?',
+                    text: "You won't be able to revert this!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, delete it!',
+                    cancelButtonText: 'No, cancel!',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '{{ url('management/user/delete') }}',
+                            type: 'post',
+                            data: {
+                                id: id
+                            },
+                            success: function(data) {
+                                swalWithBootstrapButtons.fire({
+                                    title: "Deleted!",
+                                    text: "Your data has been deleted.",
+                                    icon: "success",
+                                }).then(function (result) {
+                                    if (result.value) {
+                                        location.reload();
+                                    }
+                                });
+                            }, 
+                            error: function(exception) {
+                                swalWithBootstrapButtons.fire({
+                                    title: 'Failed',
+                                    text: 'Error, '+exception.statusText,
+                                    icon: 'error',
+                                });
+                            }
+                        });
+                    } else if (result.dismiss === Swal.DismissReason.cancel) {
+                        swalWithBootstrapButtons.fire({
+                            title: "Cancelled",
+                            text: "Your imaginary data is safe :)",
+                            icon: "error",
+                        });
+                    }
+                });
+            }
+
+            function loginAss(id) {
+                swalWithBootstrapButtons.fire({
+                    title: 'Are you sure?',
+                    text: "Login to this account!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Login!',
+                    cancelButtonText: 'No, cancel!',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '{{ url('management/user/loginAss') }}',
+                            type: 'post',
+                            data: {
+                                id: id
+                            },
+                            success: function(data) {
+                                swalWithBootstrapButtons.fire({
+                                    title: "Login!",
+                                    text: "Your login has been success.",
+                                    icon: "success",
+                                }).then(function (result) {
+                                    if (result.value) {
+                                        location.href = "{{url('/')}}";
+                                    }
+                                });
+                            }, 
+                            error: function(exception) {
+                                swalWithBootstrapButtons.fire({
+                                    title: 'Failed',
+                                    text: 'Error, '+exception.statusText,
+                                    icon: 'error',
+                                });
+                            }
+                        });
+                    } else if (result.dismiss === Swal.DismissReason.cancel) {
+                        swalWithBootstrapButtons.fire({
+                            title: "Cancelled",
+                            text: "Your imaginary data is safe :)",
+                            icon: "error",
+                        });
+                    }
+                });
+            }
         });
-
-        function swalInactive(id) {
-            swalWithBootstrapButtons.fire({
-                title: 'Are you sure?',
-                text: "You won't be able to revert this!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, inactivate it!',
-                cancelButtonText: 'No, cancel!',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('management/user/inactive') }}',
-                        type: 'post',
-                        data: {
-                            id: id
-                        },
-                        success: function(data) {
-                            swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been inactivated.",
-                                icon: "success",
-                            }).then(function (result) {
-                                if (result.value) {
-                                    location.reload();
-                                }
-                            });
-                        }, 
-                        error: function(exception) {
-                            swalWithBootstrapButtons.fire({
-                                title: 'Failed',
-                                text: 'Error, '+exception.statusText,
-                                icon: 'error',
-                            });
-                        }
-                    });
-                } else if (result.dismiss === Swal.DismissReason.cancel) {
-                    swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary data is safe :)",
-                        icon: "error",
-                    });
-                }
-            });
-        }
-
-        function swalActive(id) {
-            swalWithBootstrapButtons.fire({
-                title: "Are you sure?",
-                text: "You won't be able to revert this!",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonText: "Yes, activate it!",
-                cancelButtonText: "No, cancel!",
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('management/user/active') }}',
-                        type: 'post',
-                        data: {
-                            id: id
-                        },
-                        success: function(data) {
-                            swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been activated.",
-                                icon: "success",
-                            }).then(function (result) {
-                                if (result.value) {
-                                    location.reload();
-                                }
-                            });
-                        }, 
-                        error: function(exception) {
-                            swalWithBootstrapButtons.fire({
-                                title: 'Failed',
-                                text: 'Error, '+exception.statusText,
-                                icon: 'error',
-                            });
-                        }
-                    });
-                } else if (result.dismiss === Swal.DismissReason.cancel) {
-                    swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary file is safe :)",
-                        icon: "error",
-                    });
-                }
-            });
-        }
-
-        function swalDelete(id) {
-            swalWithBootstrapButtons.fire({
-                title: 'Are you sure?',
-                text: "You won't be able to revert this!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'No, cancel!',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('management/user/delete') }}',
-                        type: 'post',
-                        data: {
-                            id: id
-                        },
-                        success: function(data) {
-                            swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been deleted.",
-                                icon: "success",
-                            }).then(function (result) {
-                                if (result.value) {
-                                    location.reload();
-                                }
-                            });
-                        }, 
-                        error: function(exception) {
-                            swalWithBootstrapButtons.fire({
-                                title: 'Failed',
-                                text: 'Error, '+exception.statusText,
-                                icon: 'error',
-                            });
-                        }
-                    });
-                } else if (result.dismiss === Swal.DismissReason.cancel) {
-                    swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary data is safe :)",
-                        icon: "error",
-                    });
-                }
-            });
-        }
-
-        function loginAss(id) {
-            swalWithBootstrapButtons.fire({
-                title: 'Are you sure?',
-                text: "Login to this account!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, Login!',
-                cancelButtonText: 'No, cancel!',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '{{ url('management/user/loginAss') }}',
-                        type: 'post',
-                        data: {
-                            id: id
-                        },
-                        success: function(data) {
-                            swalWithBootstrapButtons.fire({
-                                title: "Login!",
-                                text: "Your login has been success.",
-                                icon: "success",
-                            }).then(function (result) {
-                                if (result.value) {
-                                    location.href = "{{url('/')}}";
-                                }
-                            });
-                        }, 
-                        error: function(exception) {
-                            swalWithBootstrapButtons.fire({
-                                title: 'Failed',
-                                text: 'Error, '+exception.statusText,
-                                icon: 'error',
-                            });
-                        }
-                    });
-                } else if (result.dismiss === Swal.DismissReason.cancel) {
-                    swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary data is safe :)",
-                        icon: "error",
-                    });
-                }
-            });
-        }
     </script>
 @endsection
