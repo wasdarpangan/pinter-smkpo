@@ -678,13 +678,14 @@ class MyCourseController extends Controller
                 break;
 
             case 'certificate':
-                $cu = CourseUser::with(['course', 'user'])->uuid($request->id);
-                $course = $cu->course;
-                $title = $course->title;
-                $number = $cu->certificate_number;
-                $name = $cu->user->name;
-                $signer_position = $course->certificate_signer_position;
-                $signer_name = $course->certificate_signer_name;
+                $cu               = CourseUser::with(['course', 'user'])->uuid($request->id);
+                $course           = $cu->course;
+                $title            = $course->title;
+                $number           = $cu->certificate_number;
+                $name             = $cu->user->name;
+                $signer_position  = $course->certificate_signer_position;
+                $signer_name      = $course->certificate_signer_name;
+                $feedback_created = date('Y-m-d', strtotime($cu->feedback_at));
 
                 $path = 'img/logo.png';
                 $type = pathinfo($path, PATHINFO_EXTENSION);
@@ -734,7 +735,7 @@ class MyCourseController extends Controller
                     }
                 }
 
-                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'feedback_created', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Sertifikat '.$title.'.pdf');
                 break;
 
