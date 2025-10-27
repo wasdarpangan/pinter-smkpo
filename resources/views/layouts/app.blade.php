@@ -101,7 +101,7 @@
 									<span>{{ session('email') }}</span>
 								</div>							
 							</div>
-							{{-- <a href="{{ url('profile') }}" class="dp_link_12">My Profile</a>						 --}}
+							{{-- <a href="{{ url('profile') }}" class="dp_link_12">Profil Saya</a>						 --}}
 						</div>
 						<div class="night_mode_switch__btn">
 							<a href="#" id="night-mode" class="btn-night-mode">
@@ -111,8 +111,8 @@
 								</span>
 							</a>
 						</div>
-                        <a href="{{ url('profile/index') }}" class="item channel_item">My Profile</a>
-						<a href="{{ url('logout') }}" class="item channel_item">Sign Out</a>
+                        <a href="{{ url('profile/index') }}" class="item channel_item">Profil Saya</a>
+						<a href="{{ url('logout') }}" class="item channel_item">Keluar</a>
 					</div>
 				</li>
             </ul>
@@ -139,31 +139,31 @@
                     <li class="menu--item">
                         <a href="{{ url('course/list') }}" class="menu--link {{ Active::check('course', true) }}" title="Course">
                           <i class='uil uil-book-alt menu--icon'></i>
-                          <span class="menu--label">Course</span>
+                          <span class="menu--label">Pelatihan</span>
                         </a>
                     </li>
                     <li class="menu--item">
                         <a href="{{ url('mycourse/index') }}" class="menu--link {{ Active::check('mycourse', true) }}" title="My Course">
                           <i class='uil uil-file-alt menu--icon'></i>
-                          <span class="menu--label">My Course</span>
+                          <span class="menu--label">Pelatihan Saya</span>
                         </a>
                     </li>
                     <li class="menu--item">
                         <a href="{{ url('mycertificate/index') }}" class="menu--link {{ Active::check('mycertificate', true) }}" title="My Certificates">
                           <i class='uil uil-award menu--icon'></i>
-                          <span class="menu--label">My Certificates</span>
+                          <span class="menu--label">Sertifikat Saya</span>
                         </a>
                     </li>
                     <li class="menu--item">
                         @if (isAdmin())
                             <a href="{{ url('ticket/list') }}" class="menu--link {{ Active::check('ticket', true) }}" title="List Ticket">
                               <i class='uil uil-windsock menu--icon'></i>
-                              <span class="menu--label">Ticket Report</span>
+                              <span class="menu--label">Tiket Laporan</span>
                             </a>
                         @else
                             <a href="{{ url('ticket/index') }}" class="menu--link {{ Active::check('ticket', true) }}" title="My Ticket">
                               <i class='uil uil-windsock menu--icon'></i>
-                              <span class="menu--label">Ticket Report</span>
+                              <span class="menu--label">Tiket Laporan</span>
                             </a>
                         @endif
                     </li>
@@ -183,23 +183,23 @@
                         <li class="menu--item">
                             <a href="{{ url('management/user/index') }}" class="menu--link {{ Active::check('management/user', true) }}" title="Daftar Pengguna">
                                 <i class='uil uil-users-alt menu--icon'></i>
-                                <span class="menu--label">User</span>
+                                <span class="menu--label">Pengguna</span>
                             </a>
                         </li>
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['monitoring']) }}">
                             <label class="menu--link {{ Active::check('monitoring', true) }}" title="Monitoring">
                                 <i class='uil uil-desktop-alt menu--icon'></i>
-                                <span class="menu--label">Monitoring</span>
+                                <span class="menu--label">Pemantauan</span>
                             </label>
                             <ul class="sub_menu">
                                 <li class="sub_menu--item">
-                                    <a href="{{ url('monitoring/course/index') }}" class="sub_menu--link {{ Active::check('monitoring/course', true) }}">Course</a>
+                                    <a href="{{ url('monitoring/course/index') }}" class="sub_menu--link {{ Active::check('monitoring/course', true) }}">Pelatihan</a>
                                 </li>
                                 {{-- <li class="sub_menu--item">
-                                    <a href="{{ url('monitoring/feedback/index') }}" class="sub_menu--link {{ Active::check('monitoring/feedback', true) }}">FeedBack Course</a>
+                                    <a href="{{ url('monitoring/feedback/index') }}" class="sub_menu--link {{ Active::check('monitoring/feedback', true) }}">Timbal Balik Pelatihan</a>
                                 </li> --}}
                                 {{-- <li class="sub_menu--item">
-                                    <a href="{{ url('monitoring/certificate/index') }}" class="sub_menu--link {{ Active::check('monitoring/certificate', true) }}">Certificate</a>
+                                    <a href="{{ url('monitoring/certificate/index') }}" class="sub_menu--link {{ Active::check('monitoring/certificate', true) }}">Sertifikat</a>
                                 </li> --}}
                             </ul>
                         </li>
@@ -210,23 +210,23 @@
                             </label>
                             <ul class="sub_menu">
                                 <li class="sub_menu--item">
-                                    <a href="{{ url('master/course/category/index') }}" class="sub_menu--link {{ Active::check('master/course/category/index', true) }}">Group Course</a>
+                                    <a href="{{ url('master/course/category/index') }}" class="sub_menu--link {{ Active::check('master/course/category/index', true) }}">Kategori Pelatihan</a>
                                 </li>
                                 <li class="sub_menu--item">
-                                    <a href="{{ url('master/course/index') }}" class="sub_menu--link {{ Active::check('master/course', true) }}">Course</a>
+                                    <a href="{{ url('master/course/index') }}" class="sub_menu--link {{ Active::check('master/course', true) }}">Pelatihan</a>
                                 </li>
                                 <!-- <li class="sub_menu--item">
                                     <a href="{{ url('master/event/index') }}" class="sub_menu--link {{ Active::check('master/event', true) }}">Calendar Event</a>
                                 </li> -->
                                 {{-- <li class="sub_menu--item">
-                                    <a href="{{ url('master/survey/index') }}" class="sub_menu--link {{ Active::check('master/survey', true) }}">Survey</a>
+                                    <a href="{{ url('master/survey/index') }}" class="sub_menu--link {{ Active::check('master/survey', true) }}">Kuesioner</a>
                                 </li> --}}
                             </ul>
                         </li>
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['setting']) }}">
                             <label class="menu--link {{ Active::check('setting', true) }}" title="Setting">
                                 <i class='uil uil-cog menu--icon'></i>
-                                <span class="menu--label">Setting</span>
+                                <span class="menu--label">Pengaturan</span>
                             </label>
                             <ul class="sub_menu">
                                 <li class="sub_menu--item">
