@@ -16,3 +16,4 @@ package-lock.json
 /.idea
 /.vscode
 .DS_Store
+laravel.log
