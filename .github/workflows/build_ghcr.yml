@@ -4,21 +4,6 @@ permissions:
   contents: read
   packages: write
 
-# on:
-#   workflow_dispatch:
-#     inputs:
-#       ref_type:
-#         description: 'Type of ref to build: "branch" or "tag"'
-#         required: true
-#         default: 'branch'
-#       ref_name:
-#         description: 'Branch or tag name to checkout (e.g. main or v1.2.3)'
-#         required: true
-#         default: 'main'
-#       image_tag:
-#         description: 'Docker image tag to publish (e.g. latest or v1.2.3)'
-#         required: true
-#         default: 'latest'
 on:
   workflow_dispatch:
     inputs:
@@ -35,12 +20,6 @@ env:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    # steps:
-    #   - name: Checkout selected ref
-    #     uses: actions/checkout@v4
-    #     with:
-    #       ref: ${{ github.event.inputs.ref_name }}
-    #       fetch-depth: 0
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
