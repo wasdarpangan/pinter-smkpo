@@ -5,12 +5,12 @@
 @section('content')
 <div class="col-lg-6 col-md-8">
     <div class="sign_form" style="text-align: left;">
-        <h2>Welcome to {{ config('app.name') }}</h2>
-        <p>Sign Up and Start Learning!</p>
+        <h2>Selamat Datang di {{ config('app.name') }}</h2>
+        <p>Daftar dan Mulai Belajar!</p>
         
         @if (session()->has('success'))
             <div class="alert alert-success alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Success!</h3>
+                <h3 class="alert-heading mb-1">Sukses!</h3>
                 {!! session('success') !!}
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -20,7 +20,7 @@
         
         @if (session()->has('failed'))
             <div class="alert alert-danger alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Failed!</h3>
+                <h3 class="alert-heading mb-1">Gagal!</h3>
                 {!! session('failed') !!}
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -133,7 +133,7 @@
                     {{-- @endif --}}
                     onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
                     <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_contact();">
-                        <span class="fa fa-search"></span> Check Nomor
+                        <span class="fa fa-search"></span> Cek Nomor
                     </div>
                     <i class="uil uil-whatsapp icon icon2"></i>                    
                 </div>
@@ -176,27 +176,27 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Password" id="myPassword"
+                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Kata Sandi" id="myPassword"
                     {{-- @if(ENV('APP_ENV') == 'local') --}}
                         {{-- value="Password8!@" --}}
                     {{-- @endif --}}
                     >
                     <i class="uil uil-key-skeleton-alt icon icon2"></i>
                 </div>
-                <small class="text-muted">Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
+                <small class="text-muted">Kata Sandi minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
                 {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui form mt-2 checkbox_sign">
                 <div class="inline field">
                     <div class="ui checkbox mncheck">
                         <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                        <label class="text-muted">Show Password</label>
+                        <label class="text-muted">Perlihatkan Kata Sandi</label>
                     </div>
                 </div>
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Password (Ketik Ulang Password)" id="myPasswordConfirm"
+                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Kata Sandi (Ketik Ulang Kata Sandi)" id="myPasswordConfirm"
                     {{-- @if(ENV('APP_ENV') == 'local') --}}
                         {{-- value="Password8!@" --}}
                     {{-- @endif --}}
@@ -209,7 +209,7 @@
                 <div class="inline field">
                     <div class="ui checkbox mncheck">
                         <input type="checkbox" tabindex="0" class="hidden" id="showPasswordConfirm" onchange="eyePasswordConfirm()">
-                        <label class="text-muted">Show Konfirmasi Password</label>
+                        <label class="text-muted">Perlihatkan Konfirmasi Kata Sandi</label>
                     </div>
                 </div>
             </div>
@@ -220,10 +220,10 @@
                 @enderror
             </div>
             <div class="ui search focus mt-15">
-                <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Submit</button>
+                <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Kirim</button>
             </div>
         {!! Form::close() !!}
-        <p class="mb-0 mt-30">Already have an account? <a href="{{ url('/') }}">Log In</a></p>
+        <p class="mb-0 mt-30">Sudah memiliki akun? <a href="{{ url('/') }}">Masuk</a></p>
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>

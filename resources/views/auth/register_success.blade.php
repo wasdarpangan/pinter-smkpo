@@ -10,7 +10,7 @@
 		<meta name="keywords" content="Wasdar, PO, Pangan Olahan, BPOM">
 		<meta name="author" content="Direktorat Pengawasan Peredaran Pangan Olahan BPOM">
 		<meta name="csrf-token" content="{{ csrf_token() }}">
-		<title>Registration Successfully | {{ config('app.name') }}</title>
+		<title>Pendaftaran Sukses | {{ config('app.name') }}</title>
 		
 		<!-- Favicon Icon -->
 		<link rel="shortcut icon" href="{{ asset('asse/images/favicon.ico') }}">
@@ -43,7 +43,7 @@
 							<a href="{{ url('/') }}"><img src="{{ asset('asse/images/bpom-white.png') }}" alt=""></a>
 						</div>
 						<div class="cmtk_dt">
-							<h1 class="thnk_coming_title" style="font-size: 5em;">Register Successfully</h1>
+							<h1 class="thnk_coming_title" style="font-size: 5em;">Pendaftaran Berhasil</h1>
 							<h4 class="thnk_title1">Pendaftaran Akunmu Berhasil Dikirim!</h4>
 							<p class="thnk_des">Tunggu proses verifikasi data dari Admin, informasi hasil verifikasi akan dikirim melalui Nomor WA yang telah kamu masukkan sebelumnya.</p>
 						</div>
