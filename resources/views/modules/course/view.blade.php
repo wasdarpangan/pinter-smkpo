@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Course')
+@section('title', 'Pelatihan')
 
 @section('content')
 <div class="_216b01">
@@ -22,13 +22,13 @@
                             </div>
                             <div class="_215b10">		
                                 <a href="javascript:void(0)" class="_215b11">										
-                                    <i class="uil uil-eye"></i><span>{{ countCourseUser($course->id) }} user</span>
+                                    <i class="uil uil-eye"></i><span>{{ countCourseUser($course->id) }} peserta</span>
                                 </a>
                                 <a href="javascript:void(0)" class="_215b12" onclick="like('like','{{$course->id}}')">										
-                                    <i class="uil uil-thumbs-up"></i><span>{{ count($course->courseLike) }} user</span>
+                                    <i class="uil uil-thumbs-up"></i><span>{{ count($course->courseLike) }} peserta</span>
                                 </a>
                                 <a href="javascript:void(0)" class="_215b13" onclick="like('unlike','{{$course->id}}')">										
-                                    <i class="uil uil-thumbs-down"></i><span>{{ count($course->courseUnLike) }} user</span>
+                                    <i class="uil uil-thumbs-down"></i><span>{{ count($course->courseUnLike) }} peserta</span>
                                 </a>
                             </div>
                         </div>
@@ -39,7 +39,7 @@
                             </div>
                             <div class="_215b05">
                                 {!! rateCourse($course->id) !!}
-                                ({{ userRateCourse($course->id) }} feedback)
+                                ({{ userRateCourse($course->id) }} timbal balik)
                             </div>
                             <div class="_215b06">										
                                 <div class="_215b07">										
@@ -47,7 +47,7 @@
                                     {{ intervalTime($course->created_at) }}
                                 </div>
                                 <div class="_215b08">										
-                                    <span><i class="uil uil-user"></i> {{ countCourseUser($course->id) }} users</span>                                    
+                                    <span><i class="uil uil-user"></i> {{ countCourseUser($course->id) }} peserta</span>                                    
                                 </div>
                             </div>
                             <ul class="_215b31">										
@@ -69,10 +69,10 @@
                 <div class="course_tabs">
                     <nav>
                         <div class="nav nav-tabs tab_crse justify-content-center" id="nav-tab" role="tablist">
-                            <a class="nav-item nav-link" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">About</a>
-                            <a class="nav-item nav-link active" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">Courses Content</a>
-                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">Reviews</a>
-                            <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Comments</a>
+                            <a class="nav-item nav-link" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">Tentang</a>
+                            <a class="nav-item nav-link active" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">Isi Pelatihan</a>
+                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">Ulasan</a>
+                            <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Komentar</a>
                         </div>
                     </nav>						
                 </div>
@@ -90,7 +90,7 @@
                         <div class="tab-pane fade" id="nav-about" role="tabpanel">
                             <div class="_htg451">
                                 <div class="_htg452">
-                                    <h3>Description</h3>
+                                    <h3>Deskripsi</h3>
                                     <p><?php echo nl2br($course->description) ?></p>
                                 </div>                       
                             </div>                          
