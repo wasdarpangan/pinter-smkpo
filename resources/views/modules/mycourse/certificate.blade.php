@@ -120,7 +120,7 @@
                     <p align="justify" style="font-size: 60px; margin: 60px 0px;">
                         telah dinyatakan LULUS dalam pelatihan <strong>{{ $title ?? '{Nama Pelatihan}' }}</strong> melalui aplikasi Pembelajaran Terintegrasi Sistem Manajemen Keamanan Pangan Olahan (PINTeR SMKPO) yang diselenggarakan oleh Direktorat Pengawasan Peredaran Pangan Olahan, Badan POM
                     </p>
-                    <p style="font-size: 60px; margin: 100px 0px 0px 0px;">Jakarta, {{ IndonesianDate(date('Y-m-d')) }}</p>
+                    <p style="font-size: 60px; margin: 100px 0px 0px 0px;">Jakarta, {{ IndonesianDate($feedback_created) }}</p>
                     <p style="font-size: 60px; margin: 0px;">{{ $signer_position ?? '' }}</p>
                     <img src="{{ $stamp ?? '' }}" height="400px" alt="Stempel" class="stamp">
                     <img src="{{ $sign ?? '' }}" height="250px" alt="Tanda Tangan" class="sign">
@@ -156,7 +156,7 @@
                         <td width="50%"></td>
                         <td width="50%">
                             <center>
-                                <p style="font-size: 55px; margin: 0px;">Jakarta, {{ IndonesianDate(date('Y-m-d')) }}</p>
+                                <p style="font-size: 55px; margin: 0px;">Jakarta, {{ IndonesianDate($feedback_created) }}</p>
                                 <p style="font-size: 55px; margin: 0px;">{{ $signer_position ?? '' }}</p>
                                 <img src="{{ $stamp ?? '' }}" height="400px" alt="Stempel" class="stamp-1">
                                 <img src="{{ $sign ?? '' }}" height="250px" alt="Tanda Tangan" class="sign-1">
