@@ -418,7 +418,7 @@ class MasterDataController extends Controller
         if (!isAdmin()) abort(403);
         switch ($action) {
             case 'index':
-                $items = Reference::where('type', 'Kategori Pembelajaran')->orderBy('order')->orderBy('created_at')->get();
+                $items = Reference::where('type', 'Kategori Pembelajaran')->where('is_deleted', false)->orderBy('order')->orderBy('created_at')->get();
 
                 $param['label'] = $request->label ?? null;
                 $param['status'] = $request->status ?? 'All';
@@ -442,7 +442,7 @@ class MasterDataController extends Controller
                 }
 
                 try {
-                    $items = Reference::with(['courses'])->whereRaw("type='Kategori Pembelajaran'".$q)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
+                    $items = Reference::with(['courses'])->whereRaw("type='Kategori Pembelajaran' and is_deleted = false".$q)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
                     return view('modules.master.course.category.'.$action, compact('items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/course/category/index');
@@ -508,6 +508,17 @@ class MasterDataController extends Controller
                 $id = getDecryptId($request->id);
                 $data = Reference::uuid($id);
                 $data->deleted_at = null;
+                $data->save();
+                return response()->json(['status' => 'OK']);
+                break;
+
+            case 'delete':
+                $id = getDecryptId($request->id);
+                $data = Reference::uuid($id);
+                if (is_null($data->deleted_at)) {
+                    return response()->json(['status' => 'FAILED', 'message' => 'Data harus dalam status Tidak Aktif sebelum dihapus dari list.'], 400);
+                }
+                $data->is_deleted = true;
                 $data->save();
                 return response()->json(['status' => 'OK']);
                 break;
