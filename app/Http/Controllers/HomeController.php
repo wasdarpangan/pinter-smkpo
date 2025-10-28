@@ -48,13 +48,17 @@ class HomeController extends Controller
         // dd(session()->all());
         if(isAdmin()){
             $year_filter = $request->year ?? 'All';
-            $month_filter = $request->month ?? 'All';
+            $yearQuery = DB::table('courses')->whereNull('deleted_at')->whereNull('course_id')->whereNotNull('published_at');
+            if ($year_filter !== 'All') {
+                $yearQuery->whereRaw("to_char(created_at,'YYYY') = ?", [$year_filter]);
+            }
             $year = CourseUser::whereNull('deleted_at')->selectRaw("to_char(created_at,'YYYY') as year")->groupByRaw('to_char(created_at,\'YYYY\')')->orderByRaw('to_char(created_at,\'YYYY\') asc')->pluck('year')->toArray();
+            $year[] = 'All';
             $month = listMonth();
             $data['popular_course'] = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null")
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null".($year_filter !== 'All' ? " and to_char(c.created_at,'YYYY') = '".$year_filter."'" : ""))
                         ->selectRaw("c.id, c.title, c.description, c.image, r.label as category")
                         ->groupByRaw("c.id, c.title, c.description, c.image, category")
                         ->orderBy('c.created_at', 'desc')
@@ -84,7 +88,7 @@ class HomeController extends Controller
 
             $data['total_user'] = User::whereNull('deleted_at')->where('status','Aktif')->count();
 
-            return view('dashboard_admin',compact('data','year','month','year_filter','month_filter'));
+            return view('dashboard_admin',compact('data','year','year_filter'));
         }else{
             $data['last_course'] = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
