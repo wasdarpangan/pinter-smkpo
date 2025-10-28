@@ -97,6 +97,9 @@
                                                 @else
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($item->id) }}')">Non Aktifkan</a>
                                                 @endif
+                                                @if($item->deleted_at)
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalSoftDelete('{{ getEncryptId($item->id) }}')">Hapus Dari List</a>
+                                                @endif
                                                 @if ($item->courses->count() == 0)
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus Permanen</a>
                                                 @endif
@@ -275,6 +278,52 @@
                     swalWithBootstrapButtons.fire({
                         title: "Cancelled",
                         text: "Your imaginary file is safe :)",
+                        icon: "error",
+                    });
+                }
+            });
+        }
+
+        function swalSoftDelete(id) {
+            swalWithBootstrapButtons.fire({
+                title: "Apakah Anda yakin ingin menghapus data ini dari list?",
+                text: "Data yang dihapus dari list dapat dikembalikan!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Ya, hapus!",
+                cancelButtonText: "Tidak, batalkan!",
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '{{ url('master/course/category/delete') }}',
+                        type: 'post',
+                        data: {
+                            id: id
+                        },
+                        success: function(data) {
+                            swalWithBootstrapButtons.fire({
+                                title: "Data Berhasil Dihapus!",
+                                text: "Data kategori kursus telah dihapus dari list.",
+                                icon: "success",
+                            }).then(function (result) {
+                                if (result.value) {
+                                    location.reload();
+                                }
+                            });
+                        }, 
+                        error: function(exception) {
+                            swalWithBootstrapButtons.fire({
+                                title: 'Failed',
+                                text: 'Error, '+exception.statusText,
+                                icon: 'error',
+                            });
+                        }
+                    });
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    swalWithBootstrapButtons.fire({
+                        title: "Batal",
+                        text: "Data kategori kursus tidak jadi dihapus.",
                         icon: "error",
                     });
                 }
