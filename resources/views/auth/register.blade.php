@@ -190,7 +190,7 @@
                 <div class="inline field">
                     <div class="ui checkbox mncheck">
                         <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                        <label class="text-muted">Perlihatkan Kata Sandi</label>
+                        <label class="text-muted">Tampilkan Kata Sandi</label>
                     </div>
                 </div>
             </div>
@@ -209,7 +209,7 @@
                 <div class="inline field">
                     <div class="ui checkbox mncheck">
                         <input type="checkbox" tabindex="0" class="hidden" id="showPasswordConfirm" onchange="eyePasswordConfirm()">
-                        <label class="text-muted">Perlihatkan Konfirmasi Kata Sandi</label>
+                        <label class="text-muted">Tampilkan Konfirmasi Kata Sandi</label>
                     </div>
                 </div>
             </div>
