@@ -10,7 +10,7 @@
         
         @if (session()->has('success'))
             <div class="alert alert-success alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Success!</h3>
+                <h3 class="alert-heading mb-1">Sukses!</h3>
                 {!! session('success') !!}
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -19,7 +19,7 @@
         @endif
         @if (session()->has('warning'))
             <div class="alert alert-warning alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Warning!</h3>
+                <h3 class="alert-heading mb-1">Peringatan!</h3>
                 {!! session('warning') !!}
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -28,7 +28,7 @@
         @endif
         @if (session()->has('failed'))
             <div class="alert alert-danger alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Failed!</h3>
+                <h3 class="alert-heading mb-1">Gagal!</h3>
                 {!! session('failed') !!}
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -40,13 +40,13 @@
         {!! Form::hidden('id', $user->id) !!}
             <div class="mb-3">
                 <label class="form-label">Nomor WhatsApp <span class="text-danger">*</span></label>
-                <input type="text" class="form-control @error('phone_number') is-invalid @enderror" name="phone_number" placeholder="Enter your email or number whatsapp" value="{{ old('phone_number', $user->phone_number) }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)" disabled>
+                <input type="text" class="form-control @error('phone_number') is-invalid @enderror" name="phone_number" placeholder="Masukkan email atau nomor whatsapp Anda" value="{{ old('phone_number', $user->phone_number) }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)" disabled>
                 <small class="text-muted">Nomor anda sudah tidak aktif ? Perbarui nomor whatsapp anda melalui link : <a href="{{url('register/change_number?id='.$user->id)}}">Edit Nomor</a></small>
                 {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="mb-3">
                 <label class="form-label">Kode OTP <span class="text-danger">*</span></label>
-                <input type="text" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="Enter your OTP code" value="{{ old('otp') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
+                <input type="text" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="Masukkan kode OTP Anda" value="{{ old('otp') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
                 {!! $errors->first('otp', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="mb-3">
