@@ -146,7 +146,7 @@ class CourseController extends Controller
             
 
                 if ($co) {
-                    return back()->with('success', 'Comment success publish');
+                    return back()->with('success', 'Sukses membagikan komentar.');
                 }
 
                 break;
