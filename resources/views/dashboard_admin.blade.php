@@ -58,25 +58,6 @@
                         <div class="col-lg-6">
                             <div class="ui search focus">
                                 <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
-                                    <select class="prompt srch_explore" id="month" name="month">
-                                        <option value="All" {{ ($month_filter == 'All') ? 'selected' : '' }}>Data All</option>
-                                        @foreach ($month as $key => $item)
-                                            <option value="{{ $key }}" {{ ($key == ($month_filter=='All' ? 'All' : $month_filter)) ? 'selected' : '' }}>{{ $item }}</option>
-                                        @endforeach
-                                    </select>
-                                    <i class="dropdown icon"></i>
-                                    <div class="default text">Data All</div>
-                                    <div class="menu" tabindex="-1">
-                                        @foreach ($month as $key => $item)
-                                            <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-4">
-                            <div class="ui search focus">
-                                <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
                                     <select class="prompt srch_explore" id="year" name="year">
                                         <option value="All" {{ ($year_filter == 'All') ? 'selected' : '' }}>Data All</option>
                                         @foreach ($year as $key => $item)
