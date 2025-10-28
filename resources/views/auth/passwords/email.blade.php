@@ -5,12 +5,12 @@
 @section('content')
 <div class="col-lg-6 col-md-8">
     <div class="sign_form" style="text-align: left;">
-        <h2>Request a Password Reset</h2>
+        <h2>Ajukan Pengaturan Ulang Kata Sandi</h2>
         <p>{{ config('app.name') }}</p>
         
         @if (session()->has('failed'))
             <div class="alert alert-danger alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Failed!</h3>
+                <h3 class="alert-heading mb-1">Gagal!</h3>
                 {!! session('failed') !!}
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -36,7 +36,7 @@
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Kirim OTP</button>
             </div>
         {!! Form::close() !!}
-        <p class="mt-5 mb-3">Go Back <a href="{{ url('/') }}">Sign In</a></p>
+        <p class="mt-5 mb-3">Kembali <a href="{{ url('/') }}">Masuk</a></p>
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>
