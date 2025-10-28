@@ -73,7 +73,7 @@
                                                 <span>{{ session('email') }}</span>
                                             </div>							
                                         </div>
-                                        {{-- <a href="{{ url('profile') }}" class="dp_link_12">My Profile</a>						 --}}
+                                        {{-- <a href="{{ url('profile') }}" class="dp_link_12">Profil Saya</a>						 --}}
                                     </div>
                                     <div class="night_mode_switch__btn">
                                         <a href="#" id="night-mode" class="btn-night-mode">
@@ -83,8 +83,8 @@
                                             </span>
                                         </a>
                                     </div>
-                                    <a href="{{ url('profile/index') }}" class="item channel_item">My Profile</a>
-                                    <a href="{{ url('logout') }}" class="item channel_item">Sign Out</a>
+                                    <a href="{{ url('profile/index') }}" class="item channel_item">Profil Saya</a>
+                                    <a href="{{ url('logout') }}" class="item channel_item">Keluar</a>
 								</div>
 							</li>
 						</ul>
