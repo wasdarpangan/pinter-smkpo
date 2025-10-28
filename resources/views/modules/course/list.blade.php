@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Course')
+@section('title', 'Pelatihan')
 
 @section('content')
 <div class="row">
     <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-book-alt"></i> Course</h2>
+        <h2 class="st_title mb-0"><i class="uil uil-book-alt"></i> Pelatihan</h2>
     </div>
     @include('layouts.notification')
     <div class="col-xl-12 col-lg-8">
@@ -44,13 +44,13 @@
                                      </div>																											
                                 </div>
                                 <div class="vdtodt">
-                                    <span class="vdt14">{{ countCourseUser($item->id) }} users</span>
+                                    <span class="vdt14">{{ countCourseUser($item->id) }} peserta</span>
                                     <span class="vdt14">{{ intervalTime($item->created_at) }}</span>
                                 </div>
                                 <a href="{{ url('course/view?id='.$item->id) }}" class="crse14s">{{ $item->title }}</a>
                                 <a href="{{ url('course/view?id='.$item->id) }}" class="crse-cate">{{ $item->category }}</a>
                                 <div class="auth1lnkprce">
-                                    <p class="cr1fot">By SMKPO</p>
+                                    <p class="cr1fot">oleh SMKPO</p>
                                 </div>
                             </div>
                         </div>                                                  

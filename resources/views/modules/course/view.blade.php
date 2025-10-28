@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Course')
+@section('title', 'Pelatihan')
 
 @section('content')
 <div class="_216b01">
@@ -22,13 +22,13 @@
                             </div>
                             <div class="_215b10">		
                                 <a href="javascript:void(0)" class="_215b11">										
-                                    <i class="uil uil-eye"></i><span>{{ countCourseUser($course->id) }} user</span>
+                                    <i class="uil uil-eye"></i><span>{{ countCourseUser($course->id) }} peserta</span>
                                 </a>
                                 <a href="javascript:void(0)" class="_215b12" onclick="like('like','{{$course->id}}')">										
-                                    <i class="uil uil-thumbs-up"></i><span>{{ count($course->courseLike) }} user</span>
+                                    <i class="uil uil-thumbs-up"></i><span>{{ count($course->courseLike) }} peserta</span>
                                 </a>
                                 <a href="javascript:void(0)" class="_215b13" onclick="like('unlike','{{$course->id}}')">										
-                                    <i class="uil uil-thumbs-down"></i><span>{{ count($course->courseUnLike) }} user</span>
+                                    <i class="uil uil-thumbs-down"></i><span>{{ count($course->courseUnLike) }} peserta</span>
                                 </a>
                             </div>
                         </div>
@@ -39,7 +39,7 @@
                             </div>
                             <div class="_215b05">
                                 {!! rateCourse($course->id) !!}
-                                ({{ userRateCourse($course->id) }} feedback)
+                                ({{ userRateCourse($course->id) }} timbal balik)
                             </div>
                             <div class="_215b06">										
                                 <div class="_215b07">										
@@ -47,7 +47,7 @@
                                     {{ intervalTime($course->created_at) }}
                                 </div>
                                 <div class="_215b08">										
-                                    <span><i class="uil uil-user"></i> {{ countCourseUser($course->id) }} users</span>                                    
+                                    <span><i class="uil uil-user"></i> {{ countCourseUser($course->id) }} peserta</span>                                    
                                 </div>
                             </div>
                             <ul class="_215b31">										
@@ -69,10 +69,10 @@
                 <div class="course_tabs">
                     <nav>
                         <div class="nav nav-tabs tab_crse justify-content-center" id="nav-tab" role="tablist">
-                            <a class="nav-item nav-link" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">About</a>
-                            <a class="nav-item nav-link active" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">Courses Content</a>
-                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">Reviews</a>
-                            <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Comments</a>
+                            <a class="nav-item nav-link" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">Tentang</a>
+                            <a class="nav-item nav-link active" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">Isi Pelatihan</a>
+                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">Ulasan</a>
+                            <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Komentar</a>
                         </div>
                     </nav>						
                 </div>
@@ -90,18 +90,18 @@
                         <div class="tab-pane fade" id="nav-about" role="tabpanel">
                             <div class="_htg451">
                                 <div class="_htg452">
-                                    <h3>Description</h3>
+                                    <h3>Deskripsi</h3>
                                     <p><?php echo nl2br($course->description) ?></p>
                                 </div>                       
                             </div>                          
                         </div>
                         <div class="tab-pane fade show active" id="nav-courses" role="tabpanel">
                             <div class="crse_content">
-                                <h3>Course content</h3>
+                                <h3>Isi Pelatihan</h3>
                                 <div class="_112456">
                                     <ul class="accordion-expand-holder">
-                                        <li><span class="accordion-expand-all _d1452">Expand all</span></li>
-                                        <li><span class="_fgr123"> {{ $data['total_content'] }} lectures</span></li>
+                                        <li><span class="accordion-expand-all _d1452">Buka semua</span></li>
+                                        <li><span class="_fgr123"> {{ $data['total_content'] }} materi</span></li>
                                     </ul>
                                 </div>
                                 <div id="accordion" class="ui-accordion ui-widget ui-helper-reset">
@@ -128,7 +128,7 @@
                                                 </span>
                                             </div>
                                             <div class="section-header-right">
-                                                <span class="num-items-in-section">{{ count($item['contents']) }} lectures</span>
+                                                <span class="num-items-in-section">{{ count($item['contents']) }} materi</span>
                                                 <span class="section-header-length"></span>
                                             </div>
                                         </a>
@@ -148,7 +148,7 @@
                                                     </div>
                                                     <div class="details">
                                                         @if ($element['duration_iframe'])
-                                                            {{-- <a href="#" class="preview-text">Preview</a> --}}
+                                                            {{-- <a href="#" class="preview-text">Pratinjau</a> --}}
                                                             <span class="content-summary">{{ gmdate('H:i', $element['duration_iframe']) }}</span>
                                                         @endif
                                                     </div>
@@ -193,13 +193,13 @@
                                 <div class="row">
                                     <div class="col-lg-5">
                                         <div class="reviews_left">
-                                            <h3>User Feedback</h3>
+                                            <h3>Timbal Balik Peserta</h3>
                                             <div class="total_rating">
                                                 <div class="_rate001">{!! rateCourse($course->id,true) !!}</div>                                                     
                                                 <div class="rating-box">
                                                     {{valueRate(rateCourse($course->id,true))}}
                                                 </div>
-                                                <div class="_rate002">Course Rating</div>   
+                                                <div class="_rate002">Rating Pelatihan</div>   
                                             </div>
                                             <div class="_rate003">
                                                 <div class="_rate004">
@@ -268,9 +268,9 @@
                                     <div class="col-lg-7">
                                         <div class="review_right">
                                             <div class="review_right_heading">
-                                                <h3>Reviews</h3>
+                                                <h3>Ulasan</h3>
                                                 {{-- <div class="review_search">
-                                                    <input class="rv_srch" type="text" placeholder="Search reviews...">
+                                                    <input class="rv_srch" type="text" placeholder="Cari ulasan...">
                                                     <button class="rvsrch_btn"><i class='uil uil-search'></i></button>
                                                 </div> --}}
                                             </div>
@@ -311,9 +311,9 @@
                                         <div class="panel-body">
                                             {!! Form::open(['url' => 'course/comment', 'method' => 'post', 'id' => 'my-form']) !!}
                                             {!! Form::hidden('id', $course->id) !!}
-                                            <textarea required class="form-control" name="comment" rows="2" placeholder="What are you thinking?"></textarea>
+                                            <textarea required class="form-control" name="comment" rows="2" placeholder="Apa pendapat anda?"></textarea>
                                             <div class="mar-top clearfix">
-                                                <button class="btn btn-sm btn-primary pull-right" type="submit"><i class="fa fa-pencil fa-fw"></i> Share</button>
+                                                <button class="btn btn-sm btn-primary pull-right" type="submit"><i class="fa fa-pencil fa-fw"></i> Bagikan</button>
                                             </div>
                                             {!! Form::close() !!}
                                         </div>
@@ -328,7 +328,7 @@
                                                 <div class="media-body">
                                                     <div class="mar-btm">
                                                         <a href="javascript:void(0)" class="btn-link text-semibold media-heading box-inline">{{$item->user->name}}</a>
-                                                        <p class="text-muted text-sm"><i class="fa fa-globe fa-lg"></i> - From Web - {{ intervalTime($item->created_at) }}</p>
+                                                        <p class="text-muted text-sm"><i class="fa fa-globe fa-lg"></i> - dari Web - {{ intervalTime($item->created_at) }}</p>
                                                     </div>
                                                     <p>
                                                         <?php echo nl2br($item->comment) ?>
@@ -338,7 +338,7 @@
                                                         <a class="btn btn-sm btn-default btn-hover-success" href="javascript:void(0)"><i class="fa fa-thumbs-up"></i></a>
                                                         <a class="btn btn-sm btn-default btn-hover-danger" href="javascript:void(0)"><i class="fa fa-thumbs-down"></i></a>
                                                     </div>
-                                                    <a class="btn btn-sm btn-default btn-hover-primary" href="#">Comment</a> --}}
+                                                    <a class="btn btn-sm btn-default btn-hover-primary" href="#">Komentar</a> --}}
                                                     </div>
                                                     <hr>
                                                     <!-- Comments -->
