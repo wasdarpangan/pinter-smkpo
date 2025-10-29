@@ -11,7 +11,7 @@
                     <div class="row">						
                         <div class="col-lg-7">
                             <a href="{{url('profile/edit')}}" class="_216b22">										
-                                <span><i class="uil uil-cog"></i></span>Setting
+                                <span><i class="uil uil-cog"></i></span>Pengaturan
                             </a>
                             <div class="dp_dt150">						
                                 <div class="img148">
@@ -25,25 +25,25 @@
                             <ul class="_ttl120">                            
                                 <li>
                                     <div class="_ttl121">
-                                        <div class="_ttl122">My Courses</div>
+                                        <div class="_ttl122">Pelatihan Saya</div>
                                         <div class="_ttl123">{{$data['total_mycourse']}}</div>
                                     </div>
                                 </li>
                                 <li>
                                     <div class="_ttl121">
-                                        <div class="_ttl122">My Certificate</div>
+                                        <div class="_ttl122">Sertifikat Saya</div>
                                         <div class="_ttl123">{{ count($certificates) }}</div>
                                     </div>
                                 </li>
                                 <li>
                                     <div class="_ttl121">
-                                        <div class="_ttl122">Feedback Courses</div>
+                                        <div class="_ttl122">Ulasan Pelatihan</div>
                                         <div class="_ttl123">0</div>
                                     </div>
                                 </li>
                                 <li>
                                     <div class="_ttl121">
-                                        <div class="_ttl122">Comment Courses</div>
+                                        <div class="_ttl122">Komentar Pelatihan</div>
                                         <div class="_ttl123">0</div>
                                     </div>
                                 </li>
@@ -51,12 +51,12 @@
                         </div>
                         <div class="col-lg-5">
                             <a href="{{url('profile/edit')}}" class="_216b12">										
-                                <span><i class="uil uil-cog"></i></span>Setting
+                                <span><i class="uil uil-cog"></i></span>Pengaturan
                             </a>
                             <div class="rgt-145"></div>
                             <ul class="_bty149">
-                                <li><button class="studio-link-btn btn500" onclick="window.location.href = '{{url('profile/password')}}';"><i class="fa fa-lock"></i> Update Password</button></li>								
-                                <li><button class="msg125 btn500" onclick="window.location.href = '{{url('profile/edit')}}';"><i class="fa fa-edit"></i> Edit</button></li>								
+                                <li><button class="studio-link-btn btn500" onclick="window.location.href = '{{url('profile/password')}}';"><i class="fa fa-lock"></i> Perbarui Kata Sandi</button></li>								
+                                <li><button class="msg125 btn500" onclick="window.location.href = '{{url('profile/edit')}}';"><i class="fa fa-edit"></i> Sunting</button></li>								
                             </ul>
                             
                         </div>													
@@ -73,11 +73,11 @@
                 <div class="course_tabs">
                     <nav>
                         <div class="nav nav-tabs tab_crse" id="nav-tab" role="tablist">
-                            <a class="nav-item nav-link active" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">About</a>
-                            <a class="nav-item nav-link" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">My Courses</a>
-                            <a class="nav-item nav-link" id="nav-certificate-tab" data-toggle="tab" href="#nav-certificate" role="tab" aria-selected="false">My Certificate</a>
-                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">FeedBack Courses</a>
-                            <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Comment Courses</a>
+                            <a class="nav-item nav-link active" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">Tentang</a>
+                            <a class="nav-item nav-link" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">Pelatihan Saya</a>
+                            <a class="nav-item nav-link" id="nav-certificate-tab" data-toggle="tab" href="#nav-certificate" role="tab" aria-selected="false">Sertifikat Saya</a>
+                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">Ulasan Pelatihan</a>
+                            <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Komentar Pelatihan</a>
                         </div>
                     </nav>						
                 </div>
@@ -96,7 +96,7 @@
                         <div class="tab-pane fade show active" id="nav-about" role="tabpanel">
                             <div class="_htg451">
                                 <div class="_htg452">
-                                    <h3>About Me</h3>                                    
+                                    <h3>Tentang Saya</h3>                                    
                                     <table class="table ucp-table earning__table">
                                         <tr>
                                             <th>Jenis Pendaftaran</th>
@@ -127,7 +127,7 @@
                                             <td>{{$user->position}}</td>
                                         </tr>
                                         <tr>
-                                            <th>Last Login</th>
+                                            <th>Login Terakhir</th>
                                             <td>{{$user->last_login_at}}</td>
                                         </tr>
 
@@ -137,7 +137,7 @@
                         </div>
                         <div class="tab-pane fade" id="nav-courses" role="tabpanel">
                             <div class="crse_content">
-                                <h3>My courses ({{$data['total_mycourse']}})</h3>
+                                <h3>Pelatihan Saya ({{$data['total_mycourse']}})</h3>
                                 <div class="_14d25">
                                     <div class="row">
                                         @foreach ($data['total_mycourse_detail'] as $key=>$item)
@@ -157,7 +157,7 @@
                                                 </a>
                                                 <div class="fcrse_content">                                                    
                                                     <div class="vdtodt">
-                                                        <span class="vdt14">0 User</span>
+                                                        <span class="vdt14">0 Pengguna</span>
                                                         <span class="vdt14">{{ intervalTime($item->created_at) }}</span>
                                                     </div>
                                                     <a href="javascript:void(0)" class="crse14s">{{ $item->title }}</a>
@@ -174,7 +174,7 @@
                         </div>       
                         <div class="tab-pane fade" id="nav-certificate" role="tabpanel">
                             <div class="crse_content">
-                                <h3>My Certificate</h3>
+                                <h3>Sertifikat Saya</h3>
                                 <div class="_14d25">
                                     <div class="row">
                                         <div class="table-cerificate">
@@ -195,12 +195,12 @@
                                                                 <td class="text-left">{{ $certificate->course->title }}</td>
                                                                 <td class="text-center">{{ date('d F Y', strtotime($certificate->feedback_at)) }}</td>
                                                                 <td class="text-center">
-                                                                    <a href="{{ url('mycourse/certificate?id='.$certificate->id) }}" class="download_btn" style="margin-top: 0px;" target="_blank"><span class="fa fa-download"></span> Download Sertifikat</a>
+                                                                    <a href="{{ url('mycourse/certificate?id='.$certificate->id) }}" class="download_btn" style="margin-top: 0px;" target="_blank"><span class="fa fa-download"></span> Unduh Sertifikat</a>
                                                                 </td>
                                                             </tr>
                                                         @empty
                                                             <tr>
-                                                                <td class="text-center" colspan="4">No data available</td>
+                                                                <td class="text-center" colspan="4">Tidak ada data tersedia</td>
                                                             </tr>
                                                         @endforelse
                                                     </tbody>
@@ -213,7 +213,7 @@
                         </div>       
                         <div class="tab-pane fade" id="nav-reviews" role="tabpanel">
                             <div class="crse_content">
-                                <h3>Feedback Courses</h3>
+                                <h3>Ulasan Pelatihan</h3>
                                 <div class="_14d25">
                                     <div class="row">
                                         <div class="table-cerificate">
@@ -224,7 +224,7 @@
                                                             <th class="text-center" scope="col">No.</th>
                                                             <th scope="col">Judul</th>
                                                             <th class="text-center" scope="col">Rate</th>
-                                                            <th class="text-center" scope="col">Feedback</th>
+                                                            <th class="text-center" scope="col">Ulasan</th>
                                                             <th class="text-center" scope="col">View</th>
                                                         </tr>
                                                     </thead>
@@ -239,7 +239,7 @@
                         </div>     
                         <div class="tab-pane fade" id="nav-comment" role="tabpanel">
                             <div class="crse_content">
-                                <h3>Comment Courses</h3>
+                                <h3>Komentar Pelatihan</h3>
                                 <div class="_14d25">
                                     
                                 </div>		

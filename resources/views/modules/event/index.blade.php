@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Kalender Event')
+@section('title', 'Kalender Acara')
 
 @section('content')
 <div class="row">
     <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> Kalender Event</h2>
+        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> Kalender Acara</h2>
     </div>
     @include('layouts.notification')
     <div class="col-lg-12" style="min-height: 80vh;">
         <div class="top_countries">
             <div class="top_countries_title">
-                <h2>Kalender Event Aplikasi {{ config('app.name') }}</h2>
+                <h2>Kalender Acara Aplikasi {{ config('app.name') }}</h2>
             </div>
             <div class="statement_content">
                 <div id="calendar-container">

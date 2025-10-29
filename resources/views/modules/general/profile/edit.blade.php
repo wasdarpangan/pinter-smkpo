@@ -5,15 +5,15 @@
 @section('content')
 <div class="row">
     <div class="col-lg-12">
-        <h2 class="setting-title"><i class="uil uil-cog"></i> Setting</h2>
+        <h2 class="setting-title"><i class="uil uil-cog"></i> Pengaturan</h2>
         <div class="top_countries mb-2">
             <div class="setting_tabs">
                 <ul class="nav nav-pills mb-2 mt-2 ml-2" id="pills-tab" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" href="{{url('profile/edit')}}">Profile</a>
+                        <a class="nav-link active" href="{{url('profile/edit')}}">Profil</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{url('profile/password')}}">Password</a>
+                        <a class="nav-link" href="{{url('profile/password')}}">Kata Sandi</a>
                     </li>
                 </ul>
             </div>
@@ -23,7 +23,7 @@
                 <div class="col-xl-4">
                     <div class="top_countries">
                         <div class="statement_content">
-                            <h4 class="card-title mb-4">Personal information</h4>
+                            <h4 class="card-title mb-4">Informasi Pribadi</h4>
                             <div class="table-responsive">
                                 <table class="table ucp-table table-striped">
                                     <tbody>
@@ -82,7 +82,7 @@
                 <div class="col-xl-8">
                     <div class="top_countries">
                         <div class="statement_content">
-                            <h4 class="card-title mb-4">Update your profile</h4>
+                            <h4 class="card-title mb-4">Perbarui Profil Anda</h4>
                             {!! Form::model($user, ['url' => 'profile/update', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form', 'files' => 'true']) !!}                                
                                 <div class="row mb-4">
                                     <label for="horizontal-email-input" class="col-sm-3 col-form-label">NIK <span class="text-danger">*</span></label>
@@ -176,7 +176,7 @@
                                 <div class="row justify-content-end">
                                     <div class="col-sm-9">
                                         <div>
-                                            <button type="submit" class="btn btn-danger w-md" id="btn-submit"><i class="fa fa-save"></i> Update Profile</button>
+                                            <button type="submit" class="btn btn-danger w-md" id="btn-submit"><i class="fa fa-save"></i> Perbarui Profil</button>
                                         </div>
                                     </div>
                                 </div>
