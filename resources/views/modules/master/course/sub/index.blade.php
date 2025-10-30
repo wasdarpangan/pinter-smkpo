@@ -94,7 +94,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="7">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="7">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>
