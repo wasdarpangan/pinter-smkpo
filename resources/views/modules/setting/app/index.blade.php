@@ -5,7 +5,7 @@
 @section('content')
 <div class="row">
     <div class="col-lg-12">	
-        <h2 class="st_title"><i class="uil uil-cog"></i> Setting Aplikasi</h2>
+        <h2 class="st_title"><i class="uil uil-cog"></i> Pengaturan Aplikasi</h2>
     </div>					
 </div>
 <div class="row">
@@ -14,7 +14,7 @@
             <div class="setting_tabs">
                 <ul class="nav nav-pills mb-2 mt-2 ml-2" id="pills-tab" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" href="">General</a>
+                        <a class="nav-link active" href="">Umum</a>
                     </li>
                 </ul>
             </div>
