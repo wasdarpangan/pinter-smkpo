@@ -51,7 +51,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="5">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="5">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>
