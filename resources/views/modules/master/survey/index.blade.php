@@ -15,7 +15,7 @@
             </div>
             <div class="statement_content">
                 <div class="col-md-6 mb-2 form-inline">
-                    <label class="my-1 mr-2">Show Data</label>
+                    <label class="my-1 mr-2">Tampilkan Data</label>
                     <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
                         @foreach ($list['limit'] as $limit_val)
                             <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
@@ -79,7 +79,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="5">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="5">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>
