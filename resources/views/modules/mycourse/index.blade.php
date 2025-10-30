@@ -5,7 +5,7 @@
 @section('content')
 <div class="row">
     <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-book-alt"></i> My Course</h2>
+        <h2 class="st_title mb-0"><i class="uil uil-book-alt"></i> Pelatihan Saya</h2>
     </div>
     @include('layouts.notification')
     <div class="col-lg-12">
