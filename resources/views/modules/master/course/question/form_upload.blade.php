@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Upload Format Soal')
+@section('title', 'Unggah Format Soal')
 
 @section('content')
 <div class="row">
     <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i>Upload Format Soal</h2>
+        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i>Unggah Format Soal</h2>
     </div>
     @include('layouts.notification')
     <div class="col-lg-12" style="min-height: 80vh;">
         <div class="top_countries">
             <div class="top_countries_title">
-                <h2>Form Upload Format Soal Pembelajaran {{ $course->title }}</h2>
+                <h2>Form Unggah Format Soal Pembelajaran {{ $course->title }}</h2>
             </div>
             <div class="statement_content">
                 {!! Form::open(['url' => 'master/course/'.$course->id.'/question/upload', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}                
@@ -28,7 +28,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/question/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}
