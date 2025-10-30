@@ -98,7 +98,7 @@
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($item->id) }}')">Non Aktifkan</a>
                                                 @endif
                                                 @if($item->deleted_at)
-                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalSoftDelete('{{ getEncryptId($item->id) }}')">Hapus Dari List</a>
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalSoftDelete('{{ getEncryptId($item->id) }}')">Hapus Dari Daftar</a>
                                                 @endif
                                                 @if ($item->courses->count() == 0)
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus Permanen</a>
@@ -109,7 +109,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="5">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="5">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>
