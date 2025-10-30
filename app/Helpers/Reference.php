@@ -178,23 +178,22 @@ function valueRate($value){
     }
 }
 
-function nameSecret($full_name){
-    // Your name
-    $name = $full_name;
-    $name_fragments = explode(" ", $name);
+function nameSecret($full_name) {
+    $name_fragments = explode(" ", trim($full_name));
 
     $result = "";
     foreach ($name_fragments as $fragment) {
+        if ($fragment === "") continue; // skip empty strings
+
         if (strlen($result) !== 0) {
             $result .= " ";
         }
 
         $result .= $fragment[0];
-
         $result .= str_repeat("*", strlen($fragment) - 1);
     }
 
-    return ($result);
+    return $result;
 }
 
 function sumTotalLearnByGroupUser($id,$type,$year = null){
