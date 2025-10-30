@@ -42,7 +42,7 @@
                                 <th class="text-center align-middle">Kode</th>
                                 <th class="text-left align-middle">Judul</th>
                                 <th class="text-left align-middle">Deskripsi</th>
-                                <th class="text-center align-middle">File Pendukung</th>
+                                <th class="text-center align-middle">Dokumen Pendukung</th>
                                 <th class="text-center align-middle">Status</th>
                                 <th class="text-left align-middle">Hasil Tindak Lanjut</th>
                                 <th class="text-center align-middle">Aksi</th>
@@ -78,7 +78,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="8">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="8">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>

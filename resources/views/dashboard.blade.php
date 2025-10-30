@@ -104,7 +104,7 @@
                 </div>
                 <div class="col-xl-6 col-lg-6 col-md-6">
                     <div class="section3125 mt-30">
-                        <h4 class="item_title">News Course</h4>
+                        <h4 class="item_title">New Course</h4>
                         <div class="la5lo1">
                             <div class="owl-carousel edututs_news owl-theme owl-loaded owl-drag">
                                 <div class="owl-stage-outer">

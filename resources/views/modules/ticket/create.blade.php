@@ -46,9 +46,9 @@
                     <div class="col-md-6">
                         <div id="v-file">
                             @if ($action == 'create')
-                                <label class="form-label font-weight-bold">File Pendukung <span class="text-danger">*</span></label>
+                                <label class="form-label font-weight-bold">Dokumen Pendukung <span class="text-danger">*</span></label>
                             @else
-                                <label class="form-label font-weight-bold">File Pendukung</label> <small>(Kosongkan jika tidak memperbarui)</small>
+                                <label class="form-label font-weight-bold">Dokumen Pendukung</label> <small>(Kosongkan jika tidak memperbarui)</small>
                                 @if ($data->file_support)
                                     <a href="{{ url('storage/'.$data->file_support) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
                                 @endif
@@ -64,7 +64,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('ticket/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}

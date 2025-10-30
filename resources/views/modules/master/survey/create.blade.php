@@ -40,7 +40,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit">Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
                 </div>
                 {!! Form::close() !!}
             </div>

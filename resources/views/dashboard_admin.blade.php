@@ -131,8 +131,8 @@
                                 <th class="text-center">Jumlah Akses</th>
                                 <th class="text-center">
                                     Grafik<br>
-                                    <span class="badge badge-success">Rata2 nilai pre-test</span>
-                                    <span class="badge badge-warning">Rata2 nilai post-test</span>
+                                    <span class="badge badge-success">Rata-rata nilai pre-test</span>
+                                    <span class="badge badge-warning">Rata-rata nilai post-test</span>
                                 </th>
                                 <th>Peningkatan Pemahaman</th>
                             </tr>                

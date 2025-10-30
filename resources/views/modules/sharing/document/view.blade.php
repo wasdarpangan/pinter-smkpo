@@ -36,8 +36,7 @@
                     </div>
                     <p>
                     <div class="needsclick dropzone" id="document-dropzone" style="display:none">
-                        <div class="dz-message" data-dz-message><span>Drop files here to upload<br>Max
-                                File Upload : 150 MB</span></div>
+            <div class="dz-message" data-dz-message><span>Tarik dan letakkan dokumen di sini untuk mengunggah<br>Ukuran maksimal dokumen: 150 MB</span></div>
                     </div>
                     </p>
                     <div class="mt-10"></div>
@@ -48,8 +47,8 @@
                                     <th class="type"></th>
                                     <th class="name truncate">Nama</th>
                                     <th class="date">Kategori</th>
-                                    <th class="date">Uploaded</th>
-                                    <th class="size">Size</th>
+                                    <th class="date">Diunggah Pada</th>
+                                    <th class="size">Ukuran Dokumen</th>
                                     <th class="size">Aksi</th>
                                 </tr>
                             </thead>
