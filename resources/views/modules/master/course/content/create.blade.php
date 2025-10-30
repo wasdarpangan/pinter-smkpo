@@ -81,9 +81,9 @@
                     <div class="col-md-4">
                         <div id="v-file">
                             @if ($action == 'create')
-                                <label class="form-label font-weight-bold">File Materi <span class="text-danger">*</span></label>
+                                <label class="form-label font-weight-bold">Dokumen Materi <span class="text-danger">*</span></label>
                             @else
-                                <label class="form-label font-weight-bold">File Materi</label> <small>(Kosongkan jika tidak memperbarui)</small>
+                                <label class="form-label font-weight-bold">Dokumen Materi</label> <small>(Kosongkan jika tidak memperbarui)</small>
                                 @if ($data->file)
                                     <a href="{{ url('storage/'.$data->file) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
                                 @endif
@@ -98,7 +98,7 @@
                         </div>
                         <div id="v-link">
                             <div class="ui search focus">
-                                <label class="form-label font-weight-bold">Link Iframe Materi <span class="text-danger">*</span></label>
+                                <label class="form-label font-weight-bold">Tautan Iframe Materi <span class="text-danger">*</span></label>
                                 <div class="ui left icon input swdh19">
                                     {!! Form::text('link', null, ['class' => $errors->has('link') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore','placeholder' => 'Link Iframe Materi', 'id' => 'input-link-prop','autocomplete'=>"off"]) !!}
                                 </div>
@@ -118,7 +118,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('master/course/'.$course->id.'/content/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}

@@ -70,15 +70,15 @@
                     </div>
                     <div class="col-md-4">
                         @if ($action == 'create')
-                            <label class="form-label font-weight-bold">Image <span class="text-danger">*</span></label>
+                            <label class="form-label font-weight-bold">Gambar <span class="text-danger">*</span></label>
                         @else
-                            <label class="form-label font-weight-bold">Image</label> <small>(Kosongkan jika tidak memperbarui)</small>
+                            <label class="form-label font-weight-bold">Gambar</label> <small>(Kosongkan jika tidak memperbarui)</small>
                         @endif
                         <div class="ui search focus">
                             <div class="ui left icon input swdh19">
                                 {!! Form::file('image', ['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) !!}
                             </div>
-                            <small class="text-muted">Unggah file dalam bentuk jpg/jpeg/png, max 300 KB,ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Download Default Image</a></small>
+                            <small class="text-muted">Unggah file dalam bentuk jpg/jpeg/png, max 300 KB,ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Unduh Gambar Default</a></small>
                             {!! $errors->first('image', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
@@ -93,7 +93,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('master/course/'.$course->id.'/sub/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}

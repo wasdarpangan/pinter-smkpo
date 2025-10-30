@@ -41,7 +41,7 @@
                                 <th class="text-center align-middle" rowspan="2">Urutan</th>
                                 <th class="text-left align-middle">Judul Pembelajaran</th>
                                 <th class="text-left align-middle">Deskripsi</th>
-                                <th class="text-center align-middle" rowspan="2">Image</th>
+                                <th class="text-center align-middle" rowspan="2">Gambar</th>
                                 <th class="text-left align-middle">Kategori</th>
                                 <th class="text-center align-middle" rowspan="2">Publish</th>
                                 <th class="text-center align-middle" rowspan="2">Aksi</th>
@@ -106,7 +106,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="7">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="7">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>
