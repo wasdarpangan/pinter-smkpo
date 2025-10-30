@@ -34,7 +34,7 @@
                         <p>{{ $data->code }}</p>
                     </div>
                     <div class="col-md-6">
-                        <span class="font-weight-bold">File Pendukung</span>
+                        <span class="font-weight-bold">Dokumen Pendukung</span>
                         <p>
                             @if ($data->file_support)
                                 <a href="{{ url('storage/'.$data->file_support) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
@@ -72,7 +72,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('ticket/list') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}
