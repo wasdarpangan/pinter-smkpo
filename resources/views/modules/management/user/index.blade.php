@@ -135,7 +135,7 @@
                                                 @endif
                                                 <a class="dropdown-item" href="{{ url('management/user/edit?id='.$user->id) }}">Ubah</a>
                                                 <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/detail?id='.$user->id) }}')">Detail</a>
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="loginAss('{{ getEncryptId($user->id) }}')">Login User</a>                                                
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="loginAss('{{ getEncryptId($user->id) }}')">Login Pengguna</a>                                                
                                                 @if ($user->deleted_at)
                                                     <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($user->id) }}')">Aktifkan</a>
                                                 @else
@@ -148,7 +148,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="text-center text-muted" colspan="8">- No data available -</td>
+                                    <td class="text-center text-muted" colspan="8">- Data tidak tersedia -</td>
                                 </tr>
                             @endforelse
                         </tbody>
