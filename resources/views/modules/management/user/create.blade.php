@@ -42,15 +42,15 @@
                     @if ($title == 'Tambah')
                         <div class="col-md-4">
                             <div class="ui search focus">
-                                <label class="form-label font-weight-bold">Password <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
+                                <label class="form-label font-weight-bold">Kata Sandi <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password','autocomplete'=>"off", 'id' => 'myPassword']) !!}
+                                    {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi','autocomplete'=>"off", 'id' => 'myPassword']) !!}
                                 </div>
                                 <div class="ui form mt-2 checkbox_sign">
                                     <div class="inline field">
                                         <div class="ui checkbox mncheck">
                                             <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                                            <label class="text-muted">Show Password</label>
+                                            <label class="text-muted">Tampilkan Kata Sandi</label>
                                         </div>
                                     </div>
                                 </div>
@@ -60,15 +60,15 @@
                     @else
                         <div class="col-md-4">
                             <div class="ui search focus">
-                                <label class="form-label font-weight-bold">Password <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
+                                <label class="form-label font-weight-bold">Kata Sandi <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti password','autocomplete'=>"off", 'id' => 'myPassword']) !!}
+                                    {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti kata sandi','autocomplete'=>"off", 'id' => 'myPassword']) !!}
                                 </div>
                                 <div class="ui form mt-2 checkbox_sign">
                                     <div class="inline field">
                                         <div class="ui checkbox mncheck">
                                             <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                                            <label class="text-muted">Show Password</label>
+                                            <label class="text-muted">Tampilkan Kata Sandi</label>
                                         </div>
                                     </div>
                                 </div>
@@ -102,7 +102,7 @@
                             <div class="ui hj145 dropdown prompt srch_explore @error('role') is-invalid @enderror selection" style="width:100%">
                                 {!! Form::select('role', $list['role'], null, ['class' => $errors->has('role') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose please..']) !!}
                                 <i class="dropdown icon"></i>
-                                <div class="default text">Choose please</div>
+                                <div class="default text">Silahkan pilih</div>
                                 <div class="menu" tabindex="-1">
                                     @foreach ($list['role'] as $key => $item)
                                         <div class="item" data-value="{{$key}}">{{$item}}</div>
@@ -167,7 +167,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}
@@ -209,11 +209,11 @@
             <div class="modal-body text-left">
                 <div class="new-section-block">
                     Nomor ini akan digunakan sebagai media notifikasi!<br>
-                    Contoh entrian Nomor WhatsApp yang benar : <strong>081234432567</strong>
+                    Contoh penulisan Nomor WhatsApp yang benar : <strong>081234432567</strong>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>

@@ -75,7 +75,7 @@
                 </div>
                 <div class="row">
                     <div class="col-md-4">
-                        <span class="font-weight-bold">Last Login</span>
+                        <span class="font-weight-bold">Login Terakhir</span>
                         <p>{{ $user->last_login_at ? IndonesianDateTime($user->last_login_at).' WIB' : '-' }}</p>
                     </div>
                     <div class="col-md-4">
@@ -86,7 +86,7 @@
             </div>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
         </div>
     </div>
 </div>
