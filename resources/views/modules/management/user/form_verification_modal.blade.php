@@ -54,12 +54,12 @@
                 </div>
                 <div class="row">
                     <div class="col-md-4">
-                        <span class="font-weight-bold">File Surat Penugasan</span>
+                        <span class="font-weight-bold">Dokumen Surat Penugasan</span>
                         <p>
                             @if ($user->file_letter_assignment)
                                 <a href="{{ url('storage/'.$user->file_letter_assignment) }}" class="btn btn-sm btn-success mt-2" target="_blank">Lihat File</a>
                             @else
-                                <span class="badge badge-danger mt-2">Tidak ada file</span>
+                                <span class="badge badge-danger mt-2">Tidak ada dokumen</span>
                             @endif
                         </p>
                     </div>
@@ -70,14 +70,14 @@
                 </div>
                 <div class="row mt-4">
                     <div class="col-md-12">
-                        <button class="btn btn-danger" type="submit" id="btn-submit">Submit</button>
+                        <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
                     </div>
                 </div>
             </div>
         </div>
         {!! Form::close() !!}
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
         </div>
     </div>
 </div>
