@@ -19,7 +19,7 @@
                 @if ($data->certificate_bg)
                     <div class="row mb-3">
                         <div class="col-md-12">
-                            <span class="font-weight-bold">Preview Hasil Sertifikat Pembelajaran</span>
+                            <span class="font-weight-bold">Pratinjau Hasil Sertifikat Pembelajaran</span>
                             <object
                                 data="{{ url('master/course/certificate_preview?id='.$data->id) }}"
                                 type="application/pdf"
@@ -28,7 +28,7 @@
                                 aria-labelledby="PDF document"
                             >
                                 <p>
-                                    Untuk melihat hasil preview sertifikat, 
+                                    Untuk melihat hasil pratinjau sertifikat, 
                                     <a href="{{ url('master/course/certificate_preview?id='.$data->id) }}" target="_blank">Klik Disini.</a>
                                 </p>
                             </object>
@@ -78,7 +78,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Sumbit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}
