@@ -60,12 +60,12 @@
                 </div>
                 <div class="row mb-3">
                     <div class="col-md-4">
-                        <span class="font-weight-bold">File Surat Penugasan</span>
+                        <span class="font-weight-bold">Dokumen Surat Penugasan</span>
                         <p>
                             @if ($user->file_letter_assignment)
-                                <a href="{{ url('storage/'.$user->file_letter_assignment) }}" class="btn btn-sm btn-success mt-2" target="_blank">Lihat File</a>
+                                <a href="{{ url('storage/'.$user->file_letter_assignment) }}" class="btn btn-sm btn-success mt-2" target="_blank">Lihat Dokumen</a>
                             @else
-                                <span class="badge badge-danger mt-2">Tidak ada file</span>
+                                <span class="badge badge-danger mt-2">Tidak ada dokumen</span>
                             @endif
                         </p>
                     </div>
@@ -75,7 +75,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}
