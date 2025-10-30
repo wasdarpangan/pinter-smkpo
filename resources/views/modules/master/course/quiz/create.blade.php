@@ -79,7 +79,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
+                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/quiz/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
                 {!! Form::close() !!}
