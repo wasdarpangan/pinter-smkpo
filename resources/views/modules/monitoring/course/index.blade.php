@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Monitoring Pembelajaran')
+@section('title', 'Pemantauan Pelatihan')
 
 @section('content')
 <div class="row">
     <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Monitoring Pembelajaran</h2>
+        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Pemantauan Pelatihan</h2>
     </div>
     <div class="col-md-12">
         <div class="card_dash1">
             <div class="card_dash_left1">
                 <i class="uil uil-database-alt"></i>
-                <h1>Monitoring Pembelajaran</h1>
+                <h1>Pemantauan Pelatihan</h1>
             </div>
             <div class="card_dash_right1">
                 <button class="create_btn_dash" onclick="window.open('{{ url('monitoring/course/certificate_export') }}', '_blank')">Export Sertifikat</button>
@@ -39,7 +39,7 @@
                         <thead>
                             <tr>
                                 <th class="text-center align-middle" rowspan="2">No</th>
-                                <th class="text-left align-middle">Judul Pembelajaran</th>
+                                <th class="text-left align-middle">Judul Pelatihan</th>
                                 <th class="text-left align-middle">Nama Peserta</th>
                                 <th class="text-left align-middle">Status</th>
                                 <th class="text-center align-middle" rowspan="2">Aksi</th>
@@ -47,7 +47,7 @@
                             <tr>
                                 <th class="text-center align-middle">
                                     <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Pembelajaran" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">				
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Pelatihan" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">				
                                     </div>
                                 </th>
                                 <th class="text-center align-middle">

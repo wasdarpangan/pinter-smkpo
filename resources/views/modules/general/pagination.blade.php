@@ -2,9 +2,9 @@
     <div class="card card-body text-center mt-3">
         <ul class="pagination pagination-separated align-self-center mb-3">
             @if ($paginator->onFirstPage())
-                <li class="page-item disabled"><a href="#" class="page-link">&larr; &nbsp; Prev</a></li>
+                <li class="page-item disabled"><a href="#" class="page-link">&larr; &nbsp; Sebelumnya</a></li>
             @else
-                <li class="page-item"><a href="{{ $paginator->previousPageUrl() }}" class="page-link">&larr; &nbsp; Prev</a></li>
+                <li class="page-item"><a href="{{ $paginator->previousPageUrl() }}" class="page-link">&larr; &nbsp; Sebelumnya</a></li>
             @endif
 
             @foreach ($elements as $element)
@@ -23,11 +23,11 @@
             @endforeach
 
             @if ($paginator->hasMorePages())
-                <li class="page-item"><a href="{{ $paginator->nextPageUrl() }}" class="page-link">Next &nbsp; &rarr;</a></li>
+                <li class="page-item"><a href="{{ $paginator->nextPageUrl() }}" class="page-link">Berikutnya &nbsp; &rarr;</a></li>
             @else
-                <li class="page-item disabled"><a href="#" class="page-link">Next &nbsp; &rarr;</a></li>
+                <li class="page-item disabled"><a href="#" class="page-link">Berikutnya &nbsp; &rarr;</a></li>
             @endif
         </ul>
-        <p class="m-0 p-0 text-muted">Showing {{ $paginator->firstItem() }} to {{ $paginator->lastItem() }} of {{ $paginator->total() }} entries</p>
+        <p class="m-0 p-0 text-muted">Menampilkan {{ $paginator->firstItem() }} hingga {{ $paginator->lastItem() }} dari {{ $paginator->total() }} entri</p>
     </div>
 @endif
