@@ -101,7 +101,7 @@ class MyCourseController extends Controller
                 }
                 $exist = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->exists();
                 if (!$exist) {
-                    $questions = Question::where('course_id', $cu->course_id)->orderByRaw("random()")->take($quiz->total_soal)->get();
+                    $questions = Question::where('course_id', $cu->course_id)->orderByRaw("random()")->take($quiz->total_soal)->whereNull('deleted_at')->get();
                     if (count($questions) > 0) {
                         foreach ($questions as $key => $question) {
                             CourseUserQuestion::create([
@@ -267,7 +267,7 @@ class MyCourseController extends Controller
                 }
                 $exist = CourseUserQuestion::where('course_user_id', $lecture->id)->where('quiz_id', $quiz->id)->exists();
                 if (!$exist) {
-                    $questions = Question::where('course_id', $lecture->course_id)->orderByRaw("random()")->take($quiz->total_soal)->get();
+                    $questions = Question::where('course_id', $lecture->course_id)->whereNull('deleted_at')->orderByRaw("random()")->take($quiz->total_soal)->get();
                     if (count($questions) > 0) {
                         foreach ($questions as $key => $question) {
                             CourseUserQuestion::create([
@@ -328,7 +328,7 @@ class MyCourseController extends Controller
                 }
                 $exist = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->exists();
                 if (!$exist) {
-                    $questions = Question::where('course_id', $cu->course_id)->orderByRaw("random()")->take($quiz->total_soal)->get();
+                    $questions = Question::where('course_id', $cu->course_id)->whereNull('deleted_at')->orderByRaw("random()")->take($quiz->total_soal)->get();
                     if (count($questions) > 0) {
                         foreach ($questions as $key => $question) {
                             CourseUserQuestion::create([
