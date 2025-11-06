@@ -1,6 +1,6 @@
 <table>
 	<tr>
-		<td colspan="9">Daftar Data Sertifikate Yang Diterbitkan</td>
+		<td colspan="9">Daftar Data Sertifikat Yang Diterbitkan</td>
 	</tr>
 	<tr>
 		<td colspan="9">per {{ date('Y-m-d H:i:s') }} WIB</td>
