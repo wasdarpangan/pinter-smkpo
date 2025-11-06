@@ -12,7 +12,9 @@
 	    <td align="center" valign="middle"><strong>No</strong></td>
 	    <td align="center" valign="middle"><strong>Nomor Sertifikat</strong></td>
 	    <td align="center" valign="middle"><strong>Nama Peserta</strong></td>
+		<td align="center" valign="middle"><strong>Jenis User (Pelaku Usaha/Pengawas)</strong></td>
 	    <td align="center" valign="middle"><strong>Email</strong></td>
+		<td align="center" valign="middle"><strong>Nama Perusahaan/Instansi</strong></td>
 	    <td align="center" valign="middle"><strong>Judul Pelatihan</strong></td>
 	    <td align="center" valign="middle"><strong>Jenis Pelatihan</strong></td>
 	    <td align="center" valign="middle"><strong>Waktu Dibuat</strong></td>
@@ -24,7 +26,9 @@
 			<td align="center" valign="middle">{{ $key+1 }}</td>
 			<td align="center" valign="middle">{{ $item->certificate_number }}</td>
 			<td align="center" valign="middle">{{ $item->user->name }}</td>
+			<td align="center" valign="middle">{{ $item->user->type }}</td>
 			<td align="center" valign="middle">{{ $item->user->email }}</td>
+			<td align="center" valign="middle">{{ $item->user->company_name }}</td>
 			<td align="center" valign="middle">{{ $item->course->title }}</td>
 			<td align="center" valign="middle">{{ $item->course->type_label }}</td>
 			<td align="center" valign="middle">{{ $item->feedback_at }}</td>
