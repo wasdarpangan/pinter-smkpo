@@ -17,7 +17,7 @@
 		<td align="center" valign="middle"><strong>Nama Perusahaan/Instansi</strong></td>
 	    <td align="center" valign="middle"><strong>Judul Pelatihan</strong></td>
 	    <td align="center" valign="middle"><strong>Jenis Pelatihan</strong></td>
-	    <td align="center" valign="middle"><strong>Waktu Dibuat</strong></td>
+	    <td align="center" valign="middle"><strong>Tanggal Terbit Sertifikat</strong></td>
 	    <td align="center" valign="middle"><strong>Skor Pre Test</strong></td>
 	    <td align="center" valign="middle"><strong>Skor Post Test</strong></td>
 	</tr>
