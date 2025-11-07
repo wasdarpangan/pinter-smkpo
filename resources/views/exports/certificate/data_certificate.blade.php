@@ -20,6 +20,7 @@
 	    <td align="center" valign="middle"><strong>Tanggal Terbit Sertifikat</strong></td>
 	    <td align="center" valign="middle"><strong>Skor Pre Test</strong></td>
 	    <td align="center" valign="middle"><strong>Skor Post Test</strong></td>
+		<td align="center" valign="middle"><strong>Status Akun</strong></td>
 	</tr>
 	@foreach ($items as $key => $item)
 		<tr>
@@ -34,6 +35,7 @@
 			<td align="center" valign="middle">{{ $item->feedback_at }}</td>
 			<td align="center" valign="middle">{{ number_format($item->score_pre, 2) }}</td>
 			<td align="center" valign="middle">{{ number_format($item->score_post, 2) }}</td>
+			<td align="center" valign="middle">{{ $item->user->status }}</td>
 		</tr>
 	@endforeach
 </table>
