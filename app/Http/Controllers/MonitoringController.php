@@ -64,7 +64,12 @@ class MonitoringController extends Controller
                 break;
 
             case 'certificate_export':
-                $items = CourseUser::with(['course', 'user'])->whereNull('deleted_at')->where('certificate', true)->orderBy('created_at', 'desc')->get();
+                // Get all course-user records with certificate issued, including related course and user data, ordered by creation date (newest first)
+                $items = CourseUser::with(['course', 'user'])
+                    ->whereNull('deleted_at')
+                    ->where('certificate', true)
+                    ->orderBy('created_at', 'desc')
+                    ->get();
                 $export = new DataCertificateExport($items);
                 return Excel::download($export, 'Daftar Sertifikat Yang Diterbitkan - '.date('YmdHis').'.xlsx');
                 break;
