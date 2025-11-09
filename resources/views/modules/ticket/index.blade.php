@@ -115,12 +115,12 @@
 
         function swalDelete(id) {
             swalWithBootstrapButtons.fire({
-                title: 'Are you sure?',
+                title: 'Apakah anda yakin?',
                 text: "Anda tidak akan dapat mengembalikan ini!",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'No, cancel!',
+                confirmButtonText: 'Ya, hapus!',
+                cancelButtonText: 'Tidak, batalkan!',
                 reverseButtons: true
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -152,7 +152,7 @@
                 } else if (result.dismiss === Swal.DismissReason.cancel) {
                     swalWithBootstrapButtons.fire({
                         title: "Dibatalkan",
-                        text: "Your imaginary data is safe :)",
+                        text: "Data anda aman :)",
                         icon: "error",
                     });
                 }

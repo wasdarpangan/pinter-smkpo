@@ -241,7 +241,7 @@
                 } else if (result.dismiss === Swal.DismissReason.cancel) {
                     swalWithBootstrapButtons.fire({
                         title: "Dibatalkan",
-                        text: "Your imaginary data is safe :)",
+                        text: "Data anda aman :)",
                         icon: "error",
                     });
                 }
