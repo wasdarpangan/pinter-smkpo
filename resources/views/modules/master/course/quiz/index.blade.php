@@ -157,12 +157,12 @@
 
         function swalActive(id) {
             swalWithBootstrapButtons.fire({
-                title: "Are you sure?",
-                text: "You won't be able to revert this!",
+                title: "Apakah Anda yakin?",
+                text: "Anda tidak akan dapat membatalkan ini!",
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, activate it!",
-                cancelButtonText: "No, cancel!",
+                confirmButtonText: "Ya, aktifkan!",
+                cancelButtonText: "Tidak, batalkan!",
                 reverseButtons: true
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -174,8 +174,8 @@
                         },
                         success: function(data) {
                             swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been activated.",
+                                title: "Diaktifkan!",
+                                text: "Data anda telah diaktifkan.",
                                 icon: "success",
                             }).then(function (result) {
                                 if (result.value) {
@@ -185,7 +185,7 @@
                         }, 
                         error: function(exception) {
                             swalWithBootstrapButtons.fire({
-                                title: 'Failed',
+                                title: 'Gagal',
                                 text: 'Error, '+exception.statusText,
                                 icon: 'error',
                             });
@@ -193,8 +193,8 @@
                     });
                 } else if (result.dismiss === Swal.DismissReason.cancel) {
                     swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary file is safe :)",
+                        title: "Dibatalkan",
+                        text: "Data anda aman :)",
                         icon: "error",
                     });
                 }
@@ -203,12 +203,12 @@
 
         function swalInactive(id) {
             swalWithBootstrapButtons.fire({
-                title: 'Are you sure?',
-                text: "You won't be able to revert this!",
+                title: 'Apakah Anda yakin?',
+                text: "Anda tidak akan dapat membatalkan ini!",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, inactivate it!',
-                cancelButtonText: 'No, cancel!',
+                confirmButtonText: 'Ya, nonaktifkan!',
+                cancelButtonText: 'Tidak, batalkan!',
                 reverseButtons: true
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -220,8 +220,8 @@
                         },
                         success: function(data) {
                             swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been inactivated.",
+                                title: "Dinonaktifkan!",
+                                text: "Data anda telah dinonaktifkan.",
                                 icon: "success",
                             }).then(function (result) {
                                 if (result.value) {
@@ -231,7 +231,7 @@
                         }, 
                         error: function(exception) {
                             swalWithBootstrapButtons.fire({
-                                title: 'Failed',
+                                title: 'Gagal',
                                 text: 'Error, '+exception.statusText,
                                 icon: 'error',
                             });
@@ -239,8 +239,8 @@
                     });
                 } else if (result.dismiss === Swal.DismissReason.cancel) {
                     swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary data is safe :)",
+                        title: "Dibatalkan",
+                        text: "Data anda aman :)",
                         icon: "error",
                     });
                 }
