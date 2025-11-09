@@ -122,7 +122,7 @@
                 });
             } else {
                 swal({
-                    title: "Are you sure?",
+                    title: "Apakah anda yakin?",
                     text: 'Akan menghapus akun ini ?',
                     type: "warning",
                     showCancelButton: true,

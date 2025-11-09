@@ -260,12 +260,12 @@
 
             window.swalInactive = function(id) {
                 swalWithBootstrapButtons.fire({
-                    title: 'Are you sure?',
-                    text: "You won't be able to revert this!",
+                    title: 'Apakah anda yakin?',
+                    text: "Anda tidak akan dapat mengembalikan ini!",
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonText: 'Yes, inactivate it!',
-                    cancelButtonText: 'No, cancel!',
+                    confirmButtonText: 'Ya, nonaktifkan!',
+                    cancelButtonText: 'Tidak, batalkan!',
                     reverseButtons: true
                 }).then((result) => {
                     if (result.isConfirmed) {
@@ -277,8 +277,8 @@
                             complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
-                                    title: "Deleted!",
-                                    text: "Your data has been inactivated.",
+                                    title: "Dinonaktifkan!",
+                                    text: "Data anda telah dinonaktifkan.",
                                     icon: "success",
                                 }).then(function (result) {
                                     if (result.value) { location.reload(); }
@@ -286,7 +286,7 @@
                             }, 
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
-                                    title: 'Failed',
+                                    title: 'Gagal',
                                     text: 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
@@ -294,8 +294,8 @@
                         });
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         swalWithBootstrapButtons.fire({
-                            title: "Cancelled",
-                            text: "Your imaginary data is safe :)",
+                            title: "Dibatalkan",
+                            text: "Data anda aman :)",
                             icon: "error",
                         });
                     }
@@ -304,12 +304,12 @@
 
             window.swalActive = function(id) {
                 swalWithBootstrapButtons.fire({
-                    title: "Are you sure?",
-                    text: "You won't be able to revert this!",
+                    title: "Apakah anda yakin?",
+                    text: "Anda tidak akan dapat mengembalikan ini!",
                     icon: "warning",
                     showCancelButton: true,
-                    confirmButtonText: "Yes, activate it!",
-                    cancelButtonText: "No, cancel!",
+                    confirmButtonText: "Ya, aktifkan!",
+                    cancelButtonText: "Tidak, batalkan!",
                     reverseButtons: true
                 }).then((result) => {
                     if (result.isConfirmed) {
@@ -321,8 +321,8 @@
                             complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
-                                    title: "Deleted!",
-                                    text: "Your data has been activated.",
+                                    title: "Diaktifkan!",
+                                    text: "Data anda telah diaktifkan.",
                                     icon: "success",
                                 }).then(function (result) {
                                     if (result.value) { location.reload(); }
@@ -330,7 +330,7 @@
                             }, 
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
-                                    title: 'Failed',
+                                    title: 'Gagal',
                                     text: 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
@@ -338,8 +338,8 @@
                         });
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         swalWithBootstrapButtons.fire({
-                            title: "Cancelled",
-                            text: "Your imaginary file is safe :)",
+                            title: "Dibatalkan",
+                            text: "Data anda aman :)",
                             icon: "error",
                         });
                     }
@@ -348,12 +348,12 @@
 
             window.swalDelete = function(id) {
                 swalWithBootstrapButtons.fire({
-                    title: 'Are you sure?',
-                    text: "You won't be able to revert this!",
+                    title: 'Apakah anda yakin?',
+                    text: "Anda tidak akan dapat mengembalikan ini!",
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonText: 'Yes, delete it!',
-                    cancelButtonText: 'No, cancel!',
+                    confirmButtonText: 'Ya, hapus!',
+                    cancelButtonText: 'Tidak, batalkan!',
                     reverseButtons: true
                 }).then((result) => {
                     if (result.isConfirmed) {
@@ -365,8 +365,8 @@
                             complete: hideTableLoading,
                             success: function(data) {
                                 swalWithBootstrapButtons.fire({
-                                    title: "Deleted!",
-                                    text: "Your data has been deleted.",
+                                    title: "Dihapus!",
+                                    text: "Data anda telah dihapus.",
                                     icon: "success",
                                 }).then(function (result) {
                                     if (result.value) { location.reload(); }
@@ -374,7 +374,7 @@
                             }, 
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
-                                    title: 'Failed',
+                                    title: 'Gagal',
                                     text: 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
@@ -382,8 +382,8 @@
                         });
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         swalWithBootstrapButtons.fire({
-                            title: "Cancelled",
-                            text: "Your imaginary data is safe :)",
+                            title: "Dibatalkan",
+                            text: "Data anda aman :)",
                             icon: "error",
                         });
                     }
@@ -392,12 +392,12 @@
 
             window.loginAss = function(id) {
                 swalWithBootstrapButtons.fire({
-                    title: 'Are you sure?',
+                    title: 'Apakah anda yakin?',
                     text: "Login to this account!",
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonText: 'Yes, Login!',
-                    cancelButtonText: 'No, cancel!',
+                    cancelButtonText: 'Tidak, batalkan!',
                     reverseButtons: true
                 }).then((result) => {
                     if (result.isConfirmed) {
@@ -418,7 +418,7 @@
                             }, 
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
-                                    title: 'Failed',
+                                    title: 'Gagal',
                                     text: 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
@@ -426,8 +426,8 @@
                         });
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         swalWithBootstrapButtons.fire({
-                            title: "Cancelled",
-                            text: "Your imaginary data is safe :)",
+                            title: "Dibatalkan",
+                            text: "Data anda aman :)",
                             icon: "error",
                         });
                     }

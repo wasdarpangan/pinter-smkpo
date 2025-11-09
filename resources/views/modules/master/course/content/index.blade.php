@@ -152,12 +152,12 @@
 
         function swalDelete(open, id) {
             swalWithBootstrapButtons.fire({
-                title: 'Are you sure?',
+                title: 'Apakah anda yakin?',
                 html: open,
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'No, cancel!',
+                confirmButtonText: 'Ya, hapus!',
+                cancelButtonText: 'Tidak, batalkan!',
                 reverseButtons: true
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -169,8 +169,8 @@
                         },
                         success: function(data) {
                             swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been deleted.",
+                                title: "Dihapus!",
+                                text: "Data Anda telah dihapus.",
                                 icon: "success",
                             }).then(function (result) {
                                 if (result.value) {
@@ -180,7 +180,7 @@
                         }, 
                         error: function(exception) {
                             swalWithBootstrapButtons.fire({
-                                title: 'Failed',
+                                title: 'Gagal',
                                 text: 'Error, '+exception.statusText,
                                 icon: 'error',
                             });
@@ -188,8 +188,8 @@
                     });
                 } else if (result.dismiss === Swal.DismissReason.cancel) {
                     swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
-                        text: "Your imaginary data is safe :)",
+                        title: "Dibatalkan",
+                        text: "Data anda aman :)",
                         icon: "error",
                     });
                 }
