@@ -311,7 +311,7 @@
 
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         swalWithBootstrapButtons.fire({
-                            title: "Cancelled",
+                            title: "Dibatalkan",
                             text: "Proses dibatalkan!",
                             icon: "error",
                         });

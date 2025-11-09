@@ -54,7 +54,7 @@ function openModal(url) {
         },
         error:function (exception) {
             Swal.fire({
-                title: 'Failed',
+                title: 'Gagal',
                 text: 'Error, '+exception.statusText,
                 icon: 'error',
             });

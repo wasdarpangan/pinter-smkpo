@@ -513,7 +513,7 @@
                 }, 
                 error: function(exception) {
                     swalWithBootstrapButtons.fire({
-                        title: 'Failed',
+                        title: 'Gagal',
                         text: 'Error, '+exception.statusText,
                         icon: 'error',
                     });

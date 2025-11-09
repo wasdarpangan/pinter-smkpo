@@ -154,7 +154,7 @@
         function swalDelete(id) {
             swalWithBootstrapButtons.fire({
                 title: 'Are you sure?',
-                text: "You won't be able to revert this!",
+                text: "Anda tidak akan dapat mengembalikan ini!",
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Yes, delete it!',
@@ -170,8 +170,8 @@
                         },
                         success: function(data) {
                             swalWithBootstrapButtons.fire({
-                                title: "Deleted!",
-                                text: "Your data has been deleted.",
+                                title: "Dihapus!",
+                                text: "Data Anda telah dihapus.",
                                 icon: "success",
                             }).then(function (result) {
                                 if (result.value) {
@@ -181,7 +181,7 @@
                         }, 
                         error: function(exception) {
                             swalWithBootstrapButtons.fire({
-                                title: 'Failed',
+                                title: 'Gagal',
                                 text: 'Error, '+exception.statusText,
                                 icon: 'error',
                             });
@@ -189,7 +189,7 @@
                     });
                 } else if (result.dismiss === Swal.DismissReason.cancel) {
                     swalWithBootstrapButtons.fire({
-                        title: "Cancelled",
+                        title: "Dibatalkan",
                         text: "Your imaginary data is safe :)",
                         icon: "error",
                     });

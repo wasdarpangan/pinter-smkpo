@@ -418,7 +418,7 @@
                             }, 
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
-                                    title: 'Failed',
+                                    title: 'Gagal',
                                     text: 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
@@ -426,7 +426,7 @@
                         });
                     } else if (result.dismiss === Swal.DismissReason.cancel) {
                         swalWithBootstrapButtons.fire({
-                            title: "Cancelled",
+                            title: "Dibatalkan",
                             text: "Your imaginary data is safe :)",
                             icon: "error",
                         });
