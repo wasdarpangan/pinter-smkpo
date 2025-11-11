@@ -240,8 +240,8 @@
                                 </li> -->
                             </ul>
                         </li>
-                        <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing']) }}">
-                            <label class="menu--link {{ Active::check('sharing', true) }}" title="Informasi SMKPO">
+                        <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing', 'sharing/document', 'file-sharing-pinter-smpko']) }}">
+                            <label class="menu--link {{ Active::check('sharing|sharing/document|file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
                                 <i class='uil uil-file menu--icon'></i>
                                 <span class="menu--label">Informasi SMKPO</span>
                             </label>
