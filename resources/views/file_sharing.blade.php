@@ -4,7 +4,7 @@
 
 @section('content')
    <div class="container mt-5">
-        <h2 class="text-center mb-4">📂 Pusat Informasi PiNTER SMKPO</h2>
+        <h2 class="text-center mb-4">📂 Pusat Informasi PINTeR SMKPO</h2>
         <div class="row">
             @foreach ($data as $item)
             <div class="col-md-4 mt-1">
