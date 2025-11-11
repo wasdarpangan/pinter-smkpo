@@ -42,7 +42,7 @@ function getUrlEndPointWhatsappPhone() {
 }
 
 function getTelegramBotToken() {
-    return env('TELEGRAM_BOT_TOKEN');
+    return env('TELEGRAM_BOT_TOKEN', '');
 }
 
 function getTelegramChatId() {
