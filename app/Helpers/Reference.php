@@ -46,7 +46,7 @@ function getTelegramBotToken() {
 }
 
 function getTelegramChatId() {
-    return env('TELEGRAM_CHAT_ID');
+    return env('TELEGRAM_CHAT_ID', '');
 }
 
 function getTelegramApiUrl() {
