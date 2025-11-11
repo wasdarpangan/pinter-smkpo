@@ -43,9 +43,7 @@
                             <div class="fcrse_content">
                                 <a href="{{ url('file-sharing-pinter-smpko/view/'.$item->id) }}" class="crse14s d-block text-center" style="font-weight:500;">{{ $item->title }}</a>
                                 <div class="vdtodt">
-                                    <!-- <span class="vdt14">Folder</span> -->
                                 </div>
-                                <!-- <a href="{{ url('file-sharing-pinter-smpko/view/'.$item->id) }}" class="btn btn-success btn-sm mt-2">Buka</a> -->
                             </div>
                         </div>
                     </div>
@@ -73,7 +71,6 @@
                             <div class="fcrse_content">
                                 <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="crse14s d-block text-center" style="font-weight:500;">{{ $item->title }}</a>
                                 <div class="vdtodt">
-                                    <!-- <span class="vdt14">File</span> -->
                                 </div>
                                 <div class="d-flex flex-column align-items-center mt-2">
                                     <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="btn btn-success btn-sm flex-fill mb-2" style="min-width: 90px; max-width: 140px;">Pratinjau</a>

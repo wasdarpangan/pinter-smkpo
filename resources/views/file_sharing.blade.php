@@ -35,7 +35,6 @@
                                 <div class="fcrse_content">
                                     <a href="{{ url('file-sharing-pinter-smpko/view/'.$item->id) }}" class="crse14s d-block text-center" style="font-weight:500;">{{ $item->title }}</a>
                                     <div class="vdtodt">
-                                        <!-- <span class="vdt14">Folder</span> -->
                                         {{-- <span class="vdt14">{{ intervalTime($item->created_at) }}</span> --}}
                                     </div>
                                 </div>
