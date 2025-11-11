@@ -33,6 +33,9 @@ MAIL_PASSWORD=passwordemail
 MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=noreply@peredaranpangan.pom.go.id
 MAIL_FROM_NAME="${APP_NAME}"
+
+TELEGRAM_BOT_TOKEN=1
+TELEGRAM_CHAT_ID=-1
 ```
 
 3. **Instalasi website**

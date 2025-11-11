@@ -42,11 +42,11 @@ function getUrlEndPointWhatsappPhone() {
 }
 
 function getTelegramBotToken() {
-    return '8496673139:AAHbOW7GRL7-LRyLIARY8MrAPx7MPdy3tCs';
+    return env('TELEGRAM_BOT_TOKEN');
 }
 
 function getTelegramChatId() {
-    return '-1002945485878';
+    return env('TELEGRAM_CHAT_ID');
 }
 
 function getTelegramApiUrl() {
