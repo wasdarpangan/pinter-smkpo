@@ -250,7 +250,10 @@
                                     <a href="{{ url('sharing/dashboard/index') }}" class="sub_menu--link {{ Active::check('sharing/dashboard', true) }}">Dashboard</a>
                                 </li> --}}
                                 <li class="sub_menu--item">
-                                    <a href="{{ url('sharing/document/index') }}" class="sub_menu--link {{ Active::check('sharing/document', true) }}">Dokumen</a>
+                                    <a href="{{ url('sharing/document/index') }}" class="sub_menu--link {{ Active::check('sharing/document', true) }}">Pengaturan</a>
+                                </li>
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('file-sharing-pinter-smpko') }}" class="sub_menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}">Pratinjau</a>
                                 </li>
                             </ul>
                         </li>
