@@ -4,6 +4,30 @@
 
 @section('content')
 <div class="row">
+    {{-- Breadcrumb navigation --}}
+    @if (!empty($data))
+        <div class="col-12 mb-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb" style="background:transparent;padding-left:0;">
+                    <li class="breadcrumb-item"><a href="{{ url('file-sharing-pinter-smpko') }}">Pusat Informasi PINTeR SMKPO</a></li>
+                    @php
+                        $breadcrumb = [];
+                        $parent = $data;
+                        while (!empty($parent) && !empty($parent->parent_id)) {
+                            $parent = \App\Models\Sharing::where('id', $parent->parent_id)->first();
+                            if ($parent) {
+                                array_unshift($breadcrumb, $parent);
+                            }
+                        }
+                    @endphp
+                    @foreach ($breadcrumb as $crumb)
+                        <li class="breadcrumb-item"><a href="{{ url('file-sharing-pinter-smpko/view/'.$crumb->id) }}">{{ $crumb->title }}</a></li>
+                    @endforeach
+                    <li class="breadcrumb-item active" aria-current="page">{{ $data->title }}</li>
+                </ol>
+            </nav>
+        </div>
+    @endif
     <div class="col-lg-12 mb-30"> 
         <h2 class="st_title mb-0"><i class="uil uil-file"></i> Pusat Informasi PINTeR SMKPO</h2>
     </div>
