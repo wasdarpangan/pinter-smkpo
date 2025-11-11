@@ -12,7 +12,7 @@
             <div class="row">
                 @foreach ($folder as $item)
                     <div class="col-lg-3 col-md-4">
-                        <div class="fcrse_1 mt-30 text-center">
+                        <div class="fcrse_1 mt-30 text-center" style="min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
                             <a href="{{ url('file-sharing-pinter-smpko/view/'.$item->id) }}" class="fcrse_img">
                                 <i class="uil uil-folder" style="font-size:48px;color:#f7b731;"></i>
                             </a>
@@ -28,7 +28,7 @@
                 @endforeach
                 @foreach ($file as $item)
                     <div class="col-lg-3 col-md-4">
-                        <div class="fcrse_1 mt-30 text-center">
+                        <div class="fcrse_1 mt-30 text-center" style="min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
                             @php
                                 $ext = strtolower(pathinfo($item->file, PATHINFO_EXTENSION));
                                 $isImage = in_array($ext, ['jpg','jpeg','png','gif','bmp','webp']);
