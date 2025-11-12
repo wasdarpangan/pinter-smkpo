@@ -70,8 +70,8 @@
                     <nav>
                         <div class="nav nav-tabs tab_crse justify-content-center" id="nav-tab" role="tablist">
                             <a class="nav-item nav-link" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">Tentang</a>
-                            <a class="nav-item nav-link {{ request('filter_rating') ? '' : 'active' }}" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="{{ request('filter_rating') ? 'false' : 'true' }}">Isi Pelatihan</a>
-                            <a class="nav-item nav-link {{ request('filter_rating') ? 'active' : '' }}" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="{{ request('filter_rating') ? 'true' : 'false' }}">Ulasan</a>
+                            <a class="nav-item nav-link {{ request('tab') == 'reviews' ? '' : 'active' }}" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="{{ request('tab') == 'reviews' ? 'false' : 'true' }}">Isi Pelatihan</a>
+                            <a class="nav-item nav-link {{ request('tab') == 'reviews' ? 'active' : '' }}" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="{{ request('tab') == 'reviews' ? 'true' : 'false' }}">Ulasan</a>
                             <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Komentar</a>
                         </div>
                     </nav>						
@@ -95,7 +95,7 @@
                                 </div>                       
                             </div>                          
                         </div>
-                        <div class="tab-pane fade {{ request('filter_rating') ? '' : 'show active' }}" id="nav-courses" role="tabpanel">
+                        <div class="tab-pane fade {{ request('tab') == 'reviews' ? '' : 'show active' }}" id="nav-courses" role="tabpanel">
                             <div class="crse_content">
                                 <h3>Isi Pelatihan</h3>
                                 <div class="_112456">
@@ -188,7 +188,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="tab-pane fade {{ request('filter_rating') ? 'show active' : '' }}" id="nav-reviews" role="tabpanel">
+                        <div class="tab-pane fade {{ request('tab') == 'reviews' ? 'show active' : '' }}" id="nav-reviews" role="tabpanel">
                             <div class="student_reviews">
                                 <div class="row">
                                     <div class="col-lg-5">
@@ -270,10 +270,11 @@
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
                                                 <div class="review_filter">
-                                                    <form method="get" action="{{ url('course/view') }}">
+                                                    <form id="reviews-filter-form" method="get" action="{{ url('course/view') }}">
                                                         <input type="hidden" name="id" value="{{ $course->id }}">
+                                                        <input type="hidden" name="tab" value="reviews">
                                                         <label for="filter_rating">Filter berdasarkan rating:</label>
-                                                        <select name="filter_rating" id="filter_rating" onchange="this.form.submit()">
+                                                        <select name="filter_rating" id="filter_rating">
                                                             <option value="">Semua</option>
                                                             <option value="5" {{ request('filter_rating') == '5' ? 'selected' : '' }}>5 Bintang</option>
                                                             <option value="4" {{ request('filter_rating') == '4' ? 'selected' : '' }}>4 Bintang</option>
@@ -504,13 +505,21 @@
             $('.wrapper').addClass('_bg4586');
             $('#container-main').removeClass('container-fluid');
 
-            // Keep "Ulasan" tab active when filtering ratings
+            // Keep "Ulasan" tab active when requested via query param or hash
             var params = new URLSearchParams(window.location.search);
-            if (params.get('filter_rating')) {
+            if (params.get('tab') === 'reviews' || params.get('filter_rating')) {
                 $('#nav-reviews-tab').tab('show');
             } else if (window.location.hash === '#nav-reviews') {
                 $('#nav-reviews-tab').tab('show');
             }
+
+            // Drive filtering via JS to a stable URL, ensuring we always stay on Ulasan
+            $('#filter_rating').on('change', function() {
+                var val = this.value;
+                var base = '{{ url('course/view') }}';
+                var qs = '?id={{ $course->id }}&tab=reviews' + (val ? '&filter_rating=' + encodeURIComponent(val) : '');
+                window.location.href = base + qs + '#nav-reviews';
+            });
         });
 
         function querySearch(term) {
