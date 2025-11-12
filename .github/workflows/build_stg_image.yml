@@ -1,4 +1,4 @@
-name: Build and Push Docker Image to GHCR
+name: Build stg and Push Docker Image to GHCR
 
 permissions:
   contents: read
@@ -104,19 +104,6 @@ jobs:
           docker buildx build . --platform linux/amd64,linux/arm64 --no-cache --push \
             -t ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }} \
             -f Dockerfile
-
-      # - name: Deploy to VPS
-      #   uses: appleboy/ssh-action@v0.1.10
-      #   with:
-      #     host: ${{ secrets.VPS_HOST }}
-      #     username: ${{ secrets.VPS_USER }}
-      #     key: ${{ secrets.VPS_SSH_KEY }}
-      #     script: |
-      #       echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
-      #       docker pull ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
-      #       docker stop ${{ env.CONTAINER_NAME }} || true
-      #       docker rm ${{ env.CONTAINER_NAME }} || true
-      #       docker run -d --name ${{ env.CONTAINER_NAME }} --network bpom/smkpo/data ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
 
       - name: Logout from Docker
         run: docker logout
