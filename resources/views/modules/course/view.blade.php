@@ -297,7 +297,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="rating-box mt-20">
-                                                    {{valueRate($item->rating)}}
+                                                    {{ valueRate(floor($item->rating)) }}
                                                 </div>
                                                 <p class="rvds10">
                                                     {{$item->feedback}}
@@ -512,8 +512,11 @@
                 const valNum = parseInt(val, 10);
                 let visible = 0;
                 $items.each(function() {
-                    // Read the explicit HTML attribute to match user's data-rating property
-                    const r = parseInt($(this).attr('data-rating'), 10);
+                    // Compute rating from rendered stars to match what the user sees
+                    const countStars = $(this).find('.rating-box .full-star').length;
+                    const attrRating = parseInt($(this).attr('data-rating'), 10);
+                    const r = (countStars && !isNaN(countStars)) ? countStars : attrRating;
+
                     if (!val || val === '') {
                         $(this).show();
                         visible++;

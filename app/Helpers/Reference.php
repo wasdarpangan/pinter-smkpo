@@ -166,7 +166,11 @@ function actionWithCourse($uuid){
 
 function valueRate($value){
     if(!empty($value)){
-        $rate = round($value);
+        // $rate = round($value);
+        // Use floor to align star rendering with integer buckets (data-rating)
+        $rate = (int) floor($value);
+        if ($rate < 0) { $rate = 0; }
+        if ($rate > 5) { $rate = 5; }
         for ($x = 0; $x < $rate; $x++) {
             echo '<span class="rating-star full-star"></span>';
         }
