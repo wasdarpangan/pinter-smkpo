@@ -269,14 +269,27 @@
                                         <div class="review_right">
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
-                                                {{-- <div class="review_search">
-                                                    <input class="rv_srch" type="text" placeholder="Cari ulasan...">
-                                                    <button class="rvsrch_btn"><i class='uil uil-search'></i></button>
-                                                </div> --}}
+                                                <div class="review_filter">
+                                                    <form method="get" action="{{ url('course/view') }}#nav-reviews">
+                                                        <input type="hidden" name="id" value="{{ $course->id }}">
+                                                        <label for="filter_rating">Filter berdasarkan rating:</label>
+                                                        <select name="filter_rating" id="filter_rating" onchange="this.form.submit()">
+                                                            <option value="">Semua</option>
+                                                            <option value="5" {{ request('filter_rating') == '5' ? 'selected' : '' }}>5 Bintang</option>
+                                                            <option value="4" {{ request('filter_rating') == '4' ? 'selected' : '' }}>4 Bintang</option>
+                                                            <option value="3" {{ request('filter_rating') == '3' ? 'selected' : '' }}>3 Bintang</option>
+                                                            <option value="2" {{ request('filter_rating') == '2' ? 'selected' : '' }}>2 Bintang</option>
+                                                            <option value="1" {{ request('filter_rating') == '1' ? 'selected' : '' }}>1 Bintang</option>
+                                                        </select>
+                                                    </form>
+                                                </div>
                                             </div>
                                         </div>
                                         <div class="review_all120">
-                                            @foreach ($course->courseUser as $item)
+                                            @php
+                                                $filteredCourseUser = request('filter_rating') ? $course->courseUser->where('rating', request('filter_rating')) : $course->courseUser;
+                                            @endphp
+                                            @forelse ($filteredCourseUser as $item)
                                             <div class="review_item">
                                                 <div class="review_usr_dt">
                                                     <img src="{{getProfilePhotoPath($item->user)}}" alt="">
@@ -289,16 +302,14 @@
                                                 </div>
                                                 <div class="rating-box mt-20">
                                                     {{valueRate($item->rating)}}
-                                                    {{-- <input class="rating" min="0" max="5" step="0.1" value="{{$item->rating}}" data-size="sm" data-symbol="&#xf005;" data-glyphicon="false" data-rating-class="rating-fa"> --}}
                                                 </div>
                                                 <p class="rvds10">
                                                     {{$item->feedback}}
                                                 </p>
                                             </div>
-                                            @endforeach                                            
-                                            {{-- <div class="review_item">
-                                                <a href="#" class="more_reviews">See More Reviews</a>
-                                            </div> --}}
+                                            @empty
+                                            <div class="alert alert-info">Belum ada ulasan untuk rating ini.</div>
+                                            @endforelse
                                         </div>
                                     </div>
                                 </div>
@@ -492,6 +503,15 @@
         $( document ).ready(function(){
             $('.wrapper').addClass('_bg4586');
             $('#container-main').removeClass('container-fluid');
+
+            // Auto-activate "Ulasan" tab when filtering ratings or when hash targets it
+            var params = new URLSearchParams(window.location.search);
+            if (window.location.hash === '#nav-reviews' || params.get('filter_rating')) {
+                if (window.location.hash !== '#nav-reviews' && history.replaceState) {
+                    history.replaceState(null, '', window.location.pathname + window.location.search + '#nav-reviews');
+                }
+                $('#nav-reviews-tab').tab('show');
+            }
         });
 
         function querySearch(term) {
