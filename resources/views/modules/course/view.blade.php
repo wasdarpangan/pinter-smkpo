@@ -270,9 +270,7 @@
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
                                                 <div class="review_filter">
-                                                    <form id="reviews-filter-form" method="get" action="{{ url('course/view') }}">
-                                                        <input type="hidden" name="id" value="{{ $course->id }}">
-                                                        <input type="hidden" name="tab" value="reviews">
+                                                    <form id="reviews-filter-form" onsubmit="return false;">
                                                         <label for="filter_rating">Filter berdasarkan rating:</label>
                                                         <select name="filter_rating" id="filter_rating">
                                                             <option value="">Semua</option>
@@ -287,11 +285,8 @@
                                             </div>
                                         </div>
                                         <div class="review_all120">
-                                            @php
-                                                $filteredCourseUser = request('filter_rating') ? $course->courseUser->where('rating', request('filter_rating')) : $course->courseUser;
-                                            @endphp
-                                            @forelse ($filteredCourseUser as $item)
-                                            <div class="review_item">
+                                            @foreach ($course->courseUser as $item)
+                                            <div class="review_item" data-rating="{{ (int)$item->rating }}">
                                                 <div class="review_usr_dt">
                                                     <img src="{{getProfilePhotoPath($item->user)}}" alt="">
                                                     <div class="rv1458">
@@ -308,9 +303,8 @@
                                                     {{$item->feedback}}
                                                 </p>
                                             </div>
-                                            @empty
-                                            <div class="alert alert-info">Belum ada ulasan untuk rating ini.</div>
-                                            @endforelse
+                                            @endforeach
+                                            <div id="no-reviews-alert" class="alert alert-info d-none">Belum ada ulasan untuk rating ini.</div>
                                         </div>
                                     </div>
                                 </div>
@@ -505,21 +499,43 @@
             $('.wrapper').addClass('_bg4586');
             $('#container-main').removeClass('container-fluid');
 
-            // Keep "Ulasan" tab active when requested via query param or hash
-            var params = new URLSearchParams(window.location.search);
-            if (params.get('tab') === 'reviews' || params.get('filter_rating')) {
-                $('#nav-reviews-tab').tab('show');
-            } else if (window.location.hash === '#nav-reviews') {
+            // Keep "Ulasan" tab active when requested via hash
+            if (window.location.hash === '#nav-reviews') {
                 $('#nav-reviews-tab').tab('show');
             }
 
-            // Drive filtering via JS to a stable URL, ensuring we always stay on Ulasan
+            // Client-side filter without navigation
+            const $items = $('.review_all120 .review_item');
+            const $noAlert = $('#no-reviews-alert');
+
+            function filterReviews(val) {
+                let visible = 0;
+                $items.each(function() {
+                    const r = String($(this).data('rating'));
+                    if (!val || val === '') {
+                        $(this).show();
+                        visible++;
+                    } else if (r === val) {
+                        $(this).show();
+                        visible++;
+                    } else {
+                        $(this).hide();
+                    }
+                });
+                if (visible === 0) {
+                    $noAlert.removeClass('d-none');
+                } else {
+                    $noAlert.addClass('d-none');
+                }
+                // ensure the reviews tab stays active
+                $('#nav-reviews-tab').tab('show');
+            }
+
+            // Bind change and apply initial state without navigation
             $('#filter_rating').on('change', function() {
-                var val = this.value;
-                var base = '{{ url('course/view') }}';
-                var qs = '?id={{ $course->id }}&tab=reviews' + (val ? '&filter_rating=' + encodeURIComponent(val) : '');
-                window.location.href = base + qs + '#nav-reviews';
+                filterReviews($(this).val());
             });
+            filterReviews($('#filter_rating').val());
         });
 
         function querySearch(term) {
