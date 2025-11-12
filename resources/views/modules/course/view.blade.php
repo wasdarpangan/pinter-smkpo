@@ -263,7 +263,10 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>                                              
+<div class="mt-2">
+    <button id="reset-rating-filter-left" type="button" class="btn btn-sm btn-outline-secondary d-none">Remove Rating Filter</button>
+</div>
+                                        </div>
                                     </div>
                                     <div class="col-lg-7">
                                         <div class="review_right">
@@ -540,15 +543,16 @@
                     $rows.filter('[data-rating="'+n+'"]').addClass('active');
                 }
             }
-            function showResetButton(show) {
-                const $btn = $('#reset-rating-filter');
-                if (!$btn.length) return;
-                if (show) { $btn.removeClass('d-none'); } else { $btn.addClass('d-none'); }
+            function showResetButtons(show) {
+                const $btnRight = $('#reset-rating-filter');
+                const $btnLeft = $('#reset-rating-filter-left');
+                if ($btnRight.length) { show ? $btnRight.removeClass('d-none') : $btnRight.addClass('d-none'); }
+                if ($btnLeft.length) { show ? $btnLeft.removeClass('d-none') : $btnLeft.addClass('d-none'); }
             }
             function applyFilterFromValue(val) {
                 filterReviews(val);
                 setActiveRatingRow(val);
-                showResetButton(!!val);
+                showResetButtons(!!val);
                 const $select = $('#reviews_filter_rating');
                 if ($select.length) { $select.val(val || ''); }
                 // keep reviews tab visible
@@ -592,8 +596,8 @@
                     applyFilterFromValue(val);
                 });
 
-                // Bind reset button
-                $('#reset-rating-filter').on('click', function(e) {
+                // Bind reset buttons (right and left)
+                $('#reset-rating-filter, #reset-rating-filter-left').on('click', function(e) {
                     e.preventDefault();
                     e.stopPropagation();
                     applyFilterFromValue('');
