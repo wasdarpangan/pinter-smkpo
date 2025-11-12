@@ -269,20 +269,6 @@
                                         <div class="review_right">
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
-                                                <div class="review_filter">
-                                                    <div id="reviews-filter" class="d-flex align-items-center">
-                                                        <label for="reviews_filter_rating" class="mb-0 mr-2">Filter berdasarkan rating:</label>
-                                                        <select name="reviews_filter_rating" id="reviews_filter_rating" class="form-control form-control-sm" style="max-width: 160px;">
-                                                            <option value="">Semua</option>
-                                                            <option value="5">5 Bintang</option>
-                                                            <option value="4">4 Bintang</option>
-                                                            <option value="3">3 Bintang</option>
-                                                            <option value="2">2 Bintang</option>
-                                                            <option value="1">1 Bintang</option>
-                                                        </select>
-                                                        <button id="reset-rating-filter" type="button" class="btn btn-sm btn-outline-secondary ml-2 d-none">remove rating filters</button>
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
                                         <div class="review_all120">
