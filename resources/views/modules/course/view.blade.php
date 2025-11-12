@@ -270,23 +270,23 @@
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
                                                 <div class="review_filter">
-                                                    <form id="reviews-filter-form" onsubmit="return false;">
-                                                        <label for="filter_rating">Filter berdasarkan rating:</label>
-                                                        <select name="filter_rating" id="filter_rating">
+                                                    <div id="reviews-filter">
+                                                        <label for="reviews_filter_rating">Filter berdasarkan rating:</label>
+                                                        <select name="reviews_filter_rating" id="reviews_filter_rating">
                                                             <option value="">Semua</option>
-                                                            <option value="5" {{ request('filter_rating') == '5' ? 'selected' : '' }}>5 Bintang</option>
-                                                            <option value="4" {{ request('filter_rating') == '4' ? 'selected' : '' }}>4 Bintang</option>
-                                                            <option value="3" {{ request('filter_rating') == '3' ? 'selected' : '' }}>3 Bintang</option>
-                                                            <option value="2" {{ request('filter_rating') == '2' ? 'selected' : '' }}>2 Bintang</option>
-                                                            <option value="1" {{ request('filter_rating') == '1' ? 'selected' : '' }}>1 Bintang</option>
+                                                            <option value="5">5 Bintang</option>
+                                                            <option value="4">4 Bintang</option>
+                                                            <option value="3">3 Bintang</option>
+                                                            <option value="2">2 Bintang</option>
+                                                            <option value="1">1 Bintang</option>
                                                         </select>
-                                                    </form>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="review_all120">
                                             @foreach ($course->courseUser as $item)
-                                            <div class="review_item" data-rating="{{ (int)$item->rating }}">
+                                            <div class="review_item" data-rating="{{ floor($item->rating) }}">
                                                 <div class="review_usr_dt">
                                                     <img src="{{getProfilePhotoPath($item->user)}}" alt="">
                                                     <div class="rv1458">
@@ -509,13 +509,15 @@
             const $noAlert = $('#no-reviews-alert');
 
             function filterReviews(val) {
+                const valNum = parseInt(val, 10);
                 let visible = 0;
                 $items.each(function() {
-                    const r = String($(this).data('rating'));
+                    // Read the explicit HTML attribute to match user's data-rating property
+                    const r = parseInt($(this).attr('data-rating'), 10);
                     if (!val || val === '') {
                         $(this).show();
                         visible++;
-                    } else if (r === val) {
+                    } else if (!isNaN(valNum) && r === valNum) {
                         $(this).show();
                         visible++;
                     } else {
@@ -532,10 +534,35 @@
             }
 
             // Bind change and apply initial state without navigation
-            $('#filter_rating').on('change', function() {
-                filterReviews($(this).val());
-            });
-            filterReviews($('#filter_rating').val());
+            // Backward-compatible binding for both new and legacy controls
+            function bindFilterControl() {
+                const $selectPrimary = $('#reviews_filter_rating');
+                const $selectLegacy = $('select[name="filter_rating"]');
+
+                if ($selectPrimary.length) {
+                    $selectPrimary.on('change', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        filterReviews($(this).val());
+                    });
+                    filterReviews($selectPrimary.val());
+                } else if ($selectLegacy.length) {
+                    // prevent legacy form submissions if present
+                    $('#reviews-filter-form').on('submit', function(e) { e.preventDefault(); });
+                    $selectLegacy.on('change', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        filterReviews($(this).val());
+                    });
+                    filterReviews($selectLegacy.val());
+                } else {
+                    // no controls found, show all reviews by default
+                    filterReviews('');
+                }
+            }
+            bindFilterControl();
         });
 
         function querySearch(term) {
