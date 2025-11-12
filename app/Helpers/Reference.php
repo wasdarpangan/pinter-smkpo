@@ -98,6 +98,7 @@ function rateCourseProgres($uuid,$rate_poin = 0){
     $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
     $total_data = $data->count();
 
+    // cara lama ini menyebabkan ada rating 3 tapi tidak ter-count di section "Timbal Balik Peserta" karena angkanya gak masuk rentang mana pun
     // $rate_1 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 0 and rating <= 1) ")->count();
     // $rate_2 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 1 and rating <= 2) ")->count();
     // $rate_3 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 2 and rating <= 3) ")->count();
