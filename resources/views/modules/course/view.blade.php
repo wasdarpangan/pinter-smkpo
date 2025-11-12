@@ -202,7 +202,7 @@
                                                 <div class="_rate002">Rating Pelatihan</div>   
                                             </div>
                                             <div class="_rate003">
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="5">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,5)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,5)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -214,7 +214,7 @@
                                                         <span class="rating-star full-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="4">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,4)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,4)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -226,7 +226,7 @@
                                                         <span class="rating-star empty-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="3">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,3)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,3)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -238,7 +238,7 @@
                                                         <span class="rating-star empty-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="2">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,2)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,2)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -250,7 +250,7 @@
                                                         <span class="rating-star empty-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="1">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,1)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,1)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -270,9 +270,9 @@
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
                                                 <div class="review_filter">
-                                                    <div id="reviews-filter">
-                                                        <label for="reviews_filter_rating">Filter berdasarkan rating:</label>
-                                                        <select name="reviews_filter_rating" id="reviews_filter_rating">
+                                                    <div id="reviews-filter" class="d-flex align-items-center">
+                                                        <label for="reviews_filter_rating" class="mb-0 mr-2">Filter berdasarkan rating:</label>
+                                                        <select name="reviews_filter_rating" id="reviews_filter_rating" class="form-control form-control-sm" style="max-width: 160px;">
                                                             <option value="">Semua</option>
                                                             <option value="5">5 Bintang</option>
                                                             <option value="4">4 Bintang</option>
@@ -280,6 +280,7 @@
                                                             <option value="2">2 Bintang</option>
                                                             <option value="1">1 Bintang</option>
                                                         </select>
+                                                        <button id="reset-rating-filter" type="button" class="btn btn-sm btn-outline-secondary ml-2 d-none">remove rating filters</button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -488,6 +489,14 @@
         .mar-top {
             margin-top: 15px;
         }
+
+        /* Clickable rating rows on the left */
+        .rating-filter { cursor: pointer; }
+        .rating-filter.active {
+            outline: 2px solid #007bff;
+            border-radius: 4px;
+            padding: 4px;
+        }
     </style>
 @endsection
 
@@ -536,6 +545,30 @@
                 $('#nav-reviews-tab').tab('show');
             }
 
+            // Filtering helpers: active state and reset visibility
+            function setActiveRatingRow(val) {
+                const $rows = $('.reviews_left .rating-filter');
+                $rows.removeClass('active');
+                const n = parseInt(val, 10);
+                if (!isNaN(n)) {
+                    $rows.filter('[data-rating="'+n+'"]').addClass('active');
+                }
+            }
+            function showResetButton(show) {
+                const $btn = $('#reset-rating-filter');
+                if (!$btn.length) return;
+                if (show) { $btn.removeClass('d-none'); } else { $btn.addClass('d-none'); }
+            }
+            function applyFilterFromValue(val) {
+                filterReviews(val);
+                setActiveRatingRow(val);
+                showResetButton(!!val);
+                const $select = $('#reviews_filter_rating');
+                if ($select.length) { $select.val(val || ''); }
+                // keep reviews tab visible
+                $('#nav-reviews-tab').tab('show');
+            }
+
             // Bind change and apply initial state without navigation
             // Backward-compatible binding for both new and legacy controls
             function bindFilterControl() {
@@ -547,9 +580,9 @@
                         e.preventDefault();
                         e.stopPropagation();
                         e.stopImmediatePropagation();
-                        filterReviews($(this).val());
+                        applyFilterFromValue($(this).val());
                     });
-                    filterReviews($selectPrimary.val());
+                    applyFilterFromValue($selectPrimary.val());
                 } else if ($selectLegacy.length) {
                     // prevent legacy form submissions if present
                     $('#reviews-filter-form').on('submit', function(e) { e.preventDefault(); });
@@ -557,13 +590,28 @@
                         e.preventDefault();
                         e.stopPropagation();
                         e.stopImmediatePropagation();
-                        filterReviews($(this).val());
+                        applyFilterFromValue($(this).val());
                     });
-                    filterReviews($selectLegacy.val());
+                    applyFilterFromValue($selectLegacy.val());
                 } else {
                     // no controls found, show all reviews by default
-                    filterReviews('');
+                    applyFilterFromValue('');
                 }
+
+                // Bind clickable rating rows on the left side
+                $('.reviews_left .rating-filter').on('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const val = String($(this).data('rating') || '');
+                    applyFilterFromValue(val);
+                });
+
+                // Bind reset button
+                $('#reset-rating-filter').on('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    applyFilterFromValue('');
+                });
             }
             bindFilterControl();
         });
