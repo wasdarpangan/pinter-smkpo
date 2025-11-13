@@ -44,7 +44,7 @@ jobs:
               --name ${{ env.CONTAINER_NAME }} \
               --network bpom/smkpo/data \
               --mount type=bind,source=${{ vars.DIR_STORAGE_PATH_SRC }},target=${{ vars.DIR_STORAGE_PATH_CONTAINER_DEST }} \
-              ${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
+              ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
             
             docker exec ${{ env.CONTAINER_NAME }} php artisan config:cache
             docker exec ${{ env.CONTAINER_NAME }} php artisan storage:link
