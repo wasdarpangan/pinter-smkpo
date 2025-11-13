@@ -54,28 +54,18 @@ class MonitoringUlasanController extends Controller
                 $q = "";
                 if ($title) $q .= " and c.title ilike '%".$title."%'";
                 if ($name) $q .= " and u.name ilike '%".$name."%'";
-                if ($rating) $q .= " and cu.rating = '".$rating."'";
+                if ($rating) $q .= " and cast(cu.rating as text) ilike '%".$rating."%'";
 
                 $items = DB::table('course_users as cu')
                     ->join('courses as c', 'c.id', '=', 'cu.course_id')
                     ->join('users as u', 'u.id', '=', 'cu.user_id')
                     ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q)
-                    ->select('c.title as judul_pelatihan', 'u.name as nama_peserta', 'cu.rating', 'cu.feedback')
+                    ->select('c.title as judul_pelatihan', 'u.name as nama_peserta', 'cu.rating', 'cu.feedback', 'cu.created_at')
                     ->orderBy('cu.created_at', 'desc')
                     ->get();
 
-                $exportData = [];
-                foreach ($items as $item) {
-                    $exportData[] = [
-                        'Judul Pelatihan' => $item->judul_pelatihan,
-                        'Nama Peserta' => $item->nama_peserta,
-                        'Rating' => $item->rating,
-                        'Ulasan' => $item->feedback,
-                    ];
-                }
-
                 $filename = 'Export_Ulasan_'.date('Ymd_His').'.xlsx';
-                return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\GenericArrayExport($exportData), $filename);
+                return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\Ulasan\DataUlasanExport($items), $filename);
                 break;
 
             case 'detail':
