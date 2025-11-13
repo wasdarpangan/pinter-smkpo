@@ -70,8 +70,8 @@
                     <nav>
                         <div class="nav nav-tabs tab_crse justify-content-center" id="nav-tab" role="tablist">
                             <a class="nav-item nav-link" id="nav-about-tab" data-toggle="tab" href="#nav-about" role="tab" aria-selected="true">Tentang</a>
-                            <a class="nav-item nav-link active" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="false">Isi Pelatihan</a>
-                            <a class="nav-item nav-link" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="false">Ulasan</a>
+                            <a class="nav-item nav-link {{ request('tab') == 'reviews' ? '' : 'active' }}" id="nav-courses-tab" data-toggle="tab" href="#nav-courses" role="tab" aria-selected="{{ request('tab') == 'reviews' ? 'false' : 'true' }}">Isi Pelatihan</a>
+                            <a class="nav-item nav-link {{ request('tab') == 'reviews' ? 'active' : '' }}" id="nav-reviews-tab" data-toggle="tab" href="#nav-reviews" role="tab" aria-selected="{{ request('tab') == 'reviews' ? 'true' : 'false' }}">Ulasan</a>
                             <a class="nav-item nav-link" id="nav-comment-tab" data-toggle="tab" href="#nav-comment" role="tab" aria-selected="false">Komentar</a>
                         </div>
                     </nav>						
@@ -95,7 +95,7 @@
                                 </div>                       
                             </div>                          
                         </div>
-                        <div class="tab-pane fade show active" id="nav-courses" role="tabpanel">
+                        <div class="tab-pane fade {{ request('tab') == 'reviews' ? '' : 'show active' }}" id="nav-courses" role="tabpanel">
                             <div class="crse_content">
                                 <h3>Isi Pelatihan</h3>
                                 <div class="_112456">
@@ -188,7 +188,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="tab-pane fade" id="nav-reviews" role="tabpanel">
+                        <div class="tab-pane fade {{ request('tab') == 'reviews' ? 'show active' : '' }}" id="nav-reviews" role="tabpanel">
                             <div class="student_reviews">
                                 <div class="row">
                                     <div class="col-lg-5">
@@ -202,7 +202,7 @@
                                                 <div class="_rate002">Rating Pelatihan</div>   
                                             </div>
                                             <div class="_rate003">
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="5">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,5)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,5)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -214,7 +214,7 @@
                                                         <span class="rating-star full-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="4">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,4)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,4)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -226,7 +226,7 @@
                                                         <span class="rating-star empty-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="3">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,3)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,3)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -238,7 +238,7 @@
                                                         <span class="rating-star empty-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="2">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,2)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,2)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -250,7 +250,7 @@
                                                         <span class="rating-star empty-star"></span>
                                                     </div>
                                                 </div>
-                                                <div class="_rate004">
+                                                <div class="_rate004 rating-filter" data-rating="1">
                                                     <div class="progress progress1">
                                                         <div class="progress-bar" style="width: {{rateCourseProgres($course->id,1)}}%" role="progressbar" aria-valuenow="{{rateCourseProgres($course->id,1)}}" aria-valuemin="0" aria-valuemax="100"></div>
                                                     </div>
@@ -263,21 +263,20 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>                                              
+<div class="mt-2">
+    <button id="reset-rating-filter-left" type="button" class="btn btn-sm btn-outline-secondary d-none">Remove Rating Filter</button>
+</div>
+                                        </div>
                                     </div>
                                     <div class="col-lg-7">
                                         <div class="review_right">
                                             <div class="review_right_heading">
                                                 <h3>Ulasan</h3>
-                                                {{-- <div class="review_search">
-                                                    <input class="rv_srch" type="text" placeholder="Cari ulasan...">
-                                                    <button class="rvsrch_btn"><i class='uil uil-search'></i></button>
-                                                </div> --}}
                                             </div>
                                         </div>
                                         <div class="review_all120">
                                             @foreach ($course->courseUser as $item)
-                                            <div class="review_item">
+                                            <div class="review_item" data-rating="{{ floor($item->rating) }}">
                                                 <div class="review_usr_dt">
                                                     <img src="{{getProfilePhotoPath($item->user)}}" alt="">
                                                     <div class="rv1458">
@@ -288,17 +287,14 @@
                                                     </div>
                                                 </div>
                                                 <div class="rating-box mt-20">
-                                                    {{valueRate($item->rating)}}
-                                                    {{-- <input class="rating" min="0" max="5" step="0.1" value="{{$item->rating}}" data-size="sm" data-symbol="&#xf005;" data-glyphicon="false" data-rating-class="rating-fa"> --}}
+                                                    {{ valueRate(floor($item->rating)) }}
                                                 </div>
                                                 <p class="rvds10">
                                                     {{$item->feedback}}
                                                 </p>
                                             </div>
-                                            @endforeach                                            
-                                            {{-- <div class="review_item">
-                                                <a href="#" class="more_reviews">See More Reviews</a>
-                                            </div> --}}
+                                            @endforeach
+                                            <div id="no-reviews-alert" class="alert alert-info d-none">Belum ada ulasan untuk rating ini.</div>
                                         </div>
                                     </div>
                                 </div>
@@ -482,6 +478,14 @@
         .mar-top {
             margin-top: 15px;
         }
+
+        /* Clickable rating rows on the left */
+        .rating-filter { cursor: pointer; }
+        .rating-filter.active {
+            outline: 2px solid #007bff;
+            border-radius: 4px;
+            padding: 4px;
+        }
     </style>
 @endsection
 
@@ -492,6 +496,114 @@
         $( document ).ready(function(){
             $('.wrapper').addClass('_bg4586');
             $('#container-main').removeClass('container-fluid');
+
+            // Keep "Ulasan" tab active when requested via hash
+            if (window.location.hash === '#nav-reviews') {
+                $('#nav-reviews-tab').tab('show');
+            }
+
+            // Client-side filter without navigation
+            const $items = $('.review_all120 .review_item');
+            const $noAlert = $('#no-reviews-alert');
+
+            function filterReviews(val) {
+                const valNum = parseInt(val, 10);
+                let visible = 0;
+                $items.each(function() {
+                    // Compute rating from rendered stars to match what the user sees
+                    const countStars = $(this).find('.rating-box .full-star').length;
+                    const attrRating = parseInt($(this).attr('data-rating'), 10);
+                    const r = (countStars && !isNaN(countStars)) ? countStars : attrRating;
+
+                    if (!val || val === '') {
+                        $(this).show();
+                        visible++;
+                    } else if (!isNaN(valNum) && r === valNum) {
+                        $(this).show();
+                        visible++;
+                    } else {
+                        $(this).hide();
+                    }
+                });
+                if (visible === 0) {
+                    $noAlert.removeClass('d-none');
+                } else {
+                    $noAlert.addClass('d-none');
+                }
+                // ensure the reviews tab stays active
+                $('#nav-reviews-tab').tab('show');
+            }
+
+            // Filtering helpers: active state and reset visibility
+            function setActiveRatingRow(val) {
+                const $rows = $('.reviews_left .rating-filter');
+                $rows.removeClass('active');
+                const n = parseInt(val, 10);
+                if (!isNaN(n)) {
+                    $rows.filter('[data-rating="'+n+'"]').addClass('active');
+                }
+            }
+            function showResetButtons(show) {
+                const $btnRight = $('#reset-rating-filter');
+                const $btnLeft = $('#reset-rating-filter-left');
+                if ($btnRight.length) { show ? $btnRight.removeClass('d-none') : $btnRight.addClass('d-none'); }
+                if ($btnLeft.length) { show ? $btnLeft.removeClass('d-none') : $btnLeft.addClass('d-none'); }
+            }
+            function applyFilterFromValue(val) {
+                filterReviews(val);
+                setActiveRatingRow(val);
+                showResetButtons(!!val);
+                const $select = $('#reviews_filter_rating');
+                if ($select.length) { $select.val(val || ''); }
+                // keep reviews tab visible
+                $('#nav-reviews-tab').tab('show');
+            }
+
+            // Bind change and apply initial state without navigation
+            // Backward-compatible binding for both new and legacy controls
+            function bindFilterControl() {
+                const $selectPrimary = $('#reviews_filter_rating');
+                const $selectLegacy = $('select[name="filter_rating"]');
+
+                if ($selectPrimary.length) {
+                    $selectPrimary.on('change', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        applyFilterFromValue($(this).val());
+                    });
+                    applyFilterFromValue($selectPrimary.val());
+                } else if ($selectLegacy.length) {
+                    // prevent legacy form submissions if present
+                    $('#reviews-filter-form').on('submit', function(e) { e.preventDefault(); });
+                    $selectLegacy.on('change', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        applyFilterFromValue($(this).val());
+                    });
+                    applyFilterFromValue($selectLegacy.val());
+                } else {
+                    // no controls found, show all reviews by default
+                    applyFilterFromValue('');
+                }
+
+                // Bind clickable rating rows on the left side
+                $('.reviews_left .rating-filter').on('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const val = String($(this).data('rating') || '');
+                    applyFilterFromValue(val);
+                });
+
+                // Bind reset buttons (right and left)
+                $('#reset-rating-filter, #reset-rating-filter-left').on('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    applyFilterFromValue('');
+                });
+            }
+            bindFilterControl();
         });
 
         function querySearch(term) {

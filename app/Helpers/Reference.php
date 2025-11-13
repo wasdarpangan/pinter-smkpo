@@ -98,22 +98,47 @@ function rateCourseProgres($uuid,$rate_poin = 0){
     $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null");
     $total_data = $data->count();
 
-    $rate_1 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 0 and rating <= 1) ")->count();
-    $rate_2 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 1 and rating <= 2) ")->count();
-    $rate_3 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 2 and rating <= 3) ")->count();
-    $rate_4 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 3 and rating <= 4) ")->count();
-    $rate_5 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 4 and rating <= 5) ")->count();
+    // cara lama ini menyebabkan ada rating 3 tapi tidak ter-count di section "Timbal Balik Peserta" karena angkanya gak masuk rentang mana pun
+    // $rate_1 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 0 and rating <= 1) ")->count();
+    // $rate_2 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 1 and rating <= 2) ")->count();
+    // $rate_3 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 2 and rating <= 3) ")->count();
+    // $rate_4 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 3 and rating <= 4) ")->count();
+    // $rate_5 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and (rating > 4 and rating <= 5) ")->count();
+    // if($rate_poin == 1){
+    //     return (!empty($rate_1) ? ($rate_1/$total_data)*100 : 0);
+    // }else if($rate_poin ==2){
+    //     return (!empty($rate_2) ? ($rate_2/$total_data)*100 : 0);
+    // }else if($rate_poin == 3){
+    //     return (!empty($rate_3) ? ($rate_3/$total_data)*100 : 0);
+    // }else if($rate_poin == 4){
+    //     return (!empty($rate_4) ? ($rate_4/$total_data)*100 : 0);
+    // }else if($rate_poin == 5){
+    //     return (!empty($rate_5) ? ($rate_5/$total_data)*100 : 0);
+    // }else {
+    //     return 0;
+    // }
+
+    // Standardize buckets using FLOOR so decimals like 3.2 count as 3-star (aligns with data-rating and star rendering)
+    $rate_1 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and FLOOR(rating) = 1")->count();
+    $rate_2 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and FLOOR(rating) = 2")->count();
+    $rate_3 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and FLOOR(rating) = 3")->count();
+    $rate_4 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and FLOOR(rating) = 4")->count();
+    $rate_5 = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null and feedback is not null and FLOOR(rating) = 5")->count();
+
+    if ($total_data === 0) {
+        return 0;
+    }
 
     if($rate_poin == 1){
-        return (!empty($rate_1) ? ($rate_1/$total_data)*100 : 0);
+        return ($rate_1/$total_data)*100;
     }else if($rate_poin ==2){
-        return (!empty($rate_2) ? ($rate_2/$total_data)*100 : 0);
+        return ($rate_2/$total_data)*100;
     }else if($rate_poin == 3){
-        return (!empty($rate_3) ? ($rate_3/$total_data)*100 : 0);
+        return ($rate_3/$total_data)*100;
     }else if($rate_poin == 4){
-        return (!empty($rate_4) ? ($rate_4/$total_data)*100 : 0);
+        return ($rate_4/$total_data)*100;
     }else if($rate_poin == 5){
-        return (!empty($rate_5) ? ($rate_5/$total_data)*100 : 0);
+        return ($rate_5/$total_data)*100;
     }else {
         return 0;
     }
@@ -166,7 +191,11 @@ function actionWithCourse($uuid){
 
 function valueRate($value){
     if(!empty($value)){
-        $rate = round($value);
+        // $rate = round($value);
+        // Use floor to align star rendering with integer buckets (data-rating)
+        $rate = (int) floor($value);
+        if ($rate < 0) { $rate = 0; }
+        if ($rate > 5) { $rate = 5; }
         for ($x = 0; $x < $rate; $x++) {
             echo '<span class="rating-star full-star"></span>';
         }
