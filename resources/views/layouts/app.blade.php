@@ -169,7 +169,7 @@
                     </li>
                     @if (!isAdmin())
                     <li class="menu--item">
-                        <a href="{{ url('file-sharing-pinter-smpko') }}" target="_blank" class="menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
+                        <a href="{{ url('file-sharing-pinter-smpko') }}" class="menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
                             <i class='uil uil-file menu--icon'></i>
                             <span class="menu--label">Informasi SMKPO</span>
                         </a>
@@ -240,8 +240,8 @@
                                 </li> -->
                             </ul>
                         </li>
-                        <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing']) }}">
-                            <label class="menu--link {{ Active::check('sharing', true) }}" title="Informasi SMKPO">
+                        <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing', 'sharing/document', 'file-sharing-pinter-smpko']) }}">
+                            <label class="menu--link {{ Active::check('sharing|sharing/document|file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
                                 <i class='uil uil-file menu--icon'></i>
                                 <span class="menu--label">Informasi SMKPO</span>
                             </label>
@@ -250,7 +250,10 @@
                                     <a href="{{ url('sharing/dashboard/index') }}" class="sub_menu--link {{ Active::check('sharing/dashboard', true) }}">Dashboard</a>
                                 </li> --}}
                                 <li class="sub_menu--item">
-                                    <a href="{{ url('sharing/document/index') }}" class="sub_menu--link {{ Active::check('sharing/document', true) }}">Dokumen</a>
+                                    <a href="{{ url('sharing/document/index') }}" class="sub_menu--link {{ Active::check('sharing/document', true) }}">Pengaturan</a>
+                                </li>
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('file-sharing-pinter-smpko') }}" class="sub_menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}">Pratinjau</a>
                                 </li>
                             </ul>
                         </li>

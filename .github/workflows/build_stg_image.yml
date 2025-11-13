@@ -41,7 +41,7 @@ jobs:
           printf "APP_NAME=%s\n" "pinter_smkpo_app" >> .env
           printf "APP_ENV=%s\n" "local" >> .env
           printf "APP_KEY=%s\n" "${{ secrets.APP_KEY }}" >> .env
-          printf "APP_DEBUG=%s\n" "true" >> .env
+          printf "APP_DEBUG=%s\n" "false" >> .env
           printf "APP_URL=%s\n" "${{ vars.APP_URL_STG }}" >> .env
 
           printf "LOG_CHANNEL=%s\n" "daily" >> .env

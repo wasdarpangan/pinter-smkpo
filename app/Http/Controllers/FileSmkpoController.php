@@ -64,7 +64,17 @@ class FileSmkpoController extends Controller
             abort(404);
         }
         $mime = mime_content_type($path);
-        $disposition = in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/gif']) ? 'inline' : 'attachment';
+        // $disposition = in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/gif']) ? 'inline' : 'attachment';
+        $inlineTypes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'video/mp4',
+            'video/webm',
+            'video/ogg'
+        ];
+        $disposition = in_array($mime, $inlineTypes) ? 'inline' : 'attachment';
         return response()->file($path, [
             'Content-Type' => $mime,
             'Content-Disposition' => $disposition . '; filename="' . basename($path) . '"',

@@ -559,7 +559,7 @@
             url: '{{ url('sharing/document/upload?id=' . $category->id) }}',
             maxFilesize: 150, // MB
             addRemoveLinks: true,
-            acceptedFiles: ".jpeg,.jpg,.png,.gif,.pdf,.docx,.doc,.xls,.ppt,.xlsx,.pptx,.mp4",
+            acceptedFiles: ".jpeg,.jpg,.png,.gif,.pdf,.docx,.doc,.xls,.ppt,.xlsx,.pptx,.mp4,.webm,.ogg,.mov,.avi",
             headers: {
                 'X-CSRF-TOKEN': "{{ csrf_token() }}"
             },
