@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pemantauan Pelatihan')
+@section('title', 'Pemantauan Ulasan')
 
 @section('content')
 <div class="row">
@@ -11,10 +11,10 @@
         <div class="card_dash1">
             <div class="card_dash_left1">
                 <i class="uil uil-database-alt"></i>
-                <h1>Pemantauan Pelatihan</h1>
+                <h1>Pemantauan Ulasan</h1>
             </div>
             <div class="card_dash_right1">
-                <button class="create_btn_dash" onclick="window.open('{{ url('monitoring/course/certificate_export') }}', '_blank')">Export Sertifikat</button>
+                <button class="create_btn_dash" onclick="window.open('{{ url('monitoring/ulasan/export') }}', '_blank')">Export Ulasan</button>
             </div>
         </div>
     </div>
