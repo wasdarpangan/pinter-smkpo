@@ -60,7 +60,17 @@ class MonitoringUlasanController extends Controller
                     ->join('courses as c', 'c.id', '=', 'cu.course_id')
                     ->join('users as u', 'u.id', '=', 'cu.user_id')
                     ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q)
-                    ->select('c.title as judul_pelatihan', 'u.name as nama_peserta', 'cu.rating', 'cu.feedback', 'cu.created_at')
+                    ->select([
+                        'c.title as judul_pelatihan',
+                        'u.name as nama_peserta',
+                        'u.type as jenis_user',
+                        'u.email',
+                        'u.company_name as perusahaan',
+                        'cu.rating',
+                        'cu.feedback',
+                        'cu.created_at',
+                        'u.status as status_akun',
+                    ])
                     ->orderBy('cu.created_at', 'desc')
                     ->get();
 
