@@ -24,7 +24,7 @@ class MonitoringUlasanController extends Controller
                 $q = "";
                 if ($title) $q .= " and c.title ilike '%".$title."%'";
                 if ($name) $q .= " and u.name ilike '%".$name."%'";
-                if ($rating) $q .= " and cu.rating = '".$rating."'";
+                if ($rating) $q .= " and cast(cu.rating as text) ilike '%".$rating."%'";
 
                 $list = [];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];

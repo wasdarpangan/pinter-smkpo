@@ -101,8 +101,9 @@
         function updateFilter() {
             var title = $('#title').val();
             var name = $('#name').val();
+            var rating = $('#rating').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&name='+name+'&limit='+limit;
+            location.href = '?title='+title+'&name='+name+'&rating='+rating+'&limit='+limit;
         }
 
         const swalWithBootstrapButtons = Swal.mixin({
