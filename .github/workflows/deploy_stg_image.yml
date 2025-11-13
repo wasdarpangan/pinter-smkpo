@@ -39,8 +39,16 @@ jobs:
             docker pull ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
             docker stop ${{ env.CONTAINER_NAME }} || true
             docker rm ${{ env.CONTAINER_NAME }} || true
+
             docker run -d --name ${{ env.CONTAINER_NAME }} --network bpom/smkpo/data ghcr.io/${{ env.REPO_OWNER }}/${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
             docker cp ${{ vars.DIR_STORAGE_PATH_SRC }} ${{ env.CONTAINER_NAME }}:${{ vars.DIR_STORAGE_PATH_CONTAINER_DEST }}
+
+            docker run -d \
+              --name ${{ env.CONTAINER_NAME }} \
+              --network bpom/smkpo/data \
+              --mount type=bind,source=${{ vars.DIR_STORAGE_PATH_SRC }},target=${{ vars.DIR_STORAGE_PATH_CONTAINER_DEST }} \
+              ${{ env.IMAGE_NAME }}:${{ github.event.inputs.image_tag }}
+            
             docker exec ${{ env.CONTAINER_NAME }} php artisan config:cache
             docker exec ${{ env.CONTAINER_NAME }} php artisan storage:link
 
