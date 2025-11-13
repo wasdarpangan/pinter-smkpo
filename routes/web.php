@@ -57,3 +57,4 @@ Route::any('master/course/{course_id}/survey/{action}', [App\Http\Controllers\Ma
 // Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event']);
 Route::any('master/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'survey']);
 Route::any('monitoring/course/{action}', [App\Http\Controllers\MonitoringController::class, 'course']);
+Route::any('monitoring/ulasan/{action}', [App\Http\Controllers\MonitoringUlasanController::class, 'manage']);

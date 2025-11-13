@@ -195,6 +195,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('monitoring/course/index') }}" class="sub_menu--link {{ Active::check('monitoring/course', true) }}">Pelatihan</a>
                                 </li>
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('monitoring/ulasan/index') }}" class="sub_menu--link {{ Active::check('monitoring/ulasan', true) }}">Ulasan Pelatihan</a>
+                                </li>
                                 {{-- <li class="sub_menu--item">
                                     <a href="{{ url('monitoring/feedback/index') }}" class="sub_menu--link {{ Active::check('monitoring/feedback', true) }}">Timbal Balik Pelatihan</a>
                                 </li> --}}
