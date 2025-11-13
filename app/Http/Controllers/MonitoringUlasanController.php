@@ -78,6 +78,22 @@ class MonitoringUlasanController extends Controller
                 return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\GenericArrayExport($exportData), $filename);
                 break;
 
+            case 'detail':
+                if (!isAdmin()) abort(403);
+                $id = $request->id;
+                $ulasan = DB::table('course_users as cu')
+                    ->join('courses as c', 'c.id', '=', 'cu.course_id')
+                    ->join('users as u', 'u.id', '=', 'cu.user_id')
+                    ->where('cu.id', $id)
+                    ->whereNull('cu.deleted_at')
+                    ->whereNotNull('cu.feedback')
+                    ->select('cu.id', 'c.title', 'u.name as user_name', 'cu.rating', 'cu.feedback', 'cu.created_at')
+                    ->first();
+                if (!$ulasan) {
+                    return back()->with('failed', 'Data ulasan tidak ditemukan');
+                }
+                return view('modules.monitoring.ulasan.detail', compact('ulasan'));
+                break;
             default:
                 abort(404);
                 break;

@@ -71,7 +71,7 @@
                                     <td class="text-left align-middle">{{ $item->user_name }}</td>
                                     <td class="text-left align-middle">{{ $item->rating }}</td>
                                     <td class="text-center align-middle">
-                                        <a href="{{ url('monitoring/ulasan/detail?id='.$item->course_id) }}" class="btn btn-sm btn-info">Detail</a>
+                                        <a href="{{ url('monitoring/ulasan/detail?id='.$item->id) }}" class="btn btn-sm btn-info">Detail</a>
                                     </td>
                                 </tr>
                             @empty
