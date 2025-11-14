@@ -15,7 +15,7 @@
             </div>
             <div class="card_dash_right1">
                 <button class="create_btn_dash" onclick="window.location.href = '{{ url('files/format-soal.xlsx') }}';"><i class="fas fa-download mr-1"></i> Download Format Soal</button>
-                <button class="create_btn_dash" style="background: #019b43 !important" onclick="window.location.href = '{{ url('master/course/'.$course->id.'/question/form_upload') }}';"><i class="fas fa-upload mr-1"></i> Unggah Format Soal</button>
+                <button class="create_btn_dash" style="background: #019b43 !important" onclick="window.location.href = '{{ url('master/course/'.$course->id.'/question/form_upload') }}';"><i class="fas fa-upload mr-1"></i> Upload Format Soal</button>
                 @if (!empty($course->course_id))
                     <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/'.$course->course_id.'/sub/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
                 @else

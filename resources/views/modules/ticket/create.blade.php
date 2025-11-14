@@ -57,7 +57,7 @@
                                 <div class="ui left icon input swdh19">
                                     {!! Form::file('file_support', ['class' => $errors->has('file_support') ? 'form-control is-invalid' : 'form-control', 'accept' => 'application/pdf,image/jpeg,image/jpg,image/png']) !!}
                                 </div>
-                                <small class="text-muted">Unggah file dalam bentuk <span id="filetype-label">pdf/jpg/jpeg/png</span>, max 5 MB!</small>
+                                <small class="text-muted">Upload file dalam bentuk <span id="filetype-label">pdf/jpg/jpeg/png</span>, max 5 MB!</small>
                                 {!! $errors->first('file_support', '<div class="invalid-feedback">:message</div>') !!}
                             </div>
                         </div>
