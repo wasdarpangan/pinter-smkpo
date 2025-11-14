@@ -17,7 +17,9 @@
     </div>
 </div>
 <div class="text-center m-t-md table-responsive">
-    <canvas id="the-canvas" width="100%" class="pdfcanvas border-left-right border-top-bottom b-r-md"></canvas>
+    <div class="page-flip-stage">
+        <canvas id="the-canvas" width="100%" class="pdfcanvas border-left-right border-top-bottom b-r-md"></canvas>
+    </div>
 </div>
 
 <style>
@@ -70,6 +72,42 @@
         font-size: 13px;
         padding: 6px 10px;
     }
+    .page-flip-stage {
+        perspective: 1200px;
+        -webkit-perspective: 1200px;
+        position: relative;
+        display: inline-block;
+    }
+    .pdfcanvas {
+        transition: transform 1.7s cubic-bezier(0.33, 1, 0.68, 1), box-shadow 1.7s ease;
+        transform-style: preserve-3d;
+        backface-visibility: hidden;
+        will-change: transform;
+        transform-origin: center center;
+    }
+    .flip-overlay {
+        position: absolute;
+        background-repeat: no-repeat;
+        background-position: center center;
+        background-size: 100% 100%;
+        backface-visibility: hidden;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        transition: transform 1.7s cubic-bezier(0.33, 1, 0.68, 1), opacity 1.7s ease, box-shadow 1.7s ease;
+    }
+    .flip-shade {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+    }
+    .flip-overlay.dir-next .flip-shade {
+        background: linear-gradient(to right, rgba(0,0,0,0.20), rgba(0,0,0,0));
+    }
+    .flip-overlay.dir-prev .flip-shade {
+        background: linear-gradient(to left, rgba(0,0,0,0.20), rgba(0,0,0,0));
+    }
 </style>
 
 @section('js')
@@ -87,7 +125,10 @@
             canvas = document.getElementById('the-canvas'),
             ctx = canvas.getContext('2d'),
             minScale = 0.5,
-            maxScale = 3.0;
+            maxScale = 3.0,
+            isFlipping = false,
+            flipDuration = 900,
+            stage = document.querySelector('.page-flip-stage');
 
     /**
      * Get page info from document, resize canvas accordingly, and render page.
@@ -155,11 +196,11 @@
      * Displays previous page.
      */
     function onPrevPage() {
-        if (pageRendering || pageNum <= 1) {
+        if (pageRendering || isFlipping || pageNum <= 1) {
             return;
         }
-        pageNum--;
-        queueRenderPage(pageNum, scale);
+        var target = pageNum - 1;
+        flipTo(target, scale, 'prev');
     }
     document.getElementById('prev').addEventListener('click', onPrevPage);
 
@@ -167,11 +208,11 @@
      * Displays next page.
      */
     function onNextPage() {
-        if (pageRendering || pageNum >= pdfDoc.numPages) {
+        if (pageRendering || isFlipping || pageNum >= pdfDoc.numPages) {
             return;
         }
-        pageNum++;
-        queueRenderPage(pageNum, scale);
+        var target = pageNum + 1;
+        flipTo(target, scale, 'next');
     }
     document.getElementById('next').addEventListener('click', onNextPage);
 
@@ -227,6 +268,57 @@
     }
     document.getElementById('zoomfit').addEventListener('click', onZoomFit);
 
+    function flipTo(num, targetScale, direction) {
+        if (pageRendering || isFlipping) {
+            return;
+        }
+        isFlipping = true;
+        document.getElementById('prev').disabled = true;
+        document.getElementById('next').disabled = true;
+        document.getElementById('zoomin').disabled = true;
+        document.getElementById('zoomout').disabled = true;
+        document.getElementById('zoomfit').disabled = true;
+
+        var snapshot = canvas.toDataURL('image/png');
+        var overlay = document.createElement('div');
+        overlay.className = 'flip-overlay ' + (direction === 'next' ? 'dir-next' : 'dir-prev');
+
+        var canvasRect = canvas.getBoundingClientRect();
+        var stageRect = stage.getBoundingClientRect();
+        
+        overlay.style.width = canvas.width + 'px';
+        overlay.style.height = canvas.height + 'px';
+        overlay.style.backgroundImage = 'url(' + snapshot + ')';
+
+        overlay.style.top = '0';
+        overlay.style.left = '0';
+
+        overlay.style.transformOrigin = direction === 'next' ? 'left center' : 'right center';
+        overlay.style.transform = 'rotateY(0deg)';
+        overlay.style.opacity = '1';
+        
+        var shade = document.createElement('div');
+        shade.className = 'flip-shade';
+        overlay.appendChild(shade);
+        stage.appendChild(overlay);
+
+        overlay.offsetWidth;
+
+        overlay.style.transform = direction === 'next' ? 'rotateY(-160deg)' : 'rotateY(160deg)';
+        overlay.style.opacity = '0';
+
+        pageNum = num;
+        renderPage(num, targetScale);
+
+        setTimeout(function () {
+            if (overlay && overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+            isFlipping = false;
+            updateZoomButtons();
+        }, flipDuration + 60);
+    }
+
 
     /**
      * Asynchronously downloads PDF.
@@ -239,8 +331,12 @@
         $('#page_num').on('change', function() {
             var pageNumber = Number($(this).val());
 
-            if(pageNumber > 0 && pageNumber <= documentPagesNumber) {
-                queueRenderPage(pageNumber, scale);
+            if(pageNumber > 0 && pageNumber <= documentPagesNumber && !isFlipping) {
+                var direction = pageNumber > pageNum ? 'next' : 'prev';
+                if (pageNumber !== pageNum) {
+                    flipTo(pageNumber, scale, direction);
+                }
+                pageNum = pageNumber;
             }
 
         });
