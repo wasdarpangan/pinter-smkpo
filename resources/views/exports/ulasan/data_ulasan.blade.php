@@ -18,6 +18,10 @@
             <th>Ulasan</th>
             <th>Tanggal Ulasan</th>
             <th>Status Akun</th>
+            @for($i=1; $i<=5; $i++)
+                <th>Survey {{ $i }}</th>
+                <th>Survey {{ $i }} Poin</th>
+            @endfor
         </tr>
     </thead>
     <tbody>
@@ -33,6 +37,14 @@
                 <td>{{ $item->feedback }}</td>
                 <td>{{ $item->created_at ? date('d-m-Y H:i', strtotime($item->created_at)) : '-' }} WIB</td>
                 <td>{{ $item->status_akun ?? '-' }}</td>
+                @for($i=0; $i<5; $i++)
+                    @php
+                        $label = isset($item->survey_ratings[$i]) ? $item->survey_ratings[$i]->label : '-';
+                        $poin = isset($item->survey_ratings[$i]) ? $item->survey_ratings[$i]->poin : '-';
+                    @endphp
+                    <td>{{ $label }}</td>
+                    <td>{{ $poin }}</td>
+                @endfor
             </tr>
         @endforeach
     </tbody>
