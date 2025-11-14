@@ -28,7 +28,7 @@
                                         class="fa fa-folder-open"></i> Tambah Kategori</a>
                                 <a class="btn btn-info" href="javascript:void(0);"
                                     onclick="$('#document-dropzone').attr('style','display:block');return true;"><i
-                                        class="fa fa-plus"></i> Unggah Dokumen</a>
+                                        class="fa fa-plus"></i> Upload Dokumen</a>
                                 <a class="btn btn-danger" href="javascript:void(0);"
                                     onclick="swalDeleteCategory('{{ getEncryptId($category->id) }}')" class="glyphicon glyphicon-trash"></span> Hapus</a>
                             </p>

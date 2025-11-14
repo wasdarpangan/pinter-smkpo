@@ -18,7 +18,7 @@
                                 <div class="result_content">
                                     <h2>Congratulations! {{ session('name') }}</h2>
                                     <p>Selamat kamu telah menyelesaikan Pelatihan {{ $cu->course->title }} dengan baik</p>
-                                    <a href="{{ url('mycourse/certificate?id='.$cu->id) }}" class="download_btn" target="_blank"><span class="uil uil-file-download"></span> Unduh Sertifikat</a>
+                                    <a href="{{ url('mycourse/certificate?id='.$cu->id) }}" class="download_btn" target="_blank"><span class="uil uil-file-download"></span> Download Sertifikat</a>
                                 </div>
                             </div>
                         </div>

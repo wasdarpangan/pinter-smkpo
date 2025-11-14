@@ -35,7 +35,7 @@
                                     <td class="text-left">{{ $item->course->title }}</td>
                                     <td class="text-center">{{ date('d F Y', strtotime($item->feedback_at)) }}</td>
                                     <td class="text-center">
-                                        <a href="{{ url('mycourse/certificate?id='.$item->id) }}" class="download_btn" style="margin-top: 0px;" target="_blank"><span class="fa fa-download"></span> Unduh Sertifikat</a>
+                                        <a href="{{ url('mycourse/certificate?id='.$item->id) }}" class="download_btn" style="margin-top: 0px;" target="_blank"><span class="fa fa-download"></span> Download Sertifikat</a>
                                     </td>
                                 </tr>
                             @empty

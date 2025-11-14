@@ -19,7 +19,7 @@
                 @if ($data->certificate_bg)
                     <div class="row mb-3">
                         <div class="col-md-12">
-                            <span class="font-weight-bold">Pratinjau Hasil Sertifikat Pembelajaran</span>
+                            <span class="font-weight-bold">Preview Hasil Sertifikat Pembelajaran</span>
                             <object
                                 data="{{ url('master/course/certificate_preview?id='.$data->id) }}"
                                 type="application/pdf"
@@ -42,7 +42,7 @@
                             <div class="ui left icon input swdh19">
                                 {!! Form::file('certificate_bg', ['class' => $errors->has('certificate_bg') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) !!}
                             </div>
-                            <small class="text-muted">Unggah file dalam bentuk jpg/jpeg/png, max 5120 KB, ukuran dimensi 3508×2480 pixel!</small>
+                            <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 5120 KB, ukuran dimensi 3508×2480 pixel!</small>
                             {!! $errors->first('certificate_bg', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
@@ -52,7 +52,7 @@
                             <div class="ui left icon input swdh19">
                                 {!! Form::file('certificate_sign', ['class' => $errors->has('certificate_sign') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) !!}
                             </div>
-                            <small class="text-muted">Unggah file dalam bentuk jpg/jpeg/png, max 512 KB!</small>
+                            <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 512 KB!</small>
                             {!! $errors->first('certificate_sign', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>

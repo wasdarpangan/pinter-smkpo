@@ -29,7 +29,7 @@
     <div class="col-xl-4 col-lg-6 col-md-6">
         <div class="card_dash">
             <div class="card_dash_left">
-                <h5>Total User Aktif</h5>
+                <h5>Total Pengguna Aktif</h5>
                 <h2>{{ $data['total_user'] }}</h2>                
             </div>
             <div class="card_dash_right">
@@ -40,7 +40,7 @@
     <div class="col-xl-4 col-lg-6 col-md-6">
         <div class="card_dash">
             <div class="card_dash_left">
-                <h5>Total Publish Certificate</h5>
+                <h5>Jumlah Sertifikat Terbit</h5>
                 <h2>{{$data['total_certificate']}}</h2>                
             </div>
             <div class="card_dash_right">
@@ -75,7 +75,7 @@
                             </div>
                         </div>
                         <div class="col-lg-2">
-                            <button type="submit" class="btn btn-danger wrn-btn" id="btn-submit"><i class="fa fa-search"></i> Search</button>
+                            <button type="submit" class="btn btn-danger wrn-btn" id="btn-submit"><i class="fa fa-search"></i> Cari</button>
                         </div>
                     </div>
                 </form>
@@ -176,7 +176,7 @@
             </div>            
         </div>
         <div class="section3125 mt-50">
-            <h4 class="item_title">User Popular</h4>
+            <h4 class="item_title">Pengguna Populer</h4>
             <div class="la5lo1">
                 <div class="owl-carousel featured_courses owl-theme owl-loaded owl-drag">                 
                     <div class="owl-stage-outer">
@@ -198,7 +198,7 @@
                                             <div class="tutor_cate">{{$item->position ? $item->position : '-'}}</div>                                            
                                             <div class="tut1250">
                                                 <span class="vdt15">{{userCourse($item->id,'review')}} Review</span>
-                                                <span class="vdt15">{{userCourse($item->id,'course')}} Courses</span>
+                                                <span class="vdt15">{{userCourse($item->id,'course')}} Pelatihan</span>
                                             </div>
                                         </div>
                                     </div>

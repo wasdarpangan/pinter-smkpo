@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Unggah Format Soal')
+@section('title', 'Upload Format Soal')
 
 @section('content')
 <div class="row">
     <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i>Unggah Format Soal</h2>
+        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i>Upload Format Soal</h2>
     </div>
     @include('layouts.notification')
     <div class="col-lg-12" style="min-height: 80vh;">
         <div class="top_countries">
             <div class="top_countries_title">
-                <h2>Form Unggah Format Soal Pembelajaran {{ $course->title }}</h2>
+                <h2>Form Upload Format Soal Pembelajaran {{ $course->title }}</h2>
             </div>
             <div class="statement_content">
                 {!! Form::open(['url' => 'master/course/'.$course->id.'/question/upload', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}                
@@ -22,7 +22,7 @@
                             <div class="ui left icon input swdh19">
                                 {!! Form::file('excel', ['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'required']) !!}
                             </div>
-                            <small class="text-muted">Unggah file dalam bentuk excel!</small>
+                            <small class="text-muted">Upload file dalam bentuk excel!</small>
                             {!! $errors->first('excel', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>

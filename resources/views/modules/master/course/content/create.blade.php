@@ -92,7 +92,7 @@
                                 <div class="ui left icon input swdh19">
                                     {!! Form::file('file', ['class' => $errors->has('file') ? 'form-control is-invalid' : 'form-control', 'id' => 'input-file-prop']) !!}
                                 </div>
-                                <small class="text-muted">Unggah file dalam bentuk <span id="filetype-label">video/pdf/ppt/pptx/doc/docx</span>, max 50 MB!</small>
+                                <small class="text-muted">Upload file dalam bentuk <span id="filetype-label">video/pdf/ppt/pptx/doc/docx</span>, max 50 MB!</small>
                                 {!! $errors->first('file', '<div class="invalid-feedback">:message</div>') !!}
                             </div>
                         </div>

@@ -148,7 +148,7 @@
                                                     </div>
                                                     <div class="details">
                                                         @if ($element['duration_iframe'])
-                                                            {{-- <a href="#" class="preview-text">Pratinjau</a> --}}
+                                                            {{-- <a href="#" class="preview-text">Preview</a> --}}
                                                             <span class="content-summary">{{ gmdate('H:i', $element['duration_iframe']) }}</span>
                                                         @endif
                                                     </div>
