@@ -92,7 +92,12 @@ class MonitoringUlasanController extends Controller
                 if (!$ulasan) {
                     return back()->with('failed', 'Data ulasan tidak ditemukan');
                 }
-                return view('modules.monitoring.ulasan.detail', compact('ulasan'));
+                $survey_ratings = DB::table('course_user_surveys as cus')
+                    ->join('surveys as s', 's.id', '=', 'cus.survey_id')
+                    ->where('cus.course_user_id', $id)
+                    ->select('s.label', 'cus.poin')
+                    ->get();
+                return view('modules.monitoring.ulasan.detail', compact('ulasan', 'survey_ratings'));
                 break;
             default:
                 abort(404);
