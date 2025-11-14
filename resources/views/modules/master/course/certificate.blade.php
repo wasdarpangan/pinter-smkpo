@@ -19,7 +19,7 @@
                 @if ($data->certificate_bg)
                     <div class="row mb-3">
                         <div class="col-md-12">
-                            <span class="font-weight-bold">Pratinjau Hasil Sertifikat Pembelajaran</span>
+                            <span class="font-weight-bold">Preview Hasil Sertifikat Pembelajaran</span>
                             <object
                                 data="{{ url('master/course/certificate_preview?id='.$data->id) }}"
                                 type="application/pdf"

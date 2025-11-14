@@ -73,8 +73,8 @@
                                 <div class="vdtodt">
                                 </div>
                                 <div class="d-flex flex-column align-items-center mt-2">
-                                    <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="btn btn-success btn-sm flex-fill mb-2" style="min-width: 90px; max-width: 140px;">Pratinjau</a>
-                                    <a href="{{ url('file-sharing-pinter-smpko/download/'.$item->id) }}" class="btn btn-primary btn-sm flex-fill" style="min-width: 90px; max-width: 140px;">Unduh</a>
+                                    <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="btn btn-success btn-sm flex-fill mb-2" style="min-width: 90px; max-width: 140px;">Preview</a>
+                                    <a href="{{ url('file-sharing-pinter-smpko/download/'.$item->id) }}" class="btn btn-primary btn-sm flex-fill" style="min-width: 90px; max-width: 140px;">Download</a>
                                 </div>
                             </div>
                         </div>
