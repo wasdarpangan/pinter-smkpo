@@ -61,6 +61,7 @@ class MonitoringUlasanController extends Controller
                     ->join('users as u', 'u.id', '=', 'cu.user_id')
                     ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q)
                     ->select([
+                        'cu.id',
                         'c.title as judul_pelatihan',
                         'u.name as nama_peserta',
                         'u.type as jenis_user',
@@ -73,6 +74,15 @@ class MonitoringUlasanController extends Controller
                     ])
                     ->orderBy('cu.created_at', 'desc')
                     ->get();
+
+                // Fetch survey ratings for each ulasan
+                foreach ($items as $item) {
+                    $item->survey_ratings = DB::table('course_user_surveys as cus')
+                        ->join('surveys as s', 's.id', '=', 'cus.survey_id')
+                        ->where('cus.course_user_id', $item->id)
+                        ->select('s.label', 'cus.poin')
+                        ->get();
+                }
 
                 $filename = 'Export_Ulasan_'.date('Ymd_His').'.xlsx';
                 return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\Ulasan\DataUlasanExport($items), $filename);
@@ -92,7 +102,12 @@ class MonitoringUlasanController extends Controller
                 if (!$ulasan) {
                     return back()->with('failed', 'Data ulasan tidak ditemukan');
                 }
-                return view('modules.monitoring.ulasan.detail', compact('ulasan'));
+                $survey_ratings = DB::table('course_user_surveys as cus')
+                    ->join('surveys as s', 's.id', '=', 'cus.survey_id')
+                    ->where('cus.course_user_id', $id)
+                    ->select('s.label', 'cus.poin')
+                    ->get();
+                return view('modules.monitoring.ulasan.detail', compact('ulasan', 'survey_ratings'));
                 break;
             default:
                 abort(404);
