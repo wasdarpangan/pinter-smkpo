@@ -26,6 +26,7 @@
         "simplesoftwareio/simple-qrcode": "^4.2",
         "tymon/jwt-auth": "^1.0",
         "unisharp/laravel-filemanager": "^2.5",
+        "wai/flipbook": "^1.0",
         "yajra/laravel-datatables-oracle": "9.*"
     },
     "require-dev": {
