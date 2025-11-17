@@ -40,6 +40,29 @@
                         <p>{{ $ulasan->created_at ? date('d-m-Y H:i', strtotime($ulasan->created_at)) : '-' }} WIB</p>
                     </div>
                 </div>
+                @if(isset($survey_ratings) && count($survey_ratings))
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <span class="font-weight-bold">Penilaian Survey</span>
+                        <table class="table table-bordered mt-2">
+                            <thead>
+                                <tr>
+                                    <th>Survey</th>
+                                    <th>Poin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($survey_ratings as $survey)
+                                    <tr>
+                                        <td>{{ $survey->label }}</td>
+                                        <td>{{ $survey->poin }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                @endif
             </div>
         </div>
     </div>
