@@ -15,6 +15,7 @@ use Storage, Session;
 
 class RegisterController extends Controller
 {
+    public $isNotProduction;
 
     public function __construct()
     {
@@ -30,6 +31,7 @@ class RegisterController extends Controller
         $data = [];
         $data['type_regis'] = ['Pelaku Usaha'=>'Pelaku Usaha','Pengawas'=>'Pengawas'];
         $data['type_regis_detail'] = getListPelakuUsaha();
+        $data['is_not_production'] = $this->isNotProduction;
 
         return view('auth.register',compact('data'));
     }

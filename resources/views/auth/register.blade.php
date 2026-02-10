@@ -227,6 +227,7 @@
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>
+<input type="hidden" id="isNotProduction" value="{{$data['is_not_production']}}">
 @endsection
 
 @section('js')
@@ -371,8 +372,8 @@ function check_contact() {
         return;
     }
 
-    isNotProduction = {{ isNotProduction() }}
-
+    isNotProduction = $('#isNotProduction').val();
+    
     if (isNotProduction) {
         check_telegram(number);
     } else {
