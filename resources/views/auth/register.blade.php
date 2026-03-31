@@ -232,6 +232,38 @@
 
 @section('js')
 <script type="text/javascript">
+var siasnVerified = false;
+
+function updateSubmitState() {
+    var type = $('#type').val();
+    var mustVerifySiasn = type === 'Pengawas';
+    var disabled = mustVerifySiasn && !siasnVerified;
+
+    $('#btn-submit').prop('disabled', disabled);
+    $('#btn-submit').attr('title', disabled ? 'Untuk Pengawas, verifikasi SIASN wajib dilakukan terlebih dahulu.' : '');
+}
+
+function setPengawasReadonlyState(isReadonly) {
+    var readonlyFields = [
+        "input[name='name']",
+        "input[name='position']",
+        "input[name='email']",
+        "input[name='company_name']"
+    ];
+
+    readonlyFields.forEach(function(selector) {
+        $(selector).prop('readonly', isReadonly);
+    });
+
+    $('#nip').prop('readonly', isReadonly);
+}
+
+function resetSiasnVerification() {
+    siasnVerified = false;
+    setPengawasReadonlyState(false);
+    updateSubmitState();
+}
+
 function check_wa(number) {
     // var number = $('#phone_number').val(); // This line is no longer needed as number is passed as a parameter
     if (number.length <10) {
@@ -305,6 +337,7 @@ function check_telegram(number) {
 function check_siasn() {
     var number = $('#nip').val();
     if (number.length <18) {
+        resetSiasnVerification();
         swal({
             title: "Failed!",
             text: "<b>NIP minimal 18 karakter</b>",
@@ -329,14 +362,22 @@ function check_siasn() {
                     $("input[name*='phone_number']").val(data.phone);
                     $("input[name*='nik']").val(data.nik);
                     $("input[name*='company_name']").val(data.work_unit_name);
+                    siasnVerified = true;
+                    setPengawasReadonlyState(true);
+                    updateSubmitState();
+                    swal("Sukses", "Data SIASN berhasil diverifikasi dan field sensitif dikunci.", "success");
                 } else {
+                    resetSiasnVerification();
                     swal("Gagal", data.message+" !!", "error");
                 }
                 $('#btn-cek-siasn').html('<span class="fa fa-search"></span> Search');
                 $('#btn-cek-siasn').prop('disabled', false);
             },
             error:function (exception) {
+                resetSiasnVerification();
                 swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+                $('#btn-cek-siasn').html('<span class="fa fa-search"></span> Search');
+                $('#btn-cek-siasn').prop('disabled', false);
             }
         });
     }
@@ -381,6 +422,16 @@ function check_contact() {
     }
 }
 
+$('#nip').on('input', function() {
+    if (siasnVerified) {
+        resetSiasnVerification();
+    }
+});
+
+$('#type').on('change', function() {
+    updateSubmitState();
+});
+
 setInterval(function () {
     var type = $('#type').val();
     if (type != '') {
@@ -389,18 +440,26 @@ setInterval(function () {
             $('#nip_pegawas').hide();
             $('#type_detail').prop('required', true);
             $('#nip').prop('required', false);
+            resetSiasnVerification();
         } else {
             $('#regis_type_detail').hide();
             $('#nip_pegawas').show();
             $('#type_detail').prop('required', false);
             $('#nip').prop('required', true);
+            if (!siasnVerified) {
+                setPengawasReadonlyState(false);
+            }
+            updateSubmitState();
         }
     }else{
         $('#regis_type_detail').hide();
         $('#nip_pegawas').hide();
         $('#type_detail').prop('required', false);
         $('#nip').prop('required', false);
+        resetSiasnVerification();
     }
 }, 100);
+
+updateSubmitState();
 </script>
 @endsection

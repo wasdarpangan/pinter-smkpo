@@ -36,6 +36,96 @@ class RegisterController extends Controller
         return view('auth.register',compact('data'));
     }
 
+    private function authSiasn()
+    {
+        $curl = curl_init();
+
+        curl_setopt_array($curl, array(
+            CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/auth/login?username=199410072019031004&password=Amhar94',
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => '',
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 0,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => 'POST',
+            CURLOPT_HTTPHEADER => array(
+                'Accept: application/json'
+            ),
+        ));
+
+        $response = curl_exec($curl);
+        curl_close($curl);
+
+        return json_decode($response, true);
+    }
+
+    private function getEmployeeSiasnByNip($nip)
+    {
+        try {
+            $auth = $this->authSiasn();
+            if (($auth['status'] ?? null) !== 'OK' || empty($auth['access_token'])) {
+                return [
+                    'status' => 'ERROR',
+                    'message' => 'Gagal melakukan autentikasi ke SIASN.'
+                ];
+            }
+
+            if (!preg_match('/^[0-9]{18}$/', (string) $nip)) {
+                return [
+                    'status' => 'ERROR',
+                    'message' => 'NIP wajib 18 digit angka.'
+                ];
+            }
+
+            $curl = curl_init();
+            curl_setopt_array($curl, array(
+                CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/employee/'.$nip,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_ENCODING => '',
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_TIMEOUT => 0,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST => 'GET',
+                CURLOPT_HTTPHEADER => array(
+                    'Accept: application/json',
+                    'Authorization: Bearer '.$auth['access_token']
+                ),
+            ));
+
+            $response = curl_exec($curl);
+            curl_close($curl);
+
+            $result = json_decode($response, true);
+            $employee = $result['data'] ?? null;
+            if (empty($employee) || !array_key_exists('nip', $employee)) {
+                return [
+                    'status' => 'ERROR',
+                    'message' => 'NIP ('.$nip.') tidak ditemukan pada SIASN.'
+                ];
+            }
+
+            return [
+                'status' => 'OK',
+                'data' => [
+                    'nip' => $employee['nip'] ?? null,
+                    'name' => $employee['namalengkap'] ?? null,
+                    'position' => $employee['jabatan']['nama_jabatan'] ?? null,
+                    'email' => $employee['email'] ?? null,
+                    'work_unit_name' => $employee['satker']['satker_top_nama'] ?? null,
+                ]
+            ];
+        } catch (\Exception $e) {
+            return [
+                'status' => 'ERROR',
+                'message' => 'Gagal mengambil data SIASN.'
+            ];
+        }
+    }
+
     public function register(Request $request)
     {
         $request->validate([
@@ -57,9 +147,10 @@ class RegisterController extends Controller
             'company_name' => 'required|max:255',
             'file_letter_assignment' => 'required|mimes:PDF,Pdf,pdf|max:2048',
             'g-recaptcha-response' => 'required|captcha',
-            'type' => 'required',
+            'type' => 'required|in:Pelaku Usaha,Pengawas',
+            'type_detail' => 'required_if:type,Pelaku Usaha',
             'position' => 'required|max:350',
-            'nip' => 'max:18'
+            'nip' => 'nullable|max:18'
         ], [
             'required' => 'Wajib diisi!',
             'password.min' => 'Password minimal 8 karakter!',
@@ -71,8 +162,43 @@ class RegisterController extends Controller
             'file_letter_assignment.max' => 'Ukuran file maksimal 2MB!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
             'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
+            'type.in' => 'Jenis pendaftaran tidak valid!',
+            'type_detail.required_if' => 'Jenis Pelaku Usaha wajib dipilih!',
             'nip.max' => 'NIP maksimal 18 karakter!',
         ]);
+
+        $name = getTextSanitation($request->name);
+        $email = getTextSanitation($request->email);
+        $companyName = getTextSanitation($request->company_name);
+        $position = getTextSanitation($request->position);
+        $nip = getTextSanitation($request->nip);
+
+        if ($request->type === 'Pengawas') {
+            if (!preg_match('/^[0-9]{18}$/', (string) $nip)) {
+                return back()->with('failed', 'Untuk Pengawas, NIP wajib 18 digit angka.')->withInput();
+            }
+
+            $employeeSiasn = $this->getEmployeeSiasnByNip($nip);
+            if (($employeeSiasn['status'] ?? 'ERROR') !== 'OK') {
+                return back()->with('failed', $employeeSiasn['message'] ?? 'Data Pengawas pada SIASN tidak valid.')->withInput();
+            }
+
+            $employeeData = $employeeSiasn['data'] ?? [];
+            if (empty($employeeData['name']) || empty($employeeData['position']) || empty($employeeData['email']) || empty($employeeData['work_unit_name'])) {
+                return back()->with('failed', 'Data SIASN tidak lengkap. Mohon hubungi administrator.')->withInput();
+            }
+
+            if (User::where('email', $employeeData['email'])->exists()) {
+                return back()->with('failed', 'Email SIASN sudah terdaftar didatabase, gunakan akun yang sudah terdaftar!')->withInput();
+            }
+
+            // For Pengawas, sensitive identity fields must follow SIASN source data.
+            $name = getTextSanitation($employeeData['name']);
+            $position = getTextSanitation($employeeData['position']);
+            $email = getTextSanitation($employeeData['email']);
+            $companyName = getTextSanitation($employeeData['work_unit_name']);
+            $nip = getTextSanitation($employeeData['nip']);
+        }
 
         // check active phone move after registration
         // $wa = getWhatsapp(getTextSanitation($request->phone_number));
@@ -112,17 +238,17 @@ class RegisterController extends Controller
         } while ($exist);
 
         $user = User::create([
-            'email'                  => $request->email,
+            'email'                  => $email,
             'password'               => bcrypt($request->password),
-            'name'                   => getTextSanitation($request->name),
+            'name'                   => $name,
             'nik'                    => getTextSanitation($request->nik),
             'phone_number'           => getTextSanitation($request->phone_number),
             'address'                => getTextSanitation($request->address),
-            'company_name'           => getTextSanitation($request->company_name),
+            'company_name'           => $companyName,
             'type'                   => getTextSanitation($request->type),
             'type_detail'            => !empty($request->type_detail) ? getTextSanitation($request->type_detail) : null,
-            'position'               => getTextSanitation($request->position),
-            'nip'                    => getTextSanitation($request->nip),
+            'position'               => $position,
+            'nip'                    => $nip,
             'file_letter_assignment' => $destinationPath,
             'role'                   => 'Peserta',
             'status'                 => 'Pengajuan',
