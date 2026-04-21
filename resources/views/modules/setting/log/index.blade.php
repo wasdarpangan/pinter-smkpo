@@ -44,7 +44,9 @@
                             @forelse ($users as $key => $user)
                                 <tr>
                                     <td class="text-center align-middle">{{ $users->firstItem() + $key }}</td>
-                                    <td class="text-left align-middle">{{ !empty($user->user->name) ? $user->user->name : '' }}</td>
+                                    <td class="text-left align-middle">
+                                        {{ !empty($user->user->name) ? $user->user->name : (Str::contains($user->subject, 'Permintaan OTP reset password') ? 'User' : '') }}
+                                    </td>
                                     <td class="text-left align-middle">{{ $user->subject }}</td>
                                     <td class="text-left align-middle">{{ $user->url }}</td>
                                     <td class="text-left align-middle">{{ $user->created_at }}</td>

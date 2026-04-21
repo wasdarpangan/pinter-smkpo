@@ -65,7 +65,7 @@ function getListPelakuUsaha(){
     return ['Gudang Distributor'=>'Gudang Distributor','Gudang Importir'=>'Gudang Importir','Grosir'=>'Grosir','Minimarket'=>'Minimarket','Supermarket'=>'Supermarket','Hipermarket'=>'Hipermarket','Ritel Tradisional'=>'Ritel Tradisional','Pengelola Pasar'=>'Pengelola Pasar'];
 }
 
-function addToLog($subject)
+function addToLog($subject, $userId = null)
 {
     $log = [];
     $log['subject'] = $subject;
@@ -73,7 +73,7 @@ function addToLog($subject)
     $log['method'] = Request::method();
     $log['ip'] = Request::ip();
     $log['agent'] = Request::header('user-agent');
-    $log['user_id'] = session('id') ? session('id') : null;
+    $log['user_id'] = $userId ?? (session('id') ? session('id') : null);
     LogActivityModel::create($log);
 }
 

@@ -91,7 +91,8 @@ class ForgotPasswordController extends Controller
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
         ]);
 
-        $user = User::where('phone_number', getTextSanitation($request->phone_number))->whereNull('deleted_at')->first();
+        $phoneNumber = getTextSanitation($request->phone_number);
+        $user = User::where('phone_number', $phoneNumber)->whereNull('deleted_at')->first();
         if ($user) {
             do {
                 $otp = random_int(100000, 999999);
@@ -104,15 +105,119 @@ class ForgotPasswordController extends Controller
             $phone_number = $user->phone_number;
             $message_otp = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
 
-            if($this->isNotProduction){
-                sendTelegramMessage($message_otp);
-            } else {
-                sendMessageWa(getTokenWhatsapp(), $phone_number, $message_otp);
+            $deliveryResult = $this->sendOtpNotification($phone_number, $message_otp);
+
+            $this->logOtpRequest($phone_number, $deliveryResult['channel'], $deliveryResult['success'], $deliveryResult['message']);
+
+            if (!$deliveryResult['success']) {
+                $user->otp = null;
+                $user->save();
+
+                return back()
+                    ->with('failed', 'OTP gagal dikirim. Silakan coba beberapa saat lagi.')
+                    ->withInput();
             }
 
             return redirect('password/confirm_otp?phone='.$user->phone_number);
         } else {
+            $this->logOtpRequest($phoneNumber, $this->isNotProduction ? 'telegram' : 'whatsapp', false, 'Nomor telepon tidak ditemukan');
+
             return back()->with('failed', 'Nomor telepon tidak ditemukan!')->withInput();
         }
+    }
+
+    protected function sendOtpNotification($phoneNumber, $messageOtp)
+    {
+        $channel = $this->isNotProduction ? 'telegram' : 'whatsapp';
+
+        try {
+            if ($this->isNotProduction) {
+                $response = sendTelegramMessage($messageOtp);
+            } else {
+                $response = sendMessageWa(getTokenWhatsapp(), $phoneNumber, $messageOtp);
+            }
+        } catch (\Throwable $throwable) {
+            return [
+                'success' => false,
+                'channel' => $channel,
+                'message' => $throwable->getMessage(),
+            ];
+        }
+
+        return [
+            'success' => $this->isOtpDeliverySuccessful($channel, $response),
+            'channel' => $channel,
+            'message' => $this->getOtpDeliveryMessage($channel, $response),
+        ];
+    }
+
+    protected function isOtpDeliverySuccessful($channel, $response)
+    {
+        if (!is_array($response)) {
+            return false;
+        }
+
+        if ($channel === 'telegram') {
+            return !empty($response['ok']);
+        }
+
+        return isset($response['status']) && (int) $response['status'] === 200;
+    }
+
+    protected function getOtpDeliveryMessage($channel, $response)
+    {
+        if (!is_array($response)) {
+            return 'Respons provider tidak valid';
+        }
+
+        if ($channel === 'telegram') {
+            if (!empty($response['ok'])) {
+                return 'Ok';
+            }
+
+            return $this->truncateLogMessage($response['description'] ?? 'Gagal mengirim ke Telegram');
+        }
+
+        if (isset($response['status']) && (int) $response['status'] === 200) {
+            return 'Ok';
+        }
+
+        return $this->truncateLogMessage($response['message'] ?? 'Gagal mengirim ke WhatsApp');
+    }
+
+    protected function logOtpRequest($phoneNumber, $channel, $isSuccess, $message, $userId = null)
+    {
+        $status = $isSuccess ? 'berhasil' : 'gagal';
+        $subject = 'Permintaan OTP reset password | channel: '.$channel.' | phone: '.$this->maskPhoneNumber($phoneNumber).' | status: '.$status;
+
+        if (!empty($message)) {
+            $subject .= ' | info: '.$this->truncateLogMessage($message);
+        }
+
+        addToLog($subject, $userId);
+    }
+
+    protected function maskPhoneNumber($phoneNumber)
+    {
+        $phoneNumber = (string) $phoneNumber;
+        $visibleDigits = 4;
+        $phoneLength = strlen($phoneNumber);
+
+        if ($phoneLength <= $visibleDigits) {
+            return $phoneNumber;
+        }
+
+        return str_repeat('*', $phoneLength - $visibleDigits).substr($phoneNumber, -$visibleDigits);
+    }
+
+    protected function truncateLogMessage($message)
+    {
+        $message = trim((string) $message);
+
+        if ($message === '') {
+            return '';
+        }
+
+        return strlen($message) > 80 ? substr($message, 0, 77).'...' : $message;
     }
 }
