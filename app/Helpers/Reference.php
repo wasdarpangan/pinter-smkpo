@@ -3,11 +3,6 @@ use App\Models\LogActivity as LogActivityModel;
 use App\Models\CourseUser;
 use App\Models\Apps;
 
-const PASS_DEFAULT = 'W45d4rPO#';
-
-const API_KEY_WATZAP = 'LNP6KRUY8FMNURVS';
-const NUMBER_KEY_WATZAP = '2kNy7b4WGTrgONil';
-
 
 function getConfApps() {
     return Apps::first();

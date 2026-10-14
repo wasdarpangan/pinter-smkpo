@@ -15,6 +15,8 @@ return [
 
     'token' => env('WHATSAPP_TOKEN'),
 
+    'api_key' => env('WATZAP_API_KEY'),
+
     'device_id' => env('WHATSAPP_DEVICE_ID'),
 
 ];

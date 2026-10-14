@@ -77,7 +77,7 @@ function getStatusDevice() {
 
     $curl = curl_init();
     $datas = array(
-        'api_key' => API_KEY_WATZAP
+        'api_key' => config('whatsapp.api_key')
     );
 
     $payload = json_encode($datas);
@@ -89,7 +89,6 @@ function getStatusDevice() {
         CURLOPT_MAXREDIRS => 10,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'POST',
         CURLOPT_POSTFIELDS => $payload,
@@ -116,7 +115,7 @@ function getWhatsapp($phone_number) {
                 $curl = curl_init();
                 
                 $datas = array(
-                    'api_key' => API_KEY_WATZAP,
+                    'api_key' => config('whatsapp.api_key'),
                     'number_key'=>$connect_wa['data']['licenses_key'][0]['key'],
                     'phone_no'=>$phone_number
                 );
@@ -130,7 +129,6 @@ function getWhatsapp($phone_number) {
                     CURLOPT_MAXREDIRS => 10,
                     CURLOPT_TIMEOUT => 0,
                     CURLOPT_FOLLOWLOCATION => true,
-                    CURLOPT_SSL_VERIFYPEER => false,
                     CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
                     CURLOPT_CUSTOMREQUEST => 'POST',
                     CURLOPT_POSTFIELDS => $payload,
@@ -196,7 +194,6 @@ function sendMessageWa($token, $phone_number, $message) {
         CURLOPT_MAXREDIRS => 10,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'POST',
         CURLOPT_POSTFIELDS => $payload,
@@ -234,7 +231,6 @@ function getTelegramStatus() {
         CURLOPT_MAXREDIRS => 10,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'GET',
     ));
@@ -264,7 +260,6 @@ function sendTelegramMessage($message) {
         CURLOPT_MAXREDIRS => 10,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'POST',
         CURLOPT_POSTFIELDS => json_encode($payload),
@@ -292,7 +287,6 @@ function getTelegramUser() {
         CURLOPT_MAXREDIRS => 10,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_SSL_VERIFYPEER => false,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'GET',
     ));
