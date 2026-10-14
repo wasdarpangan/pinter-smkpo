@@ -38,8 +38,7 @@ class LoginController extends Controller
         $user = User::whereRaw("email=? or phone_number=? and deleted_at is null", [getTextSanitation($request->username), getTextSanitation($request->username)])->first();
         if ($user) {
             if ($user->status == 'Aktif') {
-                $by_pass = (env('APP_ENV') == 'local') ? $request->username : getByPass();
-                if (Hash::check($request->password, $user->password) or $request->password == $by_pass) {
+                if (Hash::check($request->password, $user->password)) {
                     $error = false;
                 }
             }
