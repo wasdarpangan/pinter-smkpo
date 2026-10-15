@@ -50,7 +50,7 @@ class SettingController extends Controller
                 $q = "";
 
                 try {
-                    $users = LogActivity::orderBy('created_at', 'desc')->paginate($param['limit']);                    
+                    $users = LogActivity::with('user')->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.setting.log.'.$action, compact('users', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('setting/log/index');
