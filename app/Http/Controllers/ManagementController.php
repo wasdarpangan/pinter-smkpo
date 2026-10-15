@@ -212,9 +212,12 @@ class ManagementController extends Controller
                 if ($request->status == 'Diterima') {
                     $user->status = 'Aktif';
                     $user->deleted_at = null;
+                    $user->phone_number_verified_at = date('Y-m-d H:i:s');
+                    addToLog('Melakukan manual verifikasi diterima user >> '.$user->name);
                 } else {
                     $user->status = 'Tidak Aktif';
                     $user->deleted_at = date('Y-m-d H:i:s');
+                    addToLog('Melakukan manual verifikasi ditolak user >> '.$user->name);
                 }
                 $user->save();
                 
