@@ -3,30 +3,21 @@ use App\Models\LogActivity as LogActivityModel;
 use App\Models\CourseUser;
 use App\Models\Apps;
 
-const PASS_DEFAULT = 'W45d4rPO#';
-
-const API_KEY_WATZAP = 'LNP6KRUY8FMNURVS';
-const NUMBER_KEY_WATZAP = '2kNy7b4WGTrgONil';
-
 
 function getConfApps() {
     return Apps::first();
 }
 
-function getByPass() {
-    return 'esemkapeo';
-}
-
 function getUrlEndPoinSiasn(){
-    return env('APP_ENV') == 'production' ? 'http://siasn.pom.go.id/' : 'https://siasn.pom.go.id/';
+    return rtrim(config('siasn.base_url') ?? '', '/') . '/';
 }
 
 function getDeviceIdWhatsapp() {
-    return '596U7P';
+    return config('whatsapp.device_id');
 }
 
 function getTokenWhatsapp() {
-    return 'CHjgNvEHsoDPLcM1nv6m4qdVaTPo8p3EZDyCIlDkmHpSEq3vNl5aYY39xHSuZEQz';
+    return config('whatsapp.token');
 }
 
 function getUrlEndPointWhatsapp() {
