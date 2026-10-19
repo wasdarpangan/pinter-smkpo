@@ -12,6 +12,49 @@ function getUrlEndPoinSiasn(){
     return rtrim(config('siasn.base_url') ?? '', '/') . '/';
 }
 
+/**
+ * Logs in to the SIASN gateway with the application's service account.
+ * Used by the registration NIP lookup (ApiController) and the server-side
+ * re-check on submit (RegisterController).
+ *
+ * Credentials travel in the JSON request body, never in the URL, so they do not
+ * end up in web server, proxy or gateway access logs. Redirects are not followed
+ * so the body (with the password) is never re-sent to another host.
+ *
+ * @return array|null Decoded response (status, access_token) or null when unreachable.
+ */
+function authenticateSiasn() {
+    $curl = curl_init();
+    curl_setopt_array($curl, array(
+        CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/auth/login',
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_ENCODING => '',
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        CURLOPT_CUSTOMREQUEST => 'POST',
+        CURLOPT_POSTFIELDS => json_encode([
+            'username' => config('siasn.username'),
+            'password' => config('siasn.password'),
+        ]),
+        CURLOPT_HTTPHEADER => array(
+            'Accept: application/json',
+            'Content-Type: application/json',
+        ),
+    ));
+
+    $response = curl_exec($curl);
+    curl_close($curl);
+
+    if ($response === false) {
+        return null;
+    }
+
+    return json_decode($response, true);
+}
+
 function getDeviceIdWhatsapp() {
     return config('whatsapp.device_id');
 }

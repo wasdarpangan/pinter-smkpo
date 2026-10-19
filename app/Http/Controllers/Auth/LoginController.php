@@ -35,7 +35,13 @@ class LoginController extends Controller
         ]);
         
         $error = true;
-        $user = User::whereRaw("email=? or phone_number=? and deleted_at is null", [getTextSanitation($request->username), getTextSanitation($request->username)])->first();
+        $username = getTextSanitation($request->username);
+        // Kondisi email/No WA dikelompokkan agar akun nonaktif (deleted_at terisi) ditolak untuk kedua cara login.
+        $user = User::where(function ($query) use ($username) {
+                $query->where('email', $username)->orWhere('phone_number', $username);
+            })
+            ->whereNull('deleted_at')
+            ->first();
         if ($user) {
             if ($user->status == 'Aktif') {
                 if (Hash::check($request->password, $user->password)) {
@@ -74,6 +80,8 @@ class LoginController extends Controller
     public static function putSession($user)
     {
         Session::flush();
+        // A new session ID on every account switch prevents session fixation.
+        Session::regenerate();
         Auth::loginUsingId($user->id, true);
         session(['id' => $user->id]);
         session(['name' => $user->name]);
@@ -84,19 +92,43 @@ class LoginController extends Controller
         session(['profile_photo_path' => $user->profile_photo_path]);
     }
 
+    /**
+     * "Back Login User": returns an admin to their own account after using "Login Pengguna"
+     * in Manajemen User. Only valid in the same browser session that started it: the id must
+     * equal the admin_id stored in the session and the token must equal the random token
+     * created at that moment (see ManagementController, action loginAss).
+     */
     public function loginAss(Request $request)
     {
-        if($request->has('id')){
-            $user = User::uuid($request->id);
-            if($request->token == md5($user->id.date('Ymd'))){
-                $user->last_login_at = date('Y-m-d H:i:s');
-                $user->save();
+        $adminId = (string) session('admin_id', '');
+        $expectedToken = (string) session('impersonation_token', '');
+        $isSameSession = $adminId !== '' && $expectedToken !== ''
+            && hash_equals($adminId, (string) $request->id)
+            && hash_equals($expectedToken, (string) $request->token);
 
-                $this->putSession($user);
-              
-                return redirect(url('/'));
-            }
+        if (!$isSameSession) {
+            return redirect('/')->with('failed', 'Permintaan kembali ke akun admin tidak valid.');
         }
+
+        // The admin account must still be active and still have an admin role.
+        $admin = User::where('id', $adminId)
+            ->whereIn('role', ['Super Admin', 'Admin'])
+            ->where('status', 'Aktif')
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$admin) {
+            Session::flush();
+            Auth::logout();
+            return redirect('/')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
+        }
+
+        $admin->last_login_at = date('Y-m-d H:i:s');
+        $admin->save();
+        $this->putSession($admin);
+        addToLog('Kembali ke akun admin dari login pengguna');
+
+        return redirect(url('/'));
     }
 
     public function logout(Request $request)

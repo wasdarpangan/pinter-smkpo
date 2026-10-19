@@ -36,37 +36,10 @@ class RegisterController extends Controller
         return view('auth.register',compact('data'));
     }
 
-    private function authSiasn()
-    {
-        $curl = curl_init();
-
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/auth/login?'.http_build_query([
-                'username' => config('siasn.username'),
-                'password' => config('siasn.password'),
-            ]),
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_HTTPHEADER => array(
-                'Accept: application/json'
-            ),
-        ));
-
-        $response = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($response, true);
-    }
-
     private function getEmployeeSiasnByNip($nip)
     {
         try {
-            $auth = $this->authSiasn();
+            $auth = authenticateSiasn();
             if (($auth['status'] ?? null) !== 'OK' || empty($auth['access_token'])) {
                 return [
                     'status' => 'ERROR',

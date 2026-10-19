@@ -264,6 +264,14 @@ function resetSiasnVerification() {
     updateSubmitState();
 }
 
+// Error text for the "Check" buttons; HTTP 429 means the per-minute limit was reached.
+function lookupErrorMessage(exception) {
+    if (exception.status === 429) {
+        return "Terlalu banyak percobaan. Silakan coba lagi dalam 1 menit.";
+    }
+    return "Gagal memproses, " + exception.statusText + " !!";
+}
+
 function check_wa(number) {
     // var number = $('#phone_number').val(); // This line is no longer needed as number is passed as a parameter
     if (number.length <10) {
@@ -297,7 +305,7 @@ function check_wa(number) {
                 $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
             },
             error:function (exception) {
-                swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+                swal("Gagal", lookupErrorMessage(exception), "error");
                 $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
             }
         });
@@ -329,7 +337,7 @@ function check_telegram(number) {
             $('#btn-cek-wa').html('<span class="fa fa-search"></span> Check Nomor');
         },
         error:function (exception) {
-            swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+            swal("Gagal", lookupErrorMessage(exception), "error");
         }
     });
 }
@@ -375,7 +383,7 @@ function check_siasn() {
             },
             error:function (exception) {
                 resetSiasnVerification();
-                swal("Gagal", "Gagal memproses, "+exception.statusText+" !!", "error");
+                swal("Gagal", lookupErrorMessage(exception), "error");
                 $('#btn-cek-siasn').html('<span class="fa fa-search"></span> Search');
                 $('#btn-cek-siasn').prop('disabled', false);
             }

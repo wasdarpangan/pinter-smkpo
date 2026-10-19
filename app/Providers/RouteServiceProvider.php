@@ -59,5 +59,19 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // Public registration lookups that use the app's credentials on external services
+        // (limits per client IP, see config/rate_limit.php).
+        RateLimiter::for('siasn-lookup', function (Request $request) {
+            return Limit::perMinute(config('rate_limit.siasn_employee_lookup'))->by($request->ip());
+        });
+
+        RateLimiter::for('whatsapp-check', function (Request $request) {
+            return Limit::perMinute(config('rate_limit.whatsapp_number_check'))->by($request->ip());
+        });
+
+        RateLimiter::for('telegram-check', function (Request $request) {
+            return Limit::perMinute(config('rate_limit.telegram_chat_check'))->by($request->ip());
+        });
     }
 }

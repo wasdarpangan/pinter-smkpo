@@ -61,7 +61,7 @@
         <div class="header_left">
             <ul>
                 <li>
-					<a href="{{ url('auth/loginass?id='.session('admin_id').'&token='.md5(session('admin_id').date('Ymd'))) }}" class="upload_btn" title="Login User {{session('admin_name')}}"><i class="fa fa-key mr-1"></i> Back Login User {{session('admin_name')}}</a>
+					<a href="{{ url('auth/loginass').'?'.http_build_query(['id' => session('admin_id'), 'token' => session('impersonation_token')]) }}" class="upload_btn" title="Login User {{session('admin_name')}}"><i class="fa fa-key mr-1"></i> Back Login User {{session('admin_name')}}</a>
 				</li>
             </ul>
         </div>
@@ -331,12 +331,16 @@
         });
 
         $( document ).ready(function() {
+            // The WhatsApp indicator is rendered for admins only; skip the request otherwise.
+            if (!$('#device-wa').length) {
+                return;
+            }
             $.ajax({
                 url: '{{url('get/device-wa')}}',
                 type: 'get',
                 success: function(data) {
-					// checking watzap
-					if(data.data.licenses_key[0].is_connected == true){
+					// checking watzap (endpoint returns only {connected: true/false})
+					if(data.connected === true){
 						$('#device-wa').html('');
 						$('#device-wa').append('<i class="uil uil-whatsapp mr-1"></i> Whatsapp : Connected');
 					}else{

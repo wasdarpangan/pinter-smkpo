@@ -19,40 +19,11 @@ class ApiController extends Controller
         }
     }
 
-    private function authSiasn()
-	{
-		$curl = curl_init();
-
-		curl_setopt_array($curl, array(
-            CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/auth/login?'.http_build_query([
-                'username' => config('siasn.username'),
-                'password' => config('siasn.password'),
-            ]),
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_ENCODING => '',
-			CURLOPT_MAXREDIRS => 10,
-			CURLOPT_TIMEOUT => 0,
-			CURLOPT_FOLLOWLOCATION => true,
-			CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-			CURLOPT_CUSTOMREQUEST => 'POST',
-			CURLOPT_HTTPHEADER => array(
-				'Accept: application/json'
-			),
-		));
-
-		$response = curl_exec($curl);
-
-		curl_close($curl);
-
-		$result = json_decode($response, true);
-		return $result;
-	}
-
     public function getEmployee(Request $request)
 	{
 		try {
-			$auth = $this->authSiasn();
-			if ($auth['status'] == 'OK') {
+			$auth = authenticateSiasn();
+			if (($auth['status'] ?? null) == 'OK') {
 				$curl = curl_init();
                 $length = strlen($request->nip);
 
@@ -78,22 +49,17 @@ class ApiController extends Controller
                     $result = json_decode($response, true);
                     
                     if (array_key_exists('nip', $result['data'])) {
+                        // Only the fields the registration form fills in are returned.
+                        // Other SIASN personal data (date of birth, gender, education, ...)
+                        // stays on the server; RegisterController re-verifies the NIP on submit.
                         $data['status'] = 'OK';
                         $data['message'] = null;
-                        $data['nip'] = $result['data']['nip'];
                         $data['name'] = $result['data']['namalengkap'];
                         $data['position'] = $result['data']['jabatan']['nama_jabatan'];
-                        $data['institute'] = $result['data']['satker']['satker_top_nama'];
-                        $data['phone'] = null;
                         $data['email'] = $result['data']['email'];
+                        $data['phone'] = null;
                         $data['nik'] = null;
-                        $data['gender'] = $result['data']['jenis_kelamin'] == 'Laki-Laki' ? 1 : 2;
-                        $data['date_of_birth'] = $result['data']['tgl_lahir'];
-                        $data['last_education'] = @$result['data']['pendidikan']['jenjang'];
-                        $data['profession'] = 'Badan POM';
-                        $data['work_unit_id'] = $result['data']['satker']['satker_top_id'];
                         $data['work_unit_name'] = $result['data']['satker']['satker_top_nama'];
-                        $data['source'] = 'SIASN';
                     } else {
                         $data['status'] = 'ERROR';
                         $data['message'] = 'NIP / NIK ('.$request->nip.') Tidak Ditemukan';
@@ -109,9 +75,25 @@ class ApiController extends Controller
 		}
 	}
 
-    public static function getStatuDevice()
+    /**
+     * WhatsApp indicator in the header. Only the connection state is returned;
+     * the raw gateway response contains the device number key and stays on the server.
+     */
+    public function getDeviceStatus()
+    {
+        $result = self::fetchWatzapKeyStatus();
+        $isConnected = ($result['data']['licenses_key'][0]['is_connected'] ?? false) === true;
+
+        return response()->json(['connected' => $isConnected]);
+    }
+
+    // Raw Watzap "checking_key" response for the API key configured in Setting > Watzap.
+    private static function fetchWatzapKeyStatus()
     {
         $conf = Apps::first();
+        if (!$conf || empty($conf->api_key_watzap)) {
+            return null;
+        }
 
         $url = getUrlEndPointWhatsapp().'/checking_key';
         $curl = curl_init();
@@ -127,7 +109,8 @@ class ApiController extends Controller
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
+            // Finite timeout: a hanging gateway must not block the header request forever.
+            CURLOPT_TIMEOUT => 15,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'POST',

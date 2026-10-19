@@ -1,0 +1,57 @@
+# Repository metadata and local tools
+/.git
+/.agents
+/.codex
+/.aws
+/.idea
+/.vscode
+**/.DS_Store
+/FAKE
+
+# Secrets and machine-specific configuration
+**/.env
+**/.env.*
+!/.env.example
+/auth.json
+/docker-compose.override.yml
+/Homestead.json
+/Homestead.yaml
+
+# Dependencies are installed inside the image; keep public/asse/vendor assets.
+/vendor
+/.tools
+**/node_modules
+/public/hot
+/public/storage
+
+# Local-only helpers (setup scripts, checklist, schema dumps).
+/scripts
+/*.sh
+/checklist.txt
+/*.sql
+
+# Runtime data: recreate empty Laravel directories during the build.
+/storage/**
+!/storage/**/.gitignore
+/bootstrap/cache/*.php
+**/*.log
+/.phpunit.result.cache
+/.phpunit.cache
+/coverage
+/npm-debug.log*
+/yarn-error.log*
+
+# Local database files and backups
+/database/*.sqlite*
+/database/*.sql
+/backups
+FAKE
+.agents
+.claude
+SKILL.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+backups/
+backup.sh
+restore.sh

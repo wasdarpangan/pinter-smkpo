@@ -16,9 +16,23 @@ use DB;
 
 class ManagementController extends Controller
 {
+    // Pilihan tipe pendaftaran; nilainya harus sama dengan yang dipakai RegisterController.
+    private const REGISTRATION_TYPES = ['Pelaku Usaha' => 'Pelaku Usaha', 'Pengawas' => 'Pengawas'];
+
+    // Ejaan lama yang sudah tersimpan dari form admin sebelumnya, tetap ikut terfilter agar data lama tidak hilang dari daftar.
+    private const LEGACY_REGISTRATION_TYPE_ALIASES = ['Pengawas' => ['Pegawas']];
+
     public function __construct()
     {
         $this->middleware('auth-session');
+    }
+
+    /**
+     * Mengembalikan tipe pendaftaran beserta ejaan lamanya untuk keperluan filter daftar pengguna.
+     */
+    private function registrationTypeWithLegacyAliases($registrationType)
+    {
+        return array_merge([$registrationType], self::LEGACY_REGISTRATION_TYPE_ALIASES[$registrationType] ?? []);
     }
 
     public function user(Request $request, $action=null)
@@ -37,7 +51,7 @@ class ManagementController extends Controller
                 
                 $list['role'] = ['All' => 'Semua', 'Admin' => 'Admin', 'Peserta' => 'Peserta'];
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Pengajuan' => 'Pengajuan', 'Tidak Aktif' => 'Tidak Aktif'];
-                $list['type_regis'] = ['All' => 'Semua','Pelaku Usaha'=>'Pelaku Usaha','Pegawas'=>'Pegawas'];
+                $list['type_regis'] = ['All' => 'Semua'] + self::REGISTRATION_TYPES;
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
                 $q = "";
@@ -46,11 +60,15 @@ class ManagementController extends Controller
                 if ($param['phone_number']) $q .= " and phone_number ilike '%".$param['phone_number']."%'";
                 if ($param['nik']) $q .= " and nik ilike '%".$param['nik']."%'";
                 if ($param['role'] != 'All') $q .= " and role='".$param['role']."'";
-                if ($param['type'] != 'All') $q .= " and type='".$param['type']."'";
                 if ($param['status'] != 'All') $q .= " and status='".$param['status']."'";
 
                 try {
-                    $users = User::whereRaw("role!='Super Admin'".$q)->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $users = User::whereRaw("role!='Super Admin'".$q)
+                        ->when($param['type'] != 'All', function ($query) use ($param) {
+                            $query->whereIn('type', $this->registrationTypeWithLegacyAliases($param['type']));
+                        })
+                        ->orderBy('created_at', 'desc')
+                        ->paginate($param['limit']);
                     return view('modules.management.user.'.$action, compact('users', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('management/user/index');
@@ -59,7 +77,7 @@ class ManagementController extends Controller
 
             case 'create':
                 $list['role'] = Roles::whereNull('deleted_at')->pluck('value','value')->toArray();
-                $list['type_regis'] = ['Pelaku Usaha'=>'Pelaku Usaha','Pegawas'=>'Pegawas'];
+                $list['type_regis'] = self::REGISTRATION_TYPES;
                 $title = 'Tambah';
                 return view('modules.management.user.'.$action, compact('list', 'title'));
                 break;
@@ -82,12 +100,13 @@ class ManagementController extends Controller
                     'address' => 'required|max:255',
                     'company_name' => 'required|max:255',
                     'position' => 'required|max:255',
-                    'type' => 'required|max:255',
+                    'type' => 'required|in:'.implode(',', array_keys(self::REGISTRATION_TYPES)),
                     'role' => 'required',
                 ], [
                     'required' => 'Wajib diisi!',
                     'password.min' => 'Password minimal 8 karakter!',
                     'password.regex' => 'Password harus mengandung huruf besar, huruf kecil, angka dan karakter spesial!',
+                    'type.in' => 'Tipe pendaftaran tidak valid!',
                     'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
                     'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
                 ]);
@@ -112,7 +131,7 @@ class ManagementController extends Controller
             case 'edit':
                 $user = User::uuid($request->id);
                 $list['role'] = Roles::whereNull('deleted_at')->pluck('value','value')->toArray();
-                $list['type_regis'] = ['Pelaku Usaha'=>'Pelaku Usaha','Pegawas'=>'Pegawas'];
+                $list['type_regis'] = self::REGISTRATION_TYPES;
                 $title = 'Ubah';
                 return view('modules.management.user.create', compact('user', 'list', 'title'));
                 break;
@@ -235,6 +254,8 @@ class ManagementController extends Controller
                 LoginController::putSession($user);
                 session(['admin_id' => $admin_id]);
                 session(['admin_name' => $admin_name]);
+                // Random, session-only secret required by "Back Login User" (LoginController@loginAss).
+                session(['impersonation_token' => Str::random(64)]);
                 
                 return response()->json(['status' => 'OK']);
                 break;

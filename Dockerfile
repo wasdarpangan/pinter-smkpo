@@ -1,28 +1,47 @@
-FROM php:8.3-fpm
+# Application image for PINTER SMKPO (Laravel 8, PHP 8.3).
+#
+# Never baked into the image (provided at runtime instead):
+#   - .env (secrets): mounted read-only, see docker-compose.yml
+#   - storage/ (uploads, sessions, logs): bind-mounted from the host
+# Both are excluded from the build context by .dockerignore.
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    zip \
-    unzip \
-    libzip-dev \
-    libpq-dev
+FROM composer:2.10.3 AS composer
 
-# Install PHP extensions (combined for efficiency)
-RUN docker-php-ext-install -j$(nproc) pdo pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd zip
+FROM php:8.3.35-fpm-trixie
 
-# Install Composer
-COPY --from=composer:2.7 /usr/bin/composer /usr/bin/composer
+# System libraries needed to compile the PHP extensions below.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git \
+        curl \
+        zip \
+        unzip \
+        libpng-dev \
+        libzip-dev \
+        libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Set working directory
+# pdo, mbstring, curl, dom and xml are already built into the official PHP image.
+RUN docker-php-ext-install -j"$(nproc)" pdo_mysql pdo_pgsql exif pcntl bcmath gd zip
+
+# Upload limits follow the largest validation rule in the app (content files: max 50000 KB).
+# expose_php=Off hides the PHP version from response headers.
+RUN { \
+        echo 'upload_max_filesize = 64M'; \
+        echo 'post_max_size = 64M'; \
+        echo 'memory_limit = 256M'; \
+        echo 'expose_php = Off'; \
+    } > /usr/local/etc/php/conf.d/zz-pinter-smkpo.ini
+
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+
 WORKDIR /var/www/html
 
-# Copy application files
-# COPY . .
+# Install dependencies first: this layer stays cached while only app code changes.
+# Debugbar is registered explicitly in config/app.php, so dev dependencies are required.
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-progress --no-scripts --no-autoloader
+
 COPY app/ app/
 COPY bootstrap/ bootstrap/
 COPY config/ config/
@@ -31,18 +50,22 @@ COPY public/ public/
 COPY resources/ resources/
 COPY routes/ routes/
 COPY storage/ storage/
-COPY .editorconfig .env artisan ./
-COPY composer.json ./
-COPY package.json ./
-COPY phpunit.xml server.php webpack.mix.js ./
+COPY .editorconfig artisan server.php ./
 
-# Install Laravel dependencies
-RUN composer install --optimize-autoloader
+# Runtime folders (excluded from the build context) and a relative public/storage
+# symlink, so uploads resolve to whatever storage/ is mounted at runtime.
+RUN mkdir -p storage/app/public storage/framework/cache/data \
+        storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && ln -sfn ../storage/app/public public/storage \
+    && composer dump-autoload --optimize --no-interaction \
+    && chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html/storage \
+    && chmod -R a+rwX /var/www/html/bootstrap/cache
 
-# Set permissions
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html/storage
+# Lets ./build.sh clean up old images of this project only (kept last to preserve layer cache).
+LABEL org.opencontainers.image.title="pinter-smkpo"
 
 EXPOSE 80
 
-CMD ["php", "-S", "0.0.0.0:80", "-t", "public"]
+# server.php routes every non-file request to public/index.php (same as `php artisan serve`).
+CMD ["php", "-S", "0.0.0.0:80", "-t", "public", "server.php"]

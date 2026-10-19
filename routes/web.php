@@ -19,9 +19,11 @@ Route::get('register-successfully', [App\Http\Controllers\Auth\RegisterControlle
 Route::post('password/send_otp', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOTP']);
 Route::get('password/confirm_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'confirmOTP']);
 Route::post('password/update_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'updatePassword']);
-Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhatsapp']);
-Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee']);
-Route::get('get/device-wa', [App\Http\Controllers\ApiController::class, 'getStatuDevice']);
+// Registration lookups backed by external services: limited per IP (config/rate_limit.php).
+Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhatsapp'])->middleware('throttle:whatsapp-check');
+Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee'])->middleware('throttle:siasn-lookup');
+// WhatsApp indicator in the header: logged-in users only, returns just {connected: bool}.
+Route::get('get/device-wa', [App\Http\Controllers\ApiController::class, 'getDeviceStatus'])->middleware('auth-session');
 // File sharing routes — require authentication
 Route::middleware('auth')->group(function () {
     Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
@@ -29,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
     Route::get('file-sharing-pinter-smpko/preview/{id}', [App\Http\Controllers\FileSmkpoController::class, 'preview'])->name('file.preview');
 });
-Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram']);
+Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram'])->middleware('throttle:telegram-check');
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
 Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);

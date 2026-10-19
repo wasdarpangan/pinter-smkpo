@@ -1,4 +1,5 @@
 /node_modules
+/.tools
 /public/hot
 /public/storage
 /storage/*.key
@@ -15,3 +16,13 @@ yarn-error.log
 /.vscode
 .DS_Store
 laravel.log
+FAKE
+.agents
+.claude
+SKILL.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+backups/
+backup.sh
+restore.sh

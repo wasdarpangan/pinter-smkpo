@@ -10,20 +10,22 @@ class TrustProxies extends Middleware
     /**
      * The trusted proxies for this application.
      *
+     * Left null on purpose: the list comes from config/trustedproxy.php
+     * (TRUSTED_PROXIES in .env), which the parent middleware reads.
+     *
      * @var array<int, string>|string|null
      */
     protected $proxies;
-    // protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.
      *
+     * Only X-Forwarded-For is trusted, to obtain the visitor's real IP.
+     * Host, port and scheme are deliberately not taken from forwarded headers:
+     * many proxies pass a client-supplied X-Forwarded-Host through unchanged,
+     * which would allow host header injection in generated URLs.
+     *
      * @var int
      */
-    protected $headers =
-        Request::HEADER_X_FORWARDED_FOR |
-        Request::HEADER_X_FORWARDED_HOST |
-        Request::HEADER_X_FORWARDED_PORT |
-        Request::HEADER_X_FORWARDED_PROTO |
-        Request::HEADER_X_FORWARDED_AWS_ELB;
+    protected $headers = Request::HEADER_X_FORWARDED_FOR;
 }
