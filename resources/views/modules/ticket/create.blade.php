@@ -15,17 +15,17 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'create')
-                    {!! Form::open(['url' => 'ticket/store', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
+                    {{ html()->form('POST', url('ticket/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
                 @else
-                    {!! Form::model($data, ['url' => 'ticket/update', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('ticket/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif
                 <div class="row mb-3">
                     <div class="col-md-12">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Judul <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('subject', null, ['class' => $errors->has('subject') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul','autocomplete'=>"off", 'required']) !!}
+                                {{ html()->text('subject', null)->attributes(['class' => $errors->has('subject') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul', 'autocomplete' => "off", 'required']) }}
                             </div>
                             {!! $errors->first('subject', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -36,7 +36,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Deskripsi Pelaporan <span class="text-danger">*</span></label>
                             <div class="ui left icon form swdh19">
-                                {!! Form::textArea('description', null, ['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore','autocomplete'=>"off", 'placeholder' => 'Deskripsi Pelaporan', 'rows' => '5']) !!}
+                                {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Deskripsi Pelaporan', 'rows' => '5']) }}
                             </div>
                             {!! $errors->first('description', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -55,7 +55,7 @@
                             @endif
                             <div class="ui search focus">
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::file('file_support', ['class' => $errors->has('file_support') ? 'form-control is-invalid' : 'form-control', 'accept' => 'application/pdf,image/jpeg,image/jpg,image/png']) !!}
+                                    {{ html()->file('file_support')->attributes(['class' => $errors->has('file_support') ? 'form-control is-invalid' : 'form-control', 'accept' => 'application/pdf,image/jpeg,image/jpg,image/png']) }}
                                 </div>
                                 <small class="text-muted">Upload file dalam bentuk <span id="filetype-label">pdf/jpg/jpeg/png</span>, max 5 MB!</small>
                                 {!! $errors->first('file_support', '<div class="invalid-feedback">:message</div>') !!}
@@ -67,7 +67,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('ticket/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

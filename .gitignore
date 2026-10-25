@@ -26,3 +26,4 @@ GEMINI.md
 backups/
 backup.sh
 restore.sh
+/.phpunit.cache

@@ -14,13 +14,13 @@
                 <h2>Form Upload Format Soal Pembelajaran {{ $course->title }}</h2>
             </div>
             <div class="statement_content">
-                {!! Form::open(['url' => 'master/course/'.$course->id.'/question/upload', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}                
+                {{ html()->form('POST', url('master/course/'.$course->id.'/question/upload'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}                
                 <div class="row mb-3">
                     <div class="col-md-4">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">File Format Upload <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::file('excel', ['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'required']) !!}
+                                {{ html()->file('excel')->attributes(['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'required']) }}
                             </div>
                             <small class="text-muted">Upload file dalam bentuk excel!</small>
                             {!! $errors->first('excel', '<div class="invalid-feedback">:message</div>') !!}
@@ -31,7 +31,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/question/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

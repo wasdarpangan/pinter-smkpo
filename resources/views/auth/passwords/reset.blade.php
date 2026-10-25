@@ -16,8 +16,8 @@
         </div>
     @endif
     <div class="mt-4">
-        {!! Form::open(['url' => 'password/reset', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
-        {!! Form::hidden('token', $token) !!}
+        {{ html()->form('POST', url('password/reset'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
+        {{ html()->hidden('token', $token) }}
             <div class="mb-3">
                 <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
                 <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" id="email" placeholder="Masukkan email" value="{{ $email ?? old('email') }}">
@@ -42,7 +42,7 @@
             <div class="text-end">
                 <button class="btn btn-primary w-md waves-effect waves-light" type="submit" id="btn-submit">Atur Ulang Kata Sandi</button>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
     </div>
 </div>
 @endsection

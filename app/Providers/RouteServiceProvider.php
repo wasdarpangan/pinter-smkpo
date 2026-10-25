@@ -73,5 +73,34 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('telegram-check', function (Request $request) {
             return Limit::perMinute(config('rate_limit.telegram_chat_check'))->by($request->ip());
         });
+
+        // OTP sending: per participant/phone and per IP. The identity is the
+        // logged-in participant, the registration in progress, or the submitted
+        // phone number hashed so no phone number ends up in the cache key. When no
+        // number is submitted (the "kirim ke email" option), the number the reset
+        // was started for identifies the caller.
+        RateLimiter::for('otp-send', function (Request $request) {
+            $identity = (string) (session('id') ?: session('tmp_id'));
+            if ($identity === '') {
+                // Raw input: anything but a string (e.g. phone_number[]=) counts as no number.
+                $number = $request->input('phone_number') ?? $request->input('new_phone_number') ?? '';
+                $number = is_string($number) ? $number : '';
+                if ($number === '') {
+                    $number = (string) session('reset_phone');
+                }
+                $identity = 'anon:'.hash('sha256', getTextSanitation($number));
+            }
+
+            return [
+                Limit::perHour(config('rate_limit.otp_send_per_hour'))->by('otp-send:'.$identity),
+                Limit::perHour(config('rate_limit.otp_send_per_hour_per_ip'))->by('otp-send-ip:'.$request->ip()),
+            ];
+        });
+
+        // OTP verification: per IP. The per-code attempt limit is enforced by
+        // OtpService::verify().
+        RateLimiter::for('otp-verify', function (Request $request) {
+            return Limit::perMinute(config('rate_limit.otp_verify_per_minute'))->by($request->ip());
+        });
     }
 }

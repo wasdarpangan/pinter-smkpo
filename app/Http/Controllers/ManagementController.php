@@ -84,7 +84,7 @@ class ManagementController extends Controller
 
             case 'store':
                 $request->validate([
-                    'email' => 'required|email|max:100|unique:users,email',
+                    'email' => 'required|email:rfc,filter|max:100|unique:users,email',
                     'password' => [
                         'required',
                         'string',
@@ -139,7 +139,7 @@ class ManagementController extends Controller
             case 'update':
                 $user = User::uuid($request->id);
                 $request->validate([
-                    'email' => 'required|email|max:100|unique:users,email,'.$user->id,
+                    'email' => 'required|email:rfc,filter|max:100|unique:users,email,'.$user->id,
                     'name' => 'required|max:255',
                     'nik' => 'required|numeric|digits:16',
                     'phone_number' => 'required|min:10|max:14|unique:users,phone_number,'.$user->id,

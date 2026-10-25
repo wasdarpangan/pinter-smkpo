@@ -2,8 +2,10 @@
 # One-time local setup for PINTER SMKPO contributors.
 #
 # What it does (safe to run again at any time):
-#   1. Checks PHP 8.3 + required extensions; offers to install them with
-#      Homebrew or MacPorts (macOS) / apt or dnf (Linux).
+#   1. Checks PHP 8.4 + required extensions; offers to install them with
+#      Homebrew or MacPorts (macOS) / apt (Ubuntu, elementary OS, Debian) or
+#      dnf (Fedora). On Ubuntu-based releases without PHP 8.4 (Ubuntu 22.04,
+#      24.04, elementary OS 7/8) it offers the signed ondrej/php PPA.
 #   2. Installs Composer 2.10.3 into ./.tools (project-local, checksum verified)
 #      when no Composer is available.
 #   3. Creates .env from .env.example if missing (never overwrites it).
@@ -27,6 +29,12 @@ ASSUME_YES=0
 CHECK_ONLY=0
 PHP_BIN=""
 
+# ondrej/php PPA (maintained PHP builds for Ubuntu). Fingerprint from
+# https://api.launchpad.net/1.0/~ondrej/+archive/ubuntu/php (signing_key_fingerprint).
+ONDREJ_PHP_PPA_FINGERPRINT="B8DC7E53946656EFBCE4C1DD71DAEAAB4AD4CAB6"
+ONDREJ_PHP_KEYRING="/etc/apt/keyrings/ondrej-php.gpg"
+ONDREJ_PHP_SOURCE_LIST="/etc/apt/sources.list.d/ondrej-php.list"
+
 for argument in "$@"; do
     case "$argument" in
         --yes|-y) ASSUME_YES=1 ;;
@@ -44,6 +52,77 @@ run_as_admin() {
         command_exists sudo || fail "sudo is required to install system packages."
         sudo "$@"
     fi
+}
+
+# Reads one field from /etc/os-release (Linux distribution information).
+os_release_value() {
+    [ -r /etc/os-release ] || return 0
+    sed -nE "s/^$1=\"?([^\"]*)\"?$/\1/p" /etc/os-release | head -n 1
+}
+
+# Ubuntu and Ubuntu-based distributions (elementary OS, Linux Mint, Pop!_OS, ...).
+is_ubuntu_like() {
+    case " $(os_release_value ID) $(os_release_value ID_LIKE) " in
+        *" ubuntu "*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Human-readable platform name for the setup log.
+describe_platform() {
+    case "$(uname -s)" in
+        Darwin) printf 'macOS %s' "$(sw_vers -productVersion 2>/dev/null)" ;;
+        Linux) printf '%s' "$(os_release_value PRETTY_NAME)" ;;
+        *) uname -s ;;
+    esac
+}
+
+# Downloads a URL with curl, wget or (as last resort) PHP, whichever exists.
+download_file() {
+    local url="$1" destination="$2" php_bin="${3:-}"
+    if command_exists curl; then
+        curl -fsSL --proto '=https' --tlsv1.2 "$url" -o "$destination"
+    elif command_exists wget; then
+        wget -q --https-only -O "$destination" "$url"
+    elif [ -n "$php_bin" ]; then
+        # shellcheck disable=SC2016
+        "$php_bin" -r 'exit(copy($argv[1], $argv[2]) ? 0 : 1);' "$url" "$destination"
+    else
+        return 1
+    fi
+}
+
+# Adds the ondrej/php PPA on Ubuntu-based systems whose own repositories lack
+# PHP 8.4 (e.g. Ubuntu 22.04/24.04, elementary OS 7/8). The signing key must match the
+# pinned fingerprint and is trusted for this repository only (signed-by).
+add_ondrej_php_repository() {
+    local codename work_directory key_fingerprint
+    # UBUNTU_CODENAME is set by derivatives (elementary OS "horus" -> "jammy").
+    codename="$(os_release_value UBUNTU_CODENAME)"
+    codename="${codename:-$(os_release_value VERSION_CODENAME)}"
+    [ -n "$codename" ] || fail "Cannot determine the Ubuntu release codename from /etc/os-release."
+
+    run_as_admin apt-get install -y --no-install-recommends ca-certificates curl gnupg
+    work_directory="$(mktemp -d)"
+    curl -fsSL --proto '=https' --tlsv1.2 \
+        "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$ONDREJ_PHP_PPA_FINGERPRINT" \
+        -o "$work_directory/ondrej-php.asc"
+    # A throwaway GNUPGHOME keeps the user's own keyring untouched.
+    key_fingerprint="$(GNUPGHOME="$work_directory" gpg --batch --show-keys --with-colons "$work_directory/ondrej-php.asc" 2>/dev/null \
+        | awk -F: '/^fpr:/ { print $10; exit }')"
+    if [ "$key_fingerprint" != "$ONDREJ_PHP_PPA_FINGERPRINT" ]; then
+        rm -rf "$work_directory"
+        fail "ondrej/php signing key fingerprint mismatch; no repository was added."
+    fi
+    GNUPGHOME="$work_directory" gpg --batch --dearmor < "$work_directory/ondrej-php.asc" > "$work_directory/ondrej-php.gpg"
+    run_as_admin install -d -m 0755 /etc/apt/keyrings
+    run_as_admin install -m 0644 "$work_directory/ondrej-php.gpg" "$ONDREJ_PHP_KEYRING"
+    rm -rf "$work_directory"
+
+    printf 'deb [signed-by=%s] https://ppa.launchpadcontent.net/ondrej/php/ubuntu %s main\n' \
+        "$ONDREJ_PHP_KEYRING" "$codename" | run_as_admin tee "$ONDREJ_PHP_SOURCE_LIST" >/dev/null
+    log_ok "Added ondrej/php PPA for Ubuntu $codename (key $ONDREJ_PHP_PPA_FINGERPRINT)"
+    run_as_admin apt-get update
 }
 
 # Detects which package manager should install PHP on this machine.
@@ -73,13 +152,22 @@ install_php_with_macports() {
         "php$minor-iconv" "php$minor-mbstring" "php$minor-openssl" "php$minor-postgresql" "php$minor-zip"
 }
 
+# Prints the installable version of an apt package, or nothing when unavailable.
+apt_candidate_version() {
+    apt-cache policy "$1" 2>/dev/null | awk '/Candidate:/ { if ($2 != "(none)") print $2 }'
+}
+
 install_php_with_apt() {
-    local candidate
     run_as_admin apt-get update
-    candidate="$(apt-cache policy "php$REQUIRED_PHP_MINOR-cli" 2>/dev/null | awk '/Candidate:/ {print $2}')"
-    if [ -z "$candidate" ] || [ "$candidate" = "(none)" ]; then
-        fail "php$REQUIRED_PHP_MINOR is not available in your apt sources. Add a trusted PHP repository first
-       (Ubuntu: ppa:ondrej/php, Debian: packages.sury.org), then run ./setup.sh again."
+    if [ -z "$(apt_candidate_version "php$REQUIRED_PHP_MINOR-cli")" ]; then
+        if is_ubuntu_like \
+            && confirm "PHP $REQUIRED_PHP_MINOR is not in your apt sources. Add the signed ondrej/php PPA?"; then
+            add_ondrej_php_repository
+        fi
+        if [ -z "$(apt_candidate_version "php$REQUIRED_PHP_MINOR-cli")" ]; then
+            fail "php$REQUIRED_PHP_MINOR is not available in your apt sources. Ubuntu-based systems: run
+       ./setup.sh again and accept the ondrej/php PPA. Debian: add packages.sury.org first."
+        fi
     fi
     run_as_admin apt-get install -y --no-install-recommends unzip ca-certificates curl \
         "php$REQUIRED_PHP_MINOR-cli" "php$REQUIRED_PHP_MINOR-bcmath" "php$REQUIRED_PHP_MINOR-curl" \
@@ -98,7 +186,7 @@ install_php_with_dnf() {
     run_as_admin dnf install -y unzip curl php-cli php-bcmath php-gd php-mbstring php-pdo php-pgsql php-xml php-pecl-zip
 }
 
-# Installs PHP 8.3 using the detected package manager after confirmation.
+# Installs PHP 8.4 using the detected package manager after confirmation.
 install_php() {
     local manager
     manager="$(detect_package_manager)"
@@ -117,8 +205,10 @@ install_local_composer() {
     mkdir -p "$LOCAL_TOOLS_DIR"
     temporary_file="$(mktemp "$LOCAL_TOOLS_DIR/composer.XXXXXX")"
     log_info "Downloading Composer $COMPOSER_VERSION into .tools/"
-    curl -fsSL --proto '=https' --tlsv1.2 \
-        "https://getcomposer.org/download/$COMPOSER_VERSION/composer.phar" -o "$temporary_file"
+    if ! download_file "https://getcomposer.org/download/$COMPOSER_VERSION/composer.phar" "$temporary_file" "$php_bin"; then
+        rm -f "$temporary_file"
+        fail "Could not download Composer (needs curl, wget or PHP with OpenSSL)."
+    fi
     # Single quotes are intentional: $argv is PHP code, not a shell variable.
     # shellcheck disable=SC2016
     actual_checksum="$("$php_bin" -r 'echo hash_file("sha256", $argv[1]);' "$temporary_file")"
@@ -131,7 +221,7 @@ install_local_composer() {
     log_ok "Composer $COMPOSER_VERSION verified (sha256)"
 }
 
-# Step 1: PHP 8.3 with all extensions.
+# Step 1: PHP 8.4 with all extensions.
 ensure_php() {
     local missing
     if ! PHP_BIN="$(resolve_php_bin)"; then
@@ -141,6 +231,12 @@ ensure_php() {
         PHP_BIN="$(resolve_php_bin)" || fail "PHP $REQUIRED_PHP_MINOR still not found after installation."
     fi
     log_ok "PHP $("$PHP_BIN" -r 'echo PHP_VERSION;') ($PHP_BIN)"
+    if ! is_secure_php "$PHP_BIN"; then
+        # Warning only: distro packages (e.g. Ubuntu) may carry the backported fix
+        # under an older version string.
+        log_warn "PHP older than $SECURE_PHP_VERSION is vulnerable to CVE-2026-109618/109619 (remote code execution)."
+        log_warn "Update PHP, or confirm that your distribution package includes the backported fix."
+    fi
 
     missing="$(missing_php_extensions "$PHP_BIN")"
     if [ -n "$missing" ]; then
@@ -202,7 +298,8 @@ check_database() {
         log_ok "Database reachable; pending migrations: $pending"
         [ "$pending" = "0" ] || log_warn "Review with: php artisan migrate --pretend (never use migrate:fresh)."
     else
-        log_warn "Database not reachable or not initialised. Check DB_* in .env, or import tmp_pinter_smkpo_schema.sql (see checklist.txt)."
+        log_warn "Database not reachable or not initialised. Check DB_* in .env; for an empty database review"
+        log_warn "php artisan migrate --pretend, then run php artisan migrate."
     fi
 }
 
@@ -224,7 +321,7 @@ run_check_only() {
 
 main() {
     cd "$PROJECT_ROOT"
-    log_info "PINTER SMKPO setup ($(uname -s), package manager: $(detect_package_manager))"
+    log_info "PINTER SMKPO setup ($(describe_platform), package manager: $(detect_package_manager))"
     if [ "$CHECK_ONLY" = "1" ]; then
         run_check_only
         return

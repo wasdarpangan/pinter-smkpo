@@ -15,17 +15,17 @@
             </div>
             <div class="statement_content">
                 @if ($title == 'Tambah')
-                    {!! Form::open(['url' => 'management/user/store', 'method' => 'post', 'id' => 'my-form']) !!}
+                    {{ html()->form('POST', url('management/user/store'))->attributes(['id' => 'my-form'])->open() }}
                 @else
-                    {!! Form::model($user, ['url' => 'management/user/update', 'method' => 'post', 'id' => 'my-form']) !!}
-                    {!! Form::hidden('id', $user->id) !!}
+                    {{ html()->modelForm($user, 'POST', url('management/user/update'))->attributes(['id' => 'my-form'])->open() }}
+                    {{ html()->hidden('id', $user->id) }}
                 @endif
                 <div class="row mb-3">
                     <div class="col-md-4">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Nomor WhatsApp <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#waInformation"><i class="fas fa-info-circle"></i></a></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('phone_number', null, ['class' => $errors->has('phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor WhatsApp Yang Masih Aktif', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)','autocomplete'=>"off"]) !!}
+                                {{ html()->text('phone_number', null)->attributes(['class' => $errors->has('phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor WhatsApp Yang Masih Aktif', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -34,7 +34,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Email <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('email', null, ['class' => $errors->has('email') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Email Aktif','autocomplete'=>"off"]) !!}
+                                {{ html()->text('email', null)->attributes(['class' => $errors->has('email') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Email Aktif', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -44,7 +44,7 @@
                             <div class="ui search focus">
                                 <label class="form-label font-weight-bold">Kata Sandi <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi','autocomplete'=>"off", 'id' => 'myPassword']) !!}
+                                    {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
                                 </div>
                                 <div class="ui form mt-2 checkbox_sign">
                                     <div class="inline field">
@@ -62,7 +62,7 @@
                             <div class="ui search focus">
                                 <label class="form-label font-weight-bold">Kata Sandi <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti kata sandi','autocomplete'=>"off", 'id' => 'myPassword']) !!}
+                                    {{ html()->password('new_password')->attributes(['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti kata sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
                                 </div>
                                 <div class="ui form mt-2 checkbox_sign">
                                     <div class="inline field">
@@ -82,7 +82,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Nama Lengkap <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('name', null, ['class' => $errors->has('name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Lengkap','autocomplete'=>"off"]) !!}
+                                {{ html()->text('name', null)->attributes(['class' => $errors->has('name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Lengkap', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -91,7 +91,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">NIK <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('nik', null, ['class' => $errors->has('nik') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor Induk Kependudukan (NIK)', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)','autocomplete'=>"off"]) !!}
+                                {{ html()->text('nik', null)->attributes(['class' => $errors->has('nik') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor Induk Kependudukan (NIK)', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -100,7 +100,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Peran <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('role') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('role', $list['role'], null, ['class' => $errors->has('role') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose please..']) !!}
+                                {{ html()->select('role', $list['role'], null)->attributes(['class' => $errors->has('role') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose please..') }}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Silahkan pilih</div>
                                 <div class="menu" tabindex="-1">
@@ -118,7 +118,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Alamat Lengkap <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('address', null, ['class' => $errors->has('address') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Alamat Lengkap','autocomplete'=>"off"]) !!}
+                                {{ html()->text('address', null)->attributes(['class' => $errors->has('address') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Alamat Lengkap', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -130,7 +130,7 @@
                             <label class="form-label font-weight-bold">Tipe Pendaftaran <span class="text-danger">*</span></label>
                             <div class="ui search focus">
                                 <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                                    {!! Form::select('type', $list['type_regis'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '','id'=>'type', 'placeholder' => '- Pilih Jenis Pendaftaran-']) !!}
+                                    {{ html()->select('type', $list['type_regis'], null)->attributes(['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '', 'id' => 'type'])->placeholder('- Pilih Jenis Pendaftaran-') }}
                                     <i class="dropdown icon"></i>
                                     <div class="default text">Pilih Jenis Pendaftaran</div>
                                     <div class="menu" tabindex="-1">
@@ -149,7 +149,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Nama Perusahaan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('company_name', null, ['class' => $errors->has('company_name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Perusahaan','autocomplete'=>"off"]) !!}
+                                {{ html()->text('company_name', null)->attributes(['class' => $errors->has('company_name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Perusahaan', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -160,7 +160,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Jabatan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('position', null, ['class' => $errors->has('position') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jabatan','autocomplete'=>"off"]) !!}
+                                {{ html()->text('position', null)->attributes(['class' => $errors->has('position') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jabatan', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -170,7 +170,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>            

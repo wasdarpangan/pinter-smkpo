@@ -29,13 +29,13 @@ main() {
     cd "$PROJECT_ROOT"
 
     require_docker
-    compose_command="$(resolve_compose_command)" || fail "docker compose plugin (or docker-compose) not found."
+    compose_command="$(resolve_compose_command)" || fail "Cannot continue without Docker Compose v2 (see above)."
 
     log_info "Stopping pinter-smkpo containers"
     # HOST_UID/HOST_GID/APP_PORT only silence compose warnings; they do not affect "down".
     # shellcheck disable=SC2086
     HOST_UID="$(id -u)" HOST_GID="$(id -g)" APP_PORT="$(app_port_from_env)" \
-        $compose_command down $DOWN_ARGUMENTS
+        $compose_command --env-file /dev/null down $DOWN_ARGUMENTS
     log_ok "Stopped. Uploaded files remain in $PROJECT_ROOT/storage"
 }
 

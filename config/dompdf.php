@@ -91,6 +91,9 @@ return array(
          * @var array
          */
         'allowed_protocols' => [
+            // dompdf 3 only loads data URIs listed here; certificates embed every
+            // image as base64.
+            "data://" => ["rules" => []],
             "file://" => ["rules" => []],
             "http://" => ["rules" => []],
             "https://" => ["rules" => []]
@@ -264,7 +267,10 @@ return array(
          *
          * @var bool
          */
-        "enable_remote" => true,
+        // No remote resources. Certificates embed every image as base64 and
+        // the font from storage/fonts, so nothing needs to be fetched over the
+        // network (prevents SSRF through rendered HTML).
+        "enable_remote" => false,
 
         /**
          * A ratio applied to the fonts height to be more like browsers' line height

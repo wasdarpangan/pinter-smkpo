@@ -18,15 +18,15 @@
             </div>
         @endif
 
-        {!! Form::open(['url' => 'password/update_otp', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
+        {{ html()->form('POST', url('password/update_otp'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
             <div class="mb-3">
                 <label class="form-label">Nomor WhatsApp <span class="text-danger">*</span></label>
-                <input type="text" class="form-control @error('phone_number') is-invalid @enderror" name="phone_number" placeholder="Masukkan email atau nomor whatsapp Anda" value="{{ old('phone_number', $phone_number) }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
+                <input type="text" class="form-control @error('phone_number') is-invalid @enderror" name="phone_number" placeholder="Masukkan email atau nomor whatsapp Anda" value="{{ $phone_number }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)" readonly>
                 {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="mb-3">
                 <label class="form-label">Kode OTP <span class="text-danger">*</span></label>
-                <input type="text" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="Masukkan Kode OTP Anda" value="{{ old('otp') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
+                <input type="text" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="Masukkan Kode OTP Anda" value="" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
                 {!! $errors->first('otp', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="mb-3">
@@ -49,7 +49,20 @@
             <div class="mb-3">
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Atur Ulang Kata Sandi</button>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
+
+        @if (!empty($emailOption))
+            <hr class="my-4">
+            <p class="text-muted">
+                Belum menerima kode? Anda juga bisa meminta kode dikirim ke email terverifikasi
+                yang terdaftar pada akun Anda.
+            </p>
+            {{ html()->form('POST', url('password/send_otp_email'))->attributes(['autocomplete' => 'off'])->open() }}
+                <div class="mb-3">
+                    <button class="btn btn-outline-secondary btn-block login-btn" type="submit">Kirim Kode ke Email</button>
+                </div>
+            {{ html()->closeModelForm() }}
+        @endif
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>

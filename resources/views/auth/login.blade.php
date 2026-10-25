@@ -27,7 +27,7 @@
             </div>
         @endif
 
-        {!! Form::open(['url' => 'login', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
+        {{ html()->form('POST', url('login'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('username') is-invalid @enderror" type="text" required name="username" placeholder="Masukkan email atau nomor whatsapp anda" 
@@ -69,7 +69,7 @@
             <div class="mb-3">
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Masuk</button>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
         <p class="mt-30">atau <a href="{{ url('password/reset') }}">Atur ulang kata sandi</a></p>
         <p class="mb-0 mt-30">Belum memiliki akun? <a href="{{ url('register') }}">Daftar</a></p>
         <!-- <p class="mb-0 mt-6"><a href="{{ url('file-sharing-pinter-smpko') }}">File Sharing PiNTER SMKPO</a></p> -->

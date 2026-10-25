@@ -18,7 +18,7 @@
             </div>
         @endif
 
-        {!! Form::open(['url' => 'password/send_otp', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
+        {{ html()->form('POST', url('password/send_otp'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
                     <input class="prompt srch_explore @error('phone_number') is-invalid @enderror" maxlength="15" type="text" name="phone_number" placeholder="Nomor Whatsapp" value="{{ old('phone_number') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
@@ -35,7 +35,7 @@
             <div class="ui search focus mt-15">
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Kirim OTP</button>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
         <p class="mt-5 mb-3">Kembali <a href="{{ url('/') }}">Masuk</a></p>
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>

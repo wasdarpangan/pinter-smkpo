@@ -71,7 +71,7 @@
                                 <th class="text-center align-middle">
                                     <div class="ui search focus">
                                         <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
-                                            {!! Form::select('type', $list['type_regis'], $param['type'], ['class' => 'prompt srch_explore', 'id' => 'type', 'onchange' => 'updateFilter()']) !!}                                            
+                                            {{ html()->select('type', $list['type_regis'], $param['type'])->attributes(['class' => 'prompt srch_explore', 'id' => 'type', 'onchange' => 'updateFilter()']) }}                                            
                                             <i class="dropdown icon"></i>
                                             <div class="default text">Semua</div>
                                             <div class="menu" tabindex="-1">
@@ -86,7 +86,7 @@
                                 <th class="text-center align-middle">
                                     <div class="ui search focus">
                                         <div class="ui hj145 dropdown prompt srch_explore">
-                                            {!! Form::select('role', $list['role'], $param['role'], ['class' => 'prompt srch_explore', 'id' => 'role', 'onchange' => 'updateFilter()']) !!}                                            
+                                            {{ html()->select('role', $list['role'], $param['role'])->attributes(['class' => 'prompt srch_explore', 'id' => 'role', 'onchange' => 'updateFilter()']) }}                                            
                                             <i class="dropdown icon"></i>
                                             <div class="default text">Semua</div>
                                             <div class="menu" tabindex="-1">
@@ -100,7 +100,7 @@
                                 <th class="text-center align-middle">
                                     <div class="ui search focus">
                                         <div class="ui hj145 dropdown prompt srch_explore">
-                                            {!! Form::select('status', $list['status'], $param['status'], ['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) !!}
+                                            {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
                                             <i class="dropdown icon"></i>
                                             <div class="default text">Semua</div>
                                             <div class="menu" tabindex="-1">

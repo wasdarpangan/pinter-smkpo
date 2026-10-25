@@ -33,13 +33,11 @@ done
 
 # Stops with a clear message when the port is taken (for example by the Docker stack).
 ensure_server_port_free() {
-    local owner
     is_port_in_use "$SERVER_PORT" || return 0
-    owner="$(docker_container_on_port "$SERVER_PORT")"
-    if [ -n "$owner" ]; then
-        fail "Port $SERVER_PORT is used by Docker container \"${owner%%|*}\". Stop it with ./stop.sh, or use --port."
+    if [ -n "$(docker_container_on_port "$SERVER_PORT")" ]; then
+        fail "Port $SERVER_PORT is used by $(describe_port_owner "$SERVER_PORT"). Stop it with ./stop.sh, or use --port."
     fi
-    fail "Port $SERVER_PORT is used by $(host_process_on_port "$SERVER_PORT"). Stop it, or use --port."
+    fail "Port $SERVER_PORT is used by $(describe_port_owner "$SERVER_PORT"). Stop it, or use --port."
 }
 
 main() {

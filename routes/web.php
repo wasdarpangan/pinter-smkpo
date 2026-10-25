@@ -9,16 +9,27 @@ Route::get('login', [App\Http\Controllers\Auth\LoginController::class, 'loginFor
 Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login');
 Route::get('logout', [App\Http\Controllers\Auth\LoginController::class, 'logout']);
 Route::get('auth/loginass', [App\Http\Controllers\Auth\LoginController::class, 'loginAss']);
+// Registration endpoints act on the unfinished registration of *this* session (see
+// RegisterController::pendingRegistration); no account id travels in the request,
+// and accounts that are no longer 'Pengajuan' answer 404. Delete is POST so it
+// carries a CSRF token.
 Route::get('register/confirm_otp', [App\Http\Controllers\Auth\RegisterController::class, 'confirmOTP']);
 Route::get('register/change_number', [App\Http\Controllers\Auth\RegisterController::class, 'changeNumber']);
-Route::get('register/delete', [App\Http\Controllers\Auth\RegisterController::class, 'deleteUser']);
-Route::post('register/resend_otp', [App\Http\Controllers\Auth\RegisterController::class, 'resendOTP']);
-Route::post('register/verification', [App\Http\Controllers\Auth\RegisterController::class, 'verificationRegistration']);
-Route::post('register/change_number_whatsapp', [App\Http\Controllers\Auth\RegisterController::class, 'changeNumberWhatsapp']);
+Route::post('register/delete', [App\Http\Controllers\Auth\RegisterController::class, 'deleteUser']);
+Route::post('register/resend_otp', [App\Http\Controllers\Auth\RegisterController::class, 'resendOTP'])->middleware('throttle:otp-send');
+Route::post('register/verification', [App\Http\Controllers\Auth\RegisterController::class, 'verificationRegistration'])->middleware('throttle:otp-verify');
+Route::post('register/change_number_whatsapp', [App\Http\Controllers\Auth\RegisterController::class, 'changeNumberWhatsapp'])->middleware('throttle:otp-send');
+// Langkah 2 registrasi: verifikasi email pemilik akun (dilewati bila email tidak tersedia).
+Route::get('register/verify_email', [App\Http\Controllers\Auth\RegisterController::class, 'verifyEmail']);
+Route::post('register/verify_email/send_otp', [App\Http\Controllers\Auth\RegisterController::class, 'verifyEmailSendOtp'])->middleware('throttle:otp-send');
+Route::post('register/verify_email/verify', [App\Http\Controllers\Auth\RegisterController::class, 'verifyEmailConfirm'])->middleware('throttle:otp-verify');
+Route::get('register/change_email', [App\Http\Controllers\Auth\RegisterController::class, 'changeEmail']);
+Route::post('register/change_email', [App\Http\Controllers\Auth\RegisterController::class, 'changeEmailSubmit'])->middleware('throttle:otp-send');
 Route::get('register-successfully', [App\Http\Controllers\Auth\RegisterController::class, 'registerSuccessfully']);
-Route::post('password/send_otp', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOTP']);
+Route::post('password/send_otp', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOTP'])->middleware('throttle:otp-send');
+Route::post('password/send_otp_email', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOtpEmail'])->middleware('throttle:otp-send');
 Route::get('password/confirm_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'confirmOTP']);
-Route::post('password/update_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'updatePassword']);
+Route::post('password/update_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'updatePassword'])->middleware('throttle:otp-verify');
 // Registration lookups backed by external services: limited per IP (config/rate_limit.php).
 Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhatsapp'])->middleware('throttle:whatsapp-check');
 Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee'])->middleware('throttle:siasn-lookup');
@@ -40,6 +51,12 @@ Route::any('mycertificate/{action}', [App\Http\Controllers\MyCertificateControll
 // Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
 Route::any('ticket/{action}', [App\Http\Controllers\TicketController::class, 'manage']);
 Route::any('profile/{action}', [App\Http\Controllers\HomeController::class, 'profile']);
+// Changing the phone number requires password re-auth + OTP to the new number.
+Route::post('profile/change_phone/send_otp', [App\Http\Controllers\HomeController::class, 'changePhoneSendOtp'])->middleware('throttle:otp-send');
+Route::post('profile/change_phone/verify', [App\Http\Controllers\HomeController::class, 'changePhoneVerify'])->middleware('throttle:otp-verify');
+// Verifikasi email untuk user yang sudah login (pengingat non-blocking).
+Route::post('profile/verify_email/send_otp', [App\Http\Controllers\HomeController::class, 'verifyEmailSendOtp'])->middleware('throttle:otp-send');
+Route::post('profile/verify_email/verify', [App\Http\Controllers\HomeController::class, 'verifyEmailConfirm'])->middleware('throttle:otp-verify');
 Route::any('general/{action}', [App\Http\Controllers\HomeController::class, 'general']);
 
 Route::any('management/user/{action}', [App\Http\Controllers\ManagementController::class, 'user']);

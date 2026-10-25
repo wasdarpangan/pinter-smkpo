@@ -354,7 +354,7 @@ class MasterDataController extends Controller
                     }
                 }
 
-                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Sertifikat '.$title.'.pdf');
                 break;
 

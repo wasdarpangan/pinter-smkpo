@@ -15,17 +15,17 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'create')
-                    {!! Form::open(['url' => 'master/course/store', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
+                    {{ html()->form('POST', url('master/course/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
                 @else
-                    {!! Form::model($data, ['url' => 'master/course/update', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('master/course/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif
                 <div class="row mb-3">
                     <div class="col-md-2">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('order', $order, ['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan','autocomplete'=>"off"]) !!}
+                                {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -34,7 +34,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Judul Pembelajaran <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('title', null, ['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Pembelajaran','autocomplete'=>"off"]) !!}
+                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Pembelajaran', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -45,7 +45,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Deskripsi <span class="text-danger">*</span></label>
                             <div class="ui left icon form swdh19">
-                                {!! Form::textArea('description', null, ['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore','autocomplete'=>"off", 'placeholder' => 'Deskripsi Pembelajaran', 'rows' => '5']) !!}
+                                {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Deskripsi Pembelajaran', 'rows' => '5']) }}
                             </div>
                             {!! $errors->first('description', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -56,7 +56,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Jenis Pembelajaran <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('type', ['One' => '1 Materi Pembelajaran', 'Many' => '> 1 Materi Pembelajaran'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..', 'id' => 'input-type']) !!}
+                                {{ html()->select('type', ['One' => '1 Materi Pembelajaran', 'Many' => '> 1 Materi Pembelajaran'], null)->attributes(['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'id' => 'input-type'])->placeholder('Choose ..') }}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Choose ...</div>
                                 <div class="menu" tabindex="-1">
@@ -76,7 +76,7 @@
                         @endif
                         <div class="ui search focus">
                             <div class="ui left icon input swdh19">
-                                {!! Form::file('image', ['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) !!}
+                                {{ html()->file('image')->attributes(['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) }}
                             </div>
                             <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 300 KB,ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Download Default Image</a></small>
                             {!! $errors->first('image', '<div class="invalid-feedback">:message</div>') !!}
@@ -86,7 +86,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Kategori <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('category_id') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('category_id', $list['category'], null, ['class' => $errors->has('category_id') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..']) !!}
+                                {{ html()->select('category_id', $list['category'], null)->attributes(['class' => $errors->has('category_id') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Choose ...</div>
                                 <div class="menu" tabindex="-1">
@@ -102,7 +102,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Jam Pelajaran <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::number('lesson_hours', null, ['class' => $errors->has('lesson_hours') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jam Pelajaran','autocomplete'=>"off", 'id' => 'input-jp']) !!}
+                                {{ html()->number('lesson_hours', null)->attributes(['class' => $errors->has('lesson_hours') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jam Pelajaran', 'autocomplete' => "off", 'id' => 'input-jp']) }}
                             </div>
                             {!! $errors->first('lesson_hours', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -112,7 +112,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('master/course/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

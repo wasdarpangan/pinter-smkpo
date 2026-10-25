@@ -42,10 +42,10 @@
                                     <input type="text" class="form-control form-control-sm" placeholder="Label Survey" id="label" value="{{ $param['label'] }}" onchange="updateFilter()">
                                 </td>
                                 <td class="text-center align-middle">
-                                    {!! Form::select('type', $list['type'], $param['type'], ['class' => 'form-control form-control-sm', 'id' => 'type', 'onchange' => 'updateFilter()']) !!}
+                                    {{ html()->select('type', $list['type'], $param['type'])->attributes(['class' => 'form-control form-control-sm', 'id' => 'type', 'onchange' => 'updateFilter()']) }}
                                 </td>
                                 <td class="text-center align-middle">
-                                    {!! Form::select('status', $list['status'], $param['status'], ['class' => 'form-control form-control-sm', 'id' => 'status', 'onchange' => 'updateFilter()']) !!}
+                                    {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'form-control form-control-sm', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
                                 </td>
                                 <td class="text-center align-middle"></td>
                             </tr>

@@ -119,7 +119,10 @@ return [
 
     'redis' => [
 
-        'client' => env('REDIS_CLIENT', 'phpredis'),
+        // Laravel 8 uses this single client for *all* connections (per-connection
+        // 'client' keys are ignored). predis is installed; the app image has no
+        // phpredis extension, so phpredis would fail with "Class Redis not found".
+        'client' => env('REDIS_CLIENT', 'predis'),
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
@@ -140,6 +143,30 @@ return [
             'password' => env('REDIS_PASSWORD', null),
             'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_CACHE_DB', '1'),
+        ],
+
+        /*
+        |--------------------------------------------------------------------------
+        | OTP dual-write connections
+        |--------------------------------------------------------------------------
+        |
+        | The OTP hash is written to the database and mirrored here, in this order:
+        | Upstash first (REDIS_HOST_FROM_URL), then the local Redis. predis is used
+        | because the application image does not install the phpredis extension.
+        | Empty values mean "not configured" and the connection is not tried at all.
+        |
+        */
+        'otp_upstash' => [
+            'url' => \App\Services\Otp\OtpRedisStore::normalizeTlsUrl(env('REDIS_HOST_FROM_URL')) ?: null,
+            'timeout' => 2,
+        ],
+
+        'otp_local' => [
+            'host' => env('REDIS_HOST'),
+            'password' => env('REDIS_PASSWORD') ?: null,
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_DB', '0'),
+            'timeout' => 2,
         ],
 
     ],

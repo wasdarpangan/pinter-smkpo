@@ -18,4 +18,8 @@ if ($uri !== '/' && file_exists(__DIR__.'/public'.$uri)) {
     return false;
 }
 
+// Run requests from public/, like PHP-FPM and `php artisan serve`, so relative
+// paths in the app (e.g. img/logo.png for certificates) resolve the same way.
+chdir(__DIR__.'/public');
+
 require_once __DIR__.'/public/index.php';

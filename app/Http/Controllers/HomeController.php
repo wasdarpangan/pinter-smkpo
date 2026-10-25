@@ -10,6 +10,10 @@ use App\Models\User;
 use App\Models\Course;
 use App\Models\CourseUser;
 use App\Models\Visitor;
+use App\Jobs\SendOtpMessage;
+use App\Services\Otp\EmailVerification;
+use App\Services\Otp\OtpSender;
+use App\Services\Otp\OtpService;
 use DB, Storage;
 
 class HomeController extends Controller
@@ -136,7 +140,7 @@ class HomeController extends Controller
                 $user = User::findOrFail(session('id'));
                 $request->validate([
                     'name' => 'required|max:255',
-                    'email'=>'required|email|unique:users,email,'.$user->id,
+                    'email'=>'required|email:rfc,filter|unique:users,email,'.$user->id,
                     'nik' => 'required|numeric|digits:16|unique:users,nik,'.$user->id,
                     'phone_number' => 'required|min:10|max:14|unique:users,phone_number,'.$user->id,
                     'address' => 'required|max:255',
@@ -149,6 +153,13 @@ class HomeController extends Controller
                     'nik.unique' => 'NIK sudah terdaftar didatabase!',
                     'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
                 ]);
+
+                $phoneNumberChangeRequested = false;
+                if ($user->phone_number != getTextSanitation($request->phone_number)) {
+                    // Nomor HP hanya berubah lewat verifikasi OTP: field lain tetap
+                    // disimpan, nomor lama dibiarkan, dan user diberi tahu.
+                    $phoneNumberChangeRequested = true;
+                }
                 
                 if ($user->email != $request->email) {
                     $user->email_verified_at = null;
@@ -156,7 +167,6 @@ class HomeController extends Controller
                 $user->name = getTextSanitation($request->name);
                 $user->email = $request->email;
                 $user->nik = getTextSanitation($request->nik);
-                $user->phone_number = getTextSanitation($request->phone_number);
                 $user->address = getTextSanitation($request->address);
                 $user->company_name = getTextSanitation($request->company_name);
                 $user->position = getTextSanitation($request->position);
@@ -197,6 +207,10 @@ class HomeController extends Controller
                 session(['email'=>$user->email]);
                 session(['position'=>$user->position]);
 
+                if (!empty($phoneNumberChangeRequested)) {
+                    return redirect('profile/index')->with('warning','Data profil Anda berhasil diperbarui, tetapi nomor HP tidak diubah. Perubahan nomor HP memerlukan verifikasi OTP di halaman <b>Ubah Nomor HP</b>.');
+                }
+
                 return redirect('profile/index')->with('success','Data profil Anda berhasil diperbarui.');
                 break;
 
@@ -210,6 +224,18 @@ class HomeController extends Controller
                 $user = User::findOrFail(session('id'));
 
                 return view('modules.general.profile.'.$action,compact('user'));
+                break;
+
+            case 'change_phone':
+                $user = User::findOrFail(session('id'));
+
+                return view('modules.general.profile.change_phone', compact('user'));
+                break;
+
+            case 'verify_email':
+                $user = User::findOrFail(session('id'));
+
+                return view('modules.general.profile.verify_email', compact('user'));
                 break;
 
             case 'update_password':
@@ -252,6 +278,158 @@ class HomeController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Send a verification code to the logged-in user's email address. Used by
+     * the non-blocking reminder for accounts whose email is not verified yet.
+     */
+    public function verifyEmailSendOtp(Request $request)
+    {
+        $user         = User::findOrFail(session('id'));
+        $verification = app(EmailVerification::class);
+
+        if (!empty($user->email_verified_at)) {
+            return redirect('profile/verify_email')->with('failed', 'Email Anda sudah terverifikasi.');
+        }
+
+        $waiting = $verification->waitingSeconds($user);
+        if ($waiting > 0) {
+            return redirect('profile/verify_email')->with('failed', 'Mohon tunggu '.$waiting.' detik sebelum meminta kode baru.');
+        }
+
+        $delivery = $verification->send($user, 'verifikasi email');
+
+        if (!$delivery['success']) {
+            return redirect('profile/verify_email')->with('failed', 'Kode verifikasi gagal dikirim. Pastikan layanan email tersedia, lalu coba lagi.');
+        }
+
+        return redirect('profile/verify_email')->with('success', 'Kode verifikasi telah dikirim ke email Anda.');
+    }
+
+    public function verifyEmailConfirm(Request $request)
+    {
+        $user = User::findOrFail(session('id'));
+
+        $request->validate(['otp' => 'required'], ['required' => 'Wajib diisi!']);
+
+        $result = app(EmailVerification::class)->confirm($user, $request->otp);
+
+        if ($result !== OtpService::RESULT_OK) {
+            return back()->with('failed', OtpService::failureMessage($result));
+        }
+
+        return redirect('profile/verify_email')->with('success', 'Email Anda berhasil diverifikasi.');
+    }
+
+    /**
+     * Changing the phone number, step 1: re-authenticate with the current password and send an OTP to
+     * the new phone number. The new number is only kept in the session until the
+     * code is verified - the profile is not touched yet.
+     */
+    public function changePhoneSendOtp(Request $request)
+    {
+        $user = User::findOrFail(session('id'));
+
+        $request->validate([
+            'password' => 'required',
+            'new_phone_number' => 'required|min:10|max:14|unique:users,phone_number',
+        ], [
+            'required' => 'Wajib diisi!',
+            'new_phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
+        ]);
+
+        if (!Hash::check($request->password, $user->password)) {
+            return back()->with('failed', 'Kata sandi tidak sesuai!')->withInput($request->except(['password']));
+        }
+
+        if (getOtpChannel() === null) {
+            return back()->with('failed', 'Channel pengiriman OTP belum dikonfigurasi. Hubungi administrator.');
+        }
+
+        $otpService     = app(OtpService::class);
+        $purpose        = OtpService::PURPOSE_CHANGE_PHONE;
+        $newPhoneNumber = getTextSanitation($request->new_phone_number);
+
+        $waiting = $otpService->resendWaitingSeconds($user, $purpose);
+        if ($waiting > 0) {
+            return back()->with('failed', 'Mohon tunggu '.$waiting.' detik sebelum meminta kode OTP baru.');
+        }
+
+        $otp = $otpService->issue($user, $purpose);
+        session(['change_phone_pending' => $newPhoneNumber]);
+
+        $delivery = app(OtpSender::class)->sendCode($newPhoneNumber, OtpService::PURPOSE_CHANGE_PHONE, $otp, 'ganti nomor', $user->id);
+
+        if (!$delivery['success']) {
+            $otpService->invalidate($user);
+            session()->forget('change_phone_pending');
+
+            return back()->with('failed', 'Kode OTP gagal dikirim. Silakan coba beberapa saat lagi.');
+        }
+
+        $otpService->markResendCooldown($user, $purpose);
+
+        return back()->with('success', 'Kode OTP telah dikirim ke nomor baru. Masukkan kode tersebut untuk menyelesaikan perubahan nomor.');
+    }
+
+    /**
+     * Changing the phone number, step 2: verify the code sent to the new number, then move the number
+     * over, mark it verified again and notify the old number.
+     */
+    public function changePhoneVerify(Request $request)
+    {
+        $user = User::findOrFail(session('id'));
+
+        $request->validate(['otp' => 'required'], ['required' => 'Wajib diisi!']);
+
+        $newPhoneNumber = session('change_phone_pending');
+        if (empty($newPhoneNumber)) {
+            return back()->with('failed', 'Tidak ada permintaan ubah nomor HP yang sedang berjalan. Silakan ulangi dari awal.');
+        }
+
+        $result = app(OtpService::class)->verify($user, OtpService::PURPOSE_CHANGE_PHONE, $request->otp);
+        if ($result !== OtpService::RESULT_OK) {
+            return back()->with('failed', OtpService::failureMessage($result));
+        }
+
+        if (User::where('phone_number', $newPhoneNumber)->where('id', '!=', $user->id)->exists()) {
+            session()->forget('change_phone_pending');
+
+            return back()->with('failed', 'Nomor tersebut sudah terdaftar. Silakan ulangi dengan nomor lain.');
+        }
+
+        $oldPhoneNumber = $user->phone_number;
+        $user->phone_number = $newPhoneNumber;
+        $user->phone_number_verified_at = date('Y-m-d H:i:s');
+        $user->save();
+        session()->forget('change_phone_pending');
+
+        addToLog('Nomor HP diubah dan diverifikasi kembali', $user->id);
+
+        // Notification only: a failed notification must never undo the change.
+        // Notifikasi tanpa kode tidak ditampilkan hasilnya ke user, jadi
+        // boleh lewat queue (dengan sync perilaku tetap sama).
+        dispatch(SendOtpMessage::withNotice(
+            $oldPhoneNumber,
+            'phone_changed',
+            [':phone' => maskPhoneNumber($newPhoneNumber)],
+            'ganti nomor',
+            $user->id
+        ));
+
+        // Notifikasi yang sama ke email pemilik akun, hanya bila email sudah
+        // terverifikasi (ketersediaan channel email dicek lagi saat job berjalan).
+        if (!empty($user->email_verified_at)) {
+            dispatch(SendOtpMessage::withEmailNotice(
+                'phone_changed',
+                [':phone' => maskPhoneNumber($newPhoneNumber)],
+                'ganti nomor',
+                $user->id
+            ));
+        }
+
+        return redirect('profile/index')->with('success', 'Nomor HP Anda berhasil diperbarui dan terverifikasi.');
     }
 
     public function general(Request $request, $action=null)

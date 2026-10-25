@@ -15,9 +15,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        if(env('APP_ENV') != 'local') {
+        if (config('app.env') != 'local') {
             URL::forceScheme('https');
         }
+
+        // Satu OtpRedisStore per request, sehingga pemilihan koneksi
+        // (Upstash -> lokal -> DB saja) cukup dilakukan sekali.
+        $this->app->singleton(\App\Services\Otp\OtpRedisStore::class);
+
+        // html() renders form markup identical to the removed laravelcollective/html.
+        $this->app->singleton(\Spatie\Html\Html::class, \App\Support\Html\Html::class);
     }
 
     /**

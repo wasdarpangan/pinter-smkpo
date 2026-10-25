@@ -27,8 +27,7 @@
             </div>
         @endif
 
-        {!! Form::open(['url' => 'register/change_number_whatsapp', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
-        {!! Form::hidden('id', $user->id) !!}
+        {{ html()->form('POST', url('register/change_number_whatsapp'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
             <div class="mb-3">
                 <label class="form-label">Nomor WhatsApp Lama <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('phone_number') is-invalid @enderror" name="phone_number" placeholder="Masukkan email atau nomor whatsapp Anda" value="{{ old('phone_number', $user->phone_number) }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)" disabled>
@@ -48,7 +47,7 @@
             <div class="mb-3">
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Ubah Nomor + Kirim Kode OTP Ulang</button>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
         
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>

@@ -679,6 +679,10 @@ class MyCourseController extends Controller
 
             case 'certificate':
                 $cu               = CourseUser::with(['course', 'user'])->uuid($request->id);
+                // Only the certificate owner and administrators may open it.
+                if ((string) $cu->user_id !== (string) session('id') && !isAdmin()) {
+                    abort(403);
+                }
                 $course           = $cu->course;
                 $title            = $course->title;
                 $number           = $cu->certificate_number;
@@ -735,7 +739,7 @@ class MyCourseController extends Controller
                     }
                 }
 
-                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'feedback_created', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'feedback_created', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Sertifikat '.$title.'.pdf');
                 break;
 
@@ -880,7 +884,7 @@ class MyCourseController extends Controller
                 $data = file_get_contents($path);
                 $ttd = 'data:image/'.$type.';base64,'.base64_encode($data);
 
-                $pdf = Pdf::loadView('modules.mycourse.pdf', compact('bg', 'logo', 'ttd'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => true, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.pdf', compact('bg', 'logo', 'ttd'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Uji Coba Sertifikat.pdf');
                 break;
 

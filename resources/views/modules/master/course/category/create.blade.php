@@ -15,17 +15,17 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'create')
-                    {!! Form::open(['url' => 'master/course/category/store', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
+                    {{ html()->form('POST', url('master/course/category/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
                 @else
-                    {!! Form::model($data, ['url' => 'master/course/category/update', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('master/course/category/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif
                 <div class="row mb-3">
                     <div class="col-md-3">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('order', $order, ['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan','autocomplete'=>"off"]) !!}
+                                {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -34,7 +34,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Kategori Pembelajaran <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('label', null, ['class' => $errors->has('label') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kategori Pembelajaran','autocomplete'=>"off"]) !!}
+                                {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kategori Pembelajaran', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('label', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -44,7 +44,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/category/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

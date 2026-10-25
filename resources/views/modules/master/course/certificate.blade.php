@@ -14,8 +14,8 @@
                 <h2>Form Template Sertifikat > {{ $data->title }}</h2>
             </div>
             <div class="statement_content">
-                {!! Form::model($data, ['url' => 'master/course/certificate_update', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                {!! Form::hidden('id', $data->id) !!}
+                {{ html()->modelForm($data, 'POST', url('master/course/certificate_update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                {{ html()->hidden('id', $data->id) }}
                 @if ($data->certificate_bg)
                     <div class="row mb-3">
                         <div class="col-md-12">
@@ -40,7 +40,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">File Background Sertifikat @if(!$data->certificate_bg) <span class="text-danger">*</span> @endif</label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::file('certificate_bg', ['class' => $errors->has('certificate_bg') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) !!}
+                                {{ html()->file('certificate_bg')->attributes(['class' => $errors->has('certificate_bg') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) }}
                             </div>
                             <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 5120 KB, ukuran dimensi 3508×2480 pixel!</small>
                             {!! $errors->first('certificate_bg', '<div class="invalid-feedback">:message</div>') !!}
@@ -50,7 +50,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">File Spesimen TTD @if(!$data->certificate_bg) <span class="text-danger">*</span> @endif</label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::file('certificate_sign', ['class' => $errors->has('certificate_sign') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) !!}
+                                {{ html()->file('certificate_sign')->attributes(['class' => $errors->has('certificate_sign') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) }}
                             </div>
                             <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 512 KB!</small>
                             {!! $errors->first('certificate_sign', '<div class="invalid-feedback">:message</div>') !!}
@@ -62,7 +62,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Jabatan Penandatangan Sertifikat <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('certificate_signer_position', null, ['class' => $errors->has('certificate_signer_position') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : Direktur Pengawasan Peredaran Pangan Olahan']) !!}
+                                {{ html()->text('certificate_signer_position', null)->attributes(['class' => $errors->has('certificate_signer_position') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : Direktur Pengawasan Peredaran Pangan Olahan']) }}
                             </div>
                             {!! $errors->first('certificate_signer_position', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -71,7 +71,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Nama Penandatangan Sertifikat <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('certificate_signer_name', null, ['class' => $errors->has('certificate_signer_name') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : Dr. John Doe, S.Farm., M.Farm.']) !!}
+                                {{ html()->text('certificate_signer_name', null)->attributes(['class' => $errors->has('certificate_signer_name') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : Dr. John Doe, S.Farm., M.Farm.']) }}
                             </div>
                             {!! $errors->first('certificate_signer_name', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -81,7 +81,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

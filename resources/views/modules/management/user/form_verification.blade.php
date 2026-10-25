@@ -14,8 +14,8 @@
                 <h2>Form Verifikasi Pengguna Aplikasi {{ config('app.name') }}</h2>
             </div>
             <div class="statement_content">
-                {!! Form::open(['url' => 'management/user/verification', 'method' => 'post', 'id' => 'my-form']) !!}
-                {!! Form::hidden('id', $user->id) !!}
+                {{ html()->form('POST', url('management/user/verification'))->attributes(['id' => 'my-form'])->open() }}
+                {{ html()->hidden('id', $user->id) }}
                 <div class="row mb-3">
                     <div class="col-md-4">
                         <span class="font-weight-bold">Email</span>
@@ -71,14 +71,14 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label font-weight-bold">Hasil Verifikasi <span class="text-danger">*</span></label>
-                        {!! Form::select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null, ['class' => 'form-control', 'placeholder' => 'Choose please..', 'required']) !!}
+                        {{ html()->select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null)->attributes(['class' => 'form-control', 'required'])->placeholder('Choose please..') }}
                     </div>
                 </div>
                 <div>
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>            

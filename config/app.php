@@ -165,10 +165,7 @@ return [
         /*
          * Package Service Providers...
          */
-        Emadadly\LaravelUuid\LaravelUuidServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
-        Pyaesone17\ActiveState\ActiveStateServiceProvider::class,
         Yajra\DataTables\DataTablesServiceProvider::class,
         Laravolt\Indonesia\ServiceProvider::class,
         Buzz\LaravelGoogleCaptcha\CaptchaServiceProvider::class,
@@ -237,9 +234,8 @@ return [
         'URL' => Illuminate\Support\Facades\URL::class,
         'Validator' => Illuminate\Support\Facades\Validator::class,
         'View' => Illuminate\Support\Facades\View::class,
-        'Debugbar' => Barryvdh\Debugbar\Facades\Debugbar::class,
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
-        'Active' => Pyaesone17\ActiveState\ActiveFacade::class,
+        'Active' => App\Support\Facades\Active::class,
         'Indonesia' => Laravolt\Indonesia\Facade::class,
         'Captcha' => Buzz\LaravelGoogleCaptcha\CaptchaFacade::class,
         'Visitor' => Shetabit\Visitor\Facade\Visitor::class,

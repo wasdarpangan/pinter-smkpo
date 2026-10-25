@@ -6,8 +6,8 @@
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
-        {!! Form::open(['url' => 'management/user/verification', 'method' => 'post', 'id' => 'my-form']) !!}
-        {!! Form::hidden('id', $user->id) !!}
+        {{ html()->form('POST', url('management/user/verification'))->attributes(['id' => 'my-form'])->open() }}
+        {{ html()->hidden('id', $user->id) }}
         <div class="modal-body">
             <div class="new-section-block">
                 <div class="row">
@@ -65,7 +65,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label font-weight-bold">Hasil Verifikasi <span class="text-danger">*</span></label>
-                        {!! Form::select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null, ['class' => 'form-control', 'placeholder' => 'Choose please..', 'required']) !!}
+                        {{ html()->select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null)->attributes(['class' => 'form-control', 'required'])->placeholder('Choose please..') }}
                     </div>
                 </div>
                 <div class="row mt-4">
@@ -75,7 +75,7 @@
                 </div>
             </div>
         </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
         <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
         </div>

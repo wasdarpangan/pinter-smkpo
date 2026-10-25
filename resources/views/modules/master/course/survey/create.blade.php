@@ -15,17 +15,17 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'create')
-                    {!! Form::open(['url' => 'master/course/'.$course->id.'/survey/store', 'method' => 'post', 'id' => 'my-form']) !!}
+                    {{ html()->form('POST', url('master/course/'.$course->id.'/survey/store'))->attributes(['id' => 'my-form'])->open() }}
                 @else
-                    {!! Form::model($data, ['url' => 'master/course/'.$course->id.'/survey/update', 'method' => 'post', 'id' => 'my-form']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/survey/update'))->attributes(['id' => 'my-form'])->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif
                 <div class="row mb-3">
                     <div class="col-md-3">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::number('order', null, ['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan','autocomplete'=>"off", 'required']) !!}
+                                {{ html()->number('order', null)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off", 'required']) }}
                             </div>
                             {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -34,7 +34,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Label Survey <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('label', null, ['class' => $errors->has('label') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Label Survey','autocomplete'=>"off"]) !!}
+                                {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Label Survey', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('label', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -44,7 +44,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/survey/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

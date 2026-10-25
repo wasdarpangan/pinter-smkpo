@@ -47,7 +47,9 @@ for argument in "$@"; do
     esac
 done
 
-COMPOSE_FILE_ARGUMENTS="-f docker-compose.yml"
+# --env-file /dev/null: compose must not parse .env (secrets); every variable it
+# needs (HOST_UID, HOST_GID, APP_PORT, FORWARD_REDIS_PORT) is passed explicitly.
+COMPOSE_FILE_ARGUMENTS="--env-file /dev/null -f docker-compose.yml"
 TEMPORARY_DIRECTORY=""
 
 # Removes the temporary compose override, if one was created.
@@ -88,18 +90,6 @@ is_port_available_for_project() {
     ! is_port_in_use "$port"
 }
 
-# Explains who holds a port, so the user knows what to stop.
-describe_port_owner() {
-    local port="$1" owner process
-    owner="$(docker_container_on_port "$port")"
-    if [ -n "$owner" ]; then
-        printf 'Docker container "%s" (project "%s")' "${owner%%|*}" "${owner#*|}"
-        return
-    fi
-    process="$(host_process_on_port "$port")"
-    printf '%s' "${process:-another process}"
-}
-
 # The app port must match APP_URL (Storage::url() links), so it is never changed silently.
 ensure_app_port_available() {
     is_port_available_for_project "$APP_PORT" && return 0
@@ -107,7 +97,8 @@ ensure_app_port_available() {
     fail "Stop it first (for ./run.sh press Ctrl+C in its terminal), or change the port in APP_URL."
 }
 
-# Redis is not used by the app yet, so a busy port is resolved by picking the next free one.
+# The app reaches Redis inside the Docker network (redis:6379); the host port is only for
+# local tools, so a busy host port is resolved by picking the next free one.
 choose_redis_port() {
     local preferred candidate attempt=0
     preferred="${FORWARD_REDIS_PORT:-$(read_env_value FORWARD_REDIS_PORT)}"
@@ -159,7 +150,7 @@ wait_until_ready() {
     local url="http://127.0.0.1:$APP_PORT/" elapsed=0 status
     log_info "Waiting for $url"
     while [ "$elapsed" -lt "$READINESS_TIMEOUT_SECONDS" ]; do
-        status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)"
+        status="$(http_status_code "$url")"
         case "$status" in
             2??|3??) log_ok "App is up (HTTP $status): $url"; return 0 ;;
         esac
@@ -171,7 +162,7 @@ wait_until_ready() {
     return 1
 }
 
-# Reports the Redis container health (provisioned for future use; the app does not use it yet).
+# Reports the Redis container health (used by the app for OTP storage).
 report_redis_status() {
     local health elapsed=0
     while [ "$elapsed" -lt 30 ]; do
@@ -181,7 +172,7 @@ report_redis_status() {
         elapsed=$((elapsed + 2))
     done
     if [ "$health" = "healthy" ]; then
-        log_ok "Redis is healthy on $(docker port "$REDIS_CONTAINER" 6379 2>/dev/null | head -n 1) (not used by the app yet)"
+        log_ok "Redis is healthy (app: redis:6379, host tools: $(docker port "$REDIS_CONTAINER" 6379 2>/dev/null | head -n 1))"
     else
         log_warn "Redis status: ${health:-not running}. Inspect with: $COMPOSE_COMMAND logs redis"
     fi
@@ -192,16 +183,19 @@ main() {
     cd "$PROJECT_ROOT"
 
     require_docker
-    COMPOSE_COMMAND="$(resolve_compose_command)" || fail "docker compose plugin (or docker-compose) not found."
+    COMPOSE_COMMAND="$(resolve_compose_command)" || fail "Cannot continue without Docker Compose v2 (see above)."
     require_env_file
 
     APP_PORT="$(app_port_from_env)"
     db_host="$(read_env_value DB_HOST)"
-    case "$db_host" in
-        localhost|127.0.0.1|::1)
-            use_host_database_override
-            log_info "DB_HOST is $db_host; the container will use host.docker.internal" ;;
-    esac
+    if is_local_host "$db_host"; then
+        use_host_database_override
+        log_info "DB_HOST is $db_host; the container will use host.docker.internal"
+        if [ "$(uname -s)" = "Linux" ]; then
+            log_warn "Linux: PostgreSQL must accept connections from Docker's bridge network"
+            log_warn "(listen_addresses and pg_hba.conf), not only from 127.0.0.1."
+        fi
+    fi
 
     # Pre-flight checks: everything that would otherwise make `compose up` fail.
     resolve_container_name_conflicts

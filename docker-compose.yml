@@ -6,8 +6,9 @@
 # - .env is mounted read-only; secrets are not baked into the image and are not
 #   visible through `docker inspect` (no env_file / environment copies).
 # - Ports are published on 127.0.0.1 only (not reachable from the network).
-# - Redis is provisioned for the planned cache/session/queue migration; the app
-#   does not use it yet (see the redis service below).
+# - Redis is used for the OTP dual-write. REDIS_PASSWORD is read from the
+#   same read-only .env inside the container, so it never appears in `docker
+#   inspect` or in the process arguments.
 
 name: pinter-smkpo
 
@@ -35,7 +36,8 @@ services:
         target: /var/www/html/storage
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    # Start order only; the app keeps running if Redis is unavailable (not used yet).
+    # Start order only; the app keeps running if Redis is unavailable (OTP keeps
+    # working through the database, Redis only mirrors the hash).
     depends_on:
       redis:
         condition: service_started
@@ -44,10 +46,11 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
 
-  # Planned backend for cache/session/queue. Not used yet: CACHE_DRIVER,
-  # SESSION_DRIVER and QUEUE_CONNECTION in .env are still file/sync, and the app
-  # image has no Redis client (phpredis extension or predis package).
-  # From the app container it is reachable as REDIS_HOST=redis, REDIS_PORT=6379.
+  # OTP dual-write target. REDIS_PASSWORD is read from the read-only .env
+  # mount at startup and written to a 600 config file inside the container, so it
+  # never appears in `docker inspect` or in the process arguments. A password is
+  # strongly recommended; when REDIS_PASSWORD is empty Redis starts WITHOUT auth
+  # (some setups do not need a password) and says so in the log.
   redis:
     image: redis:8.10.2-alpine
     container_name: pinter-smkpo-redis
@@ -55,9 +58,26 @@ services:
     ports:
       - "127.0.0.1:${FORWARD_REDIS_PORT:-6379}:6379"
     volumes:
+      - type: bind
+        source: ./.env
+        target: /run/secrets/app.env
+        read_only: true
       - redis-data:/data
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        redis_password="$$(sed -n 's/^REDIS_PASSWORD=//p' /run/secrets/app.env | head -n1 | tr -d '\r')"
+        : > /tmp/redis.conf
+        chmod 600 /tmp/redis.conf
+        if [ -n "$$redis_password" ] && [ "$$redis_password" != "null" ]; then
+          printf 'requirepass %s\n' "$$redis_password" >> /tmp/redis.conf
+        else
+          echo "PERINGATAN: REDIS_PASSWORD kosong - Redis berjalan TANPA password" >&2
+        fi
+        exec redis-server /tmp/redis.conf
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^REDIS_PASSWORD=//p' /run/secrets/app.env | head -n1 | tr -d '\r') redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 3

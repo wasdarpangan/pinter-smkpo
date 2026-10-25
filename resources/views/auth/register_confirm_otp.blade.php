@@ -36,17 +36,16 @@
             </div>
         @endif
 
-        {!! Form::open(['url' => 'register/verification', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
-        {!! Form::hidden('id', $user->id) !!}
+        {{ html()->form('POST', url('register/verification'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
             <div class="mb-3">
                 <label class="form-label">Nomor WhatsApp <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('phone_number') is-invalid @enderror" name="phone_number" placeholder="Masukkan email atau nomor whatsapp Anda" value="{{ old('phone_number', $user->phone_number) }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)" disabled>
-                <small class="text-muted">Nomor anda sudah tidak aktif ? Perbarui nomor whatsapp anda melalui link : <a href="{{url('register/change_number?id='.$user->id)}}">Edit Nomor</a></small>
+                <small class="text-muted">Nomor anda sudah tidak aktif ? Perbarui nomor whatsapp anda melalui link : <a href="{{url('register/change_number')}}">Edit Nomor</a></small>
                 {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="mb-3">
                 <label class="form-label">Kode OTP <span class="text-danger">*</span></label>
-                <input type="text" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="Masukkan kode OTP Anda" value="{{ old('otp') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
+                <input type="text" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="Masukkan kode OTP Anda" value="" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
                 {!! $errors->first('otp', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="mb-3">
@@ -58,17 +57,16 @@
             <div class="mb-3">
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Verifikasi Akun</button>                
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
 
-        {!! Form::open(['url' => 'register/resend_otp', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
-        {!! Form::hidden('id', $user->id) !!}
+        {{ html()->form('POST', url('register/resend_otp'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
             <hr class="my-4">
             <div class="mb-3">
                 <span class="text-muted" id="timer"></span>
                 <button class="btn btn-outline-secondary btn-block mt-2 login-btn" type="submit" id="btn-resend-otp" disabled>Kirim Kode OTP Ulang</button>
-                <a href="javascript:void(0);" onclick="delete_user('{{$user->id}}')" class="btn btn-warning btn-block login-btn">Hapus Akun</a>
+                <a href="javascript:void(0);" onclick="delete_user()" class="btn btn-warning btn-block login-btn">Hapus Akun</a>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>
@@ -112,61 +110,51 @@
 
         timer({{ $remainingTime }});
 
-        function delete_user(uuid) {
-            if (uuid == '') {
-                swal({
-                    title: "Failed!",
-                    text: "<b>Parameter tidak boleh kosong!</b>",
-                    type: "error",
-                    html: true
-                });
-            } else {
-                swal({
-                    title: "Apakah anda yakin?",
-                    text: 'Akan menghapus akun ini ?',
-                    type: "warning",
-                    showCancelButton: true,
-                    confirmButtonColor: "#2196F3",
-                    confirmButtonText: "Yes",
-                    cancelButtonText: "No",
-                    closeOnConfirm: false,
-                    closeOnCancel: false,
-                    html: true,
-                    showLoaderOnConfirm: true
-                }, function (isConfirm) {
-                    if (isConfirm) {
-                        $.ajax({
-                            url: '{{ url('register/delete') }}',
-                            type: 'get',
-                            data: {
-                                id : uuid,
-                                "_token": "{{ csrf_token() }}",
-                            },
-                            success: function(data) {
-                                swal({
-                                    title: "Success!",
-                                    text: 'Data akun berhasil dihapus!',
-                                    type: "success",
-                                    html: true,
-                                }, function(){
-                                    var url = '{{ url('/register') }}';
-                                    location.href = url;
-                                });
-                            },
-                            error:function (exception) {
-                                swal("Gagal", " Gagal memproses, "+exception.statusText+" !", "error");
-                            }
-                        });
-                    } else {
-                        swal({
-                            title: "Cancel!",
-                            text: "Proses dibatalkan !",
-                            type: "error",
-                            timer: 2500
-                        });
-                    }
-                });
-            }
+        function delete_user() {
+            swal({
+                title: "Apakah anda yakin?",
+                text: 'Akan menghapus akun ini ?',
+                type: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#2196F3",
+                confirmButtonText: "Yes",
+                cancelButtonText: "No",
+                closeOnConfirm: false,
+                closeOnCancel: false,
+                html: true,
+                showLoaderOnConfirm: true
+            }, function (isConfirm) {
+                if (isConfirm) {
+                    $.ajax({
+                        url: '{{ url('register/delete') }}',
+                        type: 'post',
+                        data: {
+                            "_token": "{{ csrf_token() }}",
+                        },
+                        success: function(data) {
+                            swal({
+                                title: "Success!",
+                                text: 'Data akun berhasil dihapus!',
+                                type: "success",
+                                html: true,
+                            }, function(){
+                                var url = '{{ url('/register') }}';
+                                location.href = url;
+                            });
+                        },
+                        error:function (exception) {
+                            swal("Gagal", " Gagal memproses, "+exception.statusText+" !", "error");
+                        }
+                    });
+                } else {
+                    swal({
+                        title: "Cancel!",
+                        text: "Proses dibatalkan !",
+                        type: "error",
+                        timer: 2500
+                    });
+                }
+            });
         }
     </script>
 @endsection

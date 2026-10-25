@@ -66,7 +66,8 @@ function intervalTime($datetime) {
 
 function getDiffInDays($datetime1, $datetime2=null) {
     if (is_null($datetime2)) $datetime2 = Carbon::now();
-    $result = Carbon::parse($datetime1)->diffInDays($datetime2);
+    // Whole days, always positive: Carbon 3 returns a signed float.
+    $result = (int) Carbon::parse($datetime1)->diffInDays($datetime2, true);
     return $result;
 }
 

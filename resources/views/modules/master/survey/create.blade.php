@@ -15,34 +15,34 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'create')
-                    {!! Form::open(['url' => 'master/survey/store', 'method' => 'post', 'id' => 'my-form']) !!}
+                    {{ html()->form('POST', url('master/survey/store'))->attributes(['id' => 'my-form'])->open() }}
                 @else
-                    {!! Form::model($data, ['url' => 'master/survey/update', 'method' => 'post', 'id' => 'my-form']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('master/survey/update'))->attributes(['id' => 'my-form'])->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif
                 <div class="row mb-3">
                     <div class="col-md-12">
                         <label class="form-label font-weight-bold">Label Survey <span class="text-danger">*</span></label>
-                        {!! Form::text('label', null, ['class' => $errors->has('label') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Label Survey']) !!}
+                        {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Label Survey']) }}
                         {!! $errors->first('label', '<div class="invalid-feedback">:message</div>') !!}
                     </div>
                 </div>
                 <div class="row mb-3">
                     <div class="col-md-6">
                         <label class="form-label font-weight-bold">Jenis Survey <span class="text-danger">*</span></label>
-                        {!! Form::select('type', ['Skala' => 'Skala', 'Free Text' => 'Free Text'], null, ['class' => $errors->has('type') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Choose...']) !!}
+                        {{ html()->select('type', ['Skala' => 'Skala', 'Free Text' => 'Free Text'], null)->attributes(['class' => $errors->has('type') ? 'form-control is-invalid' : 'form-control'])->placeholder('Choose...') }}
                         {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
                     </div>
                     <div class="col-md-6">
                         <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
-                        {!! Form::number('order', $order, ['class' => $errors->has('order') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Urutan', 'required']) !!}
+                        {{ html()->number('order', $order)->attributes(['class' => $errors->has('order') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Urutan', 'required']) }}
                         {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
                     </div>
                 </div>
                 <div>
                     <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>            

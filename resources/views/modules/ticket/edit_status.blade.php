@@ -14,8 +14,8 @@
                 <h2>Form Ubah Status Tiket Pelaporan</h2>
             </div>
             <div class="statement_content">
-                {!! Form::model($data, ['url' => 'ticket/update_status', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                {!! Form::hidden('id', $data->id) !!}
+                {{ html()->modelForm($data, 'POST', url('ticket/update_status'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                {{ html()->hidden('id', $data->id) }}
                 <div class="row mb-3">
                     <div class="col-md-12">
                         <span class="font-weight-bold">Judul</span>
@@ -47,7 +47,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Status <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('status') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('status', ['OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'], null, ['class' => $errors->has('status') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..']) !!}
+                                {{ html()->select('status', ['OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'], null)->attributes(['class' => $errors->has('status') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Choose ...</div>
                                 <div class="menu" tabindex="-1">
@@ -65,7 +65,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Hasil Tindak Lanjut</label>
                             <div class="ui left icon form swdh19">
-                                {!! Form::textArea('respond', null, ['class' => $errors->has('respond') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore','autocomplete'=>"off", 'placeholder' => 'Hasil Tindak Lanjut', 'rows' => '5']) !!}
+                                {{ html()->textarea('respond', null)->attributes(['class' => $errors->has('respond') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Hasil Tindak Lanjut', 'rows' => '5']) }}
                             </div>
                             {!! $errors->first('respond', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -75,7 +75,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('ticket/list') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

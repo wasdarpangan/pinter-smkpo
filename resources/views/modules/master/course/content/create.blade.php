@@ -15,10 +15,10 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'create')
-                    {!! Form::open(['url' => 'master/course/'.$course->id.'/content/store', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
+                    {{ html()->form('POST', url('master/course/'.$course->id.'/content/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
                 @else
-                    {!! Form::model($data, ['url' => 'master/course/'.$course->id.'/content/update', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/content/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif       
                 @if ($exist)
                     <div class="row mb-2">
@@ -35,7 +35,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('order', $order, ['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan','autocomplete'=>"off", 'required']) !!}
+                                {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off", 'required']) }}
                             </div>
                             {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -44,7 +44,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Judul Materi <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('title', null, ['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Materi','autocomplete'=>"off", 'required']) !!}
+                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Materi', 'autocomplete' => "off", 'required']) }}
                             </div>
                             {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -55,7 +55,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Deskripsi <span class="text-danger">*</span></label>
                             <div class="ui left icon form swdh19">
-                                {!! Form::textArea('description', null, ['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore','autocomplete'=>"off", 'placeholder' => 'Deskripsi Materi', 'rows' => '5']) !!}
+                                {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Deskripsi Materi', 'rows' => '5']) }}
                             </div>
                             {!! $errors->first('description', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -66,7 +66,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Tipe <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('type', ['video' => 'video', 'pdf' => 'pdf', 'ppt' => 'ppt', 'word' => 'word', 'iframe' => 'iframe'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..', 'required', 'id' => 'input-type-prop']) !!}
+                                {{ html()->select('type', ['video' => 'video', 'pdf' => 'pdf', 'ppt' => 'ppt', 'word' => 'word', 'iframe' => 'iframe'], null)->attributes(['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'required', 'id' => 'input-type-prop'])->placeholder('Choose ..') }}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Choose ...</div>
                                 <div class="menu" tabindex="-1">
@@ -90,7 +90,7 @@
                             @endif
                             <div class="ui search focus">
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::file('file', ['class' => $errors->has('file') ? 'form-control is-invalid' : 'form-control', 'id' => 'input-file-prop']) !!}
+                                    {{ html()->file('file')->attributes(['class' => $errors->has('file') ? 'form-control is-invalid' : 'form-control', 'id' => 'input-file-prop']) }}
                                 </div>
                                 <small class="text-muted">Upload file dalam bentuk <span id="filetype-label">video/pdf/ppt/pptx/doc/docx</span>, max 50 MB!</small>
                                 {!! $errors->first('file', '<div class="invalid-feedback">:message</div>') !!}
@@ -100,7 +100,7 @@
                             <div class="ui search focus">
                                 <label class="form-label font-weight-bold">Tautan Iframe Materi <span class="text-danger">*</span></label>
                                 <div class="ui left icon input swdh19">
-                                    {!! Form::text('link', null, ['class' => $errors->has('link') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore','placeholder' => 'Link Iframe Materi', 'id' => 'input-link-prop','autocomplete'=>"off"]) !!}
+                                    {{ html()->text('link', null)->attributes(['class' => $errors->has('link') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Link Iframe Materi', 'id' => 'input-link-prop', 'autocomplete' => "off"]) }}
                                 </div>
                                 {!! $errors->first('link', '<div class="invalid-feedback">:message</div>') !!}
                             </div>
@@ -110,7 +110,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Durasi Iframe Materi <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('duration_iframe', $duration_iframe, ['class' => $errors->has('duration_iframe') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore',  'placeholder' => 'Cth : 120', 'id' => 'input-duration-iframe-prop','autocomplete'=>"off"]) !!}
+                                {{ html()->text('duration_iframe', $duration_iframe)->attributes(['class' => $errors->has('duration_iframe') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Cth : 120', 'id' => 'input-duration-iframe-prop', 'autocomplete' => "off"]) }}
                             </div>
                             <small class="text-muted">Menit</small>
                             {!! $errors->first('duration_iframe', '<div class="invalid-feedback">:message</div>') !!}
@@ -121,7 +121,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('master/course/'.$course->id.'/content/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

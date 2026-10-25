@@ -28,10 +28,22 @@
             </div>
         @endif
 
-        {!! Form::open(['url' => 'register', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form', 'files' => true]) !!}
+        @if (session()->has('warning'))
+            <div class="alert alert-warning alert-dismissible fade show text-left" role="alert">
+                <h3 class="alert-heading mb-1">Perhatian!</h3>
+                {!! session('warning') !!}
+                <br><a href="{{ url('login') }}" class="alert-link">Masuk ke halaman Login</a>
+                &middot; <a href="{{ url('password/reset') }}" class="alert-link">Lupa Password</a>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
+        {{ html()->form('POST', url('register'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}
             <div class="ui search focus mt-15">
                 <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                    {!! Form::select('type', $data['type_regis'], null, ['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '','id'=>'type', 'placeholder' => '- Pilih Jenis Pendaftaran-']) !!}
+                    {{ html()->select('type', $data['type_regis'], null)->attributes(['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '', 'id' => 'type'])->placeholder('- Pilih Jenis Pendaftaran-') }}
                     <i class="dropdown icon"></i>
                     <div class="default text">Pilih Jenis Pendaftaran</div>
                     <div class="menu" tabindex="-1">
@@ -44,7 +56,7 @@
             </div>
             <div class="ui search focus mt-15" id="regis_type_detail" style="display: none;">
                 <div class="ui hj145 dropdown prompt srch_explore @error('type_detail') is-invalid @enderror selection" style="width:100%">
-                    {!! Form::select('type_detail', $data['type_regis_detail'], null, ['class' => $errors->has('type_detail') ? 'prompt srch_explore is-invalid' : '','id'=>'type_detail', 'placeholder' => '- Pilih Jenis Pelaku Usaha-']) !!}
+                    {{ html()->select('type_detail', $data['type_regis_detail'], null)->attributes(['class' => $errors->has('type_detail') ? 'prompt srch_explore is-invalid' : '', 'id' => 'type_detail'])->placeholder('- Pilih Jenis Pelaku Usaha-') }}
                     <i class="dropdown icon"></i>
                     <div class="default text">Pilih Jenis Pelaku Usaha</div>
                     <div class="menu" tabindex="-1">
@@ -222,7 +234,7 @@
             <div class="ui search focus mt-15">
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Kirim</button>
             </div>
-        {!! Form::close() !!}
+        {{ html()->closeModelForm() }}
         <p class="mb-0 mt-30">Sudah memiliki akun? <a href="{{ url('/') }}">Masuk</a></p>
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>

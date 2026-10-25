@@ -76,11 +76,17 @@ function getUrlEndPointWhatsappPhone() {
 }
 
 function getTelegramBotToken() {
-    return env('TELEGRAM_BOT_TOKEN', '');
+    return config('services.telegram.bot_token', '');
 }
 
 function getTelegramChatId() {
-    return env('TELEGRAM_CHAT_ID', '');
+    return config('services.telegram.chat_id', '');
+}
+
+function isTelegramConfigured() {
+    // `!empty()` on purpose: TELEGRAM_CHAT_ID=null / empty must mean "not configured",
+    // otherwise non-production picks Telegram and every send fails.
+    return !empty(getTelegramBotToken()) && !empty(getTelegramChatId());
 }
 
 function getTelegramApiUrl() {
@@ -260,11 +266,13 @@ function nameSecret($full_name) {
 }
 
 function sumTotalLearnByGroupUser($id,$type,$year = null){
-    $model = DB::select(DB::raw(" select *,(avg_post-avg_pre) as enhancement from (
+    // Bound parameter: DB::raw() can no longer be passed to DB::select() since
+    // Laravel 10, and the id must never be concatenated into the SQL.
+    $model = DB::select(" select *,(avg_post-avg_pre) as enhancement from (
             select count( * ) as total,sum( score_pre ) as pre,sum( score_pre ) / count( * ) as avg_pre,sum( score_post ) as post,sum( score_post ) / count( * ) as avg_post 
-            from course_users where status='Selesai' and course_id='".$id."'
+            from course_users where status='Selesai' and course_id=?
             group by course_id
-            )t"));
+            )t", [(string) $id]);
 
     if($type == 'total'){
         return !empty($model[0]->total) ? $model[0]->total : '';

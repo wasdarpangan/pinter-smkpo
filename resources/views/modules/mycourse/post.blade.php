@@ -34,11 +34,11 @@
     </div>  
     <div class="col-md-9">
         <div class="top_countries">
-            {!! Form::open(['url' => 'mycourse/answer_save', 'method' => 'POST','id' => 'my-form']) !!}
-            {!! Form::hidden('cu_id', $cu->id) !!}
-            {!! Form::hidden('cuq_id', $question->id) !!}
-            {!! Form::hidden('category', $quiz->category) !!}
-            {!! Form::hidden('quiz_time', null, ['id' => 'quiz_time']) !!}
+            {{ html()->form('POST', url('mycourse/answer_save'))->attributes(['id' => 'my-form'])->open() }}
+            {{ html()->hidden('cu_id', $cu->id) }}
+            {{ html()->hidden('cuq_id', $question->id) }}
+            {{ html()->hidden('category', $quiz->category) }}
+            {{ html()->hidden('quiz_time', null)->attributes(['id' => 'quiz_time']) }}
             <div class="statement_content" style="padding: 20px;">
                 <div class="row">
                     <div class="col-md-1">
@@ -74,7 +74,7 @@
                     </div>
                 </div>
             </div>
-            {!! Form::close() !!}
+            {{ html()->closeModelForm() }}
         </div>
     </div>            
 </div>

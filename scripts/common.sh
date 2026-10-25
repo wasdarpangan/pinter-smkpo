@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Shared helpers for setup.sh, run.sh, build.sh and stop.sh.
-# Compatible with bash 3.2 (default on macOS), so no associative arrays or ${var,,}.
+# Shared helpers for setup.sh, run.sh, build.sh, stop.sh, backup.sh and restore.sh.
+#
+# Portability (macOS, Ubuntu, elementary OS and other Linux distributions):
+#   - bash 3.2 compatible (macOS default): no associative arrays, no ${var,,},
+#     no empty "${array[@]}" expansions under `set -u`.
+#   - Only POSIX tools that behave the same with BSD and GNU userlands; optional
+#     tools (lsof, ss, curl, wget) always have a fallback.
 #
 # Security rules followed by every helper:
 #   - .env is parsed as plain text, never `source`d (sourcing would execute code).
@@ -15,7 +20,12 @@ ENV_FILE="$PROJECT_ROOT/.env"
 ENV_EXAMPLE_FILE="$PROJECT_ROOT/.env.example"
 
 # Runtime versions; keep in sync with Dockerfile and composer.json.
-REQUIRED_PHP_MINOR="8.3"
+REQUIRED_PHP_MINOR="8.4"
+# First 8.4 release with the fixes for CVE-2026-109618 / CVE-2026-109619.
+SECURE_PHP_VERSION="8.4.27"
+# Fixed release per branch; anything older on the same branch (or an older
+# branch) is vulnerable.
+SECURE_PHP_RELEASES="8.2.35 8.3.36 8.4.27 8.5.12"
 COMPOSER_VERSION="2.10.3"
 COMPOSER_SHA256="7a2d379d5b8ffdaa028580ef26494c36d2feef4b178d3dd1473a4dbc5e17c8d6"
 
@@ -106,7 +116,7 @@ app_port_from_env() {
     printf '%s' "${port:-8000}"
 }
 
-# Returns success when the given PHP binary is version 8.3.x.
+# Returns success when the given PHP binary is version 8.4.x.
 is_supported_php() {
     local php_bin="$1" version
     [ -x "$php_bin" ] || return 1
@@ -114,7 +124,24 @@ is_supported_php() {
     [ "$version" = "$REQUIRED_PHP_MINOR" ]
 }
 
-# Finds a PHP 8.3 binary from Homebrew, MacPorts, Linux packages or PATH.
+# Returns success when the given PHP binary is at least SECURE_PHP_VERSION.
+# The fixed release is compared within the binary's own minor branch, so e.g.
+# 8.5.11 is not accepted just because it is newer than 8.4.27.
+is_secure_php() {
+    local php_bin="$1" version minor release
+    version="$("$php_bin" -r 'echo PHP_VERSION;' 2>/dev/null)" || return 1
+    minor="${version%.*}"
+    for release in $SECURE_PHP_RELEASES; do
+        if [ "${release%.*}" = "$minor" ]; then
+            "$php_bin" -r "exit(version_compare(PHP_VERSION, '$release', '>=') ? 0 : 1);" 2>/dev/null
+            return
+        fi
+    done
+    # Branches newer than the list are released after the fix; older ones are EOL.
+    "$php_bin" -r "exit(version_compare(PHP_VERSION, '8.6.0', '>=') ? 0 : 1);" 2>/dev/null
+}
+
+# Finds a PHP 8.4 binary from Homebrew, MacPorts, Linux packages or PATH.
 # PINTER_PHP_BIN can point to a specific binary.
 resolve_php_bin() {
     local candidate brew_prefix
@@ -187,16 +214,19 @@ ensure_public_storage_link() {
 # Docker Compose project name; keep in sync with `name:` in docker-compose.yml.
 COMPOSE_PROJECT_NAME_VALUE="pinter-smkpo"
 
-# Returns success when something listens on the given TCP port of this machine.
+# Oldest Docker Compose v2 release verified with docker-compose.yml.
+MINIMUM_COMPOSE_VERSION="2.20.0"
+
+# PostgreSQL client image for backup.sh/restore.sh; its major version must match the
+# database server (Neon runs PostgreSQL 18).
+POSTGRES_CLIENT_IMAGE="postgres:18.6-trixie"
+
+# Returns success when something accepts TCP connections on 127.0.0.1:<port>.
+# A connection test works the same on macOS and Linux, needs no extra tools and,
+# unlike lsof/ss without root, also sees ports held by other users' processes.
 is_port_in_use() {
     local port="$1"
-    if command_exists lsof; then
-        lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1
-    elif command_exists nc; then
-        nc -z 127.0.0.1 "$port" >/dev/null 2>&1
-    else
-        (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null
-    fi
+    (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null
 }
 
 # Prints the running Docker container that publishes the host port as
@@ -208,32 +238,137 @@ docker_container_on_port() {
         | grep -E ":${port}->" | head -n 1 | cut -d'|' -f1,2 || true
 }
 
-# Prints a short description of a non-Docker process listening on the port.
+# Prints a short description of a non-Docker process listening on the port
+# (best effort: process names of other users are only visible to root).
 host_process_on_port() {
-    local port="$1"
+    local port="$1" description=""
     if command_exists lsof; then
-        lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 { print $1 " (pid " $2 ")" }'
+        description="$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 { print $1 " (pid " $2 ")" }')"
     fi
+    if [ -z "$description" ] && command_exists ss; then
+        description="$(ss -ltnpH "sport = :$port" 2>/dev/null | sed -nE 's/.*users:\(\("([^"]+)",pid=([0-9]+).*/\1 (pid \2)/p' | head -n 1)"
+    fi
+    printf '%s' "$description"
 }
 
-# Chooses "docker compose" (v2 plugin) or the legacy "docker-compose" binary.
-resolve_compose_command() {
-    if command_exists docker && docker compose version >/dev/null 2>&1; then
-        printf '%s' "docker compose"
-    elif command_exists docker-compose; then
-        printf '%s' "docker-compose"
-    else
-        return 1
+# Explains who holds a port, so the user knows what to stop.
+describe_port_owner() {
+    local port="$1" owner process
+    owner="$(docker_container_on_port "$port")"
+    if [ -n "$owner" ]; then
+        printf 'Docker container "%s" (project "%s")' "${owner%%|*}" "${owner#*|}"
+        return
     fi
+    process="$(host_process_on_port "$port")"
+    printf '%s' "${process:-another process}"
+}
+
+# Prints the HTTP status code of a URL ("000" when unreachable).
+# Uses curl, then wget, then a plain bash /dev/tcp request (http only).
+http_status_code() {
+    local url="$1" status host_port host port path
+    if command_exists curl; then
+        status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" 2>/dev/null || true)"
+    elif command_exists wget; then
+        status="$(wget -q -S -O /dev/null -T 5 -t 1 --max-redirect=0 "$url" 2>&1 | awk '/^  HTTP\// { code = $2 } END { print code }')"
+    else
+        host_port="${url#http://}"; host_port="${host_port%%/*}"
+        host="${host_port%%:*}"; port="${host_port##*:}"; [ "$port" = "$host_port" ] && port=80
+        path="/${url#http://*/}"; [ "$path" = "/$url" ] && path="/"
+        status="$( (exec 3<>"/dev/tcp/$host/$port" && printf 'GET %s HTTP/1.0\r\nHost: %s\r\n\r\n' "$path" "$host" >&3 && head -n 1 <&3) 2>/dev/null | awk '{ print $2 }')"
+    fi
+    printf '%s' "${status:-000}"
+}
+
+# Returns success when version $1 is greater than or equal to version $2.
+# Compares major.minor.patch numerically; missing parts count as 0 and
+# suffixes such as "2.40.3+ds1" (Ubuntu packages) are ignored.
+version_at_least() {
+    awk -v current="$1" -v required="$2" 'BEGIN {
+        split(current, c, "."); split(required, r, ".")
+        for (i = 1; i <= 3; i++) {
+            if ((c[i] + 0) > (r[i] + 0)) exit 0
+            if ((c[i] + 0) < (r[i] + 0)) exit 1
+        }
+        exit 0
+    }'
+}
+
+# Chooses Docker Compose v2: the "docker compose" plugin or a standalone v2 binary.
+# Compose v1 (docker-compose 1.x, still packaged by Ubuntu) cannot read docker-compose.yml.
+resolve_compose_command() {
+    local candidate version
+    for candidate in "docker compose" "docker-compose"; do
+        # shellcheck disable=SC2086
+        version="$($candidate version --short 2>/dev/null | sed -E 's/^v//')" || continue
+        [ -n "$version" ] || continue
+        if version_at_least "$version" "$MINIMUM_COMPOSE_VERSION"; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+        log_warn "Found $candidate $version; Docker Compose $MINIMUM_COMPOSE_VERSION or newer is required."
+    done
+    log_error "Docker Compose v2 ($MINIMUM_COMPOSE_VERSION+) not found."
+    case "$(uname -s)" in
+        Darwin) log_error "macOS: update Docker Desktop, or install it with: brew install docker-compose / sudo port install docker-compose" ;;
+        *) log_error "Ubuntu/elementary OS: sudo apt install docker-compose-v2 (or docker-compose-plugin from Docker's apt repository)" ;;
+    esac
+    return 1
 }
 
 # Stops early when Docker or its daemon is unavailable, with platform hints.
 require_docker() {
-    command_exists docker || fail "Docker CLI not found. Install Docker Desktop, Colima or Docker Engine first."
-    if ! docker info >/dev/null 2>&1; then
+    local docker_error
+    command_exists docker || fail "Docker CLI not found. Install Docker Desktop, Colima (macOS) or Docker Engine (Linux) first."
+    docker_error="$(docker info 2>&1 >/dev/null)" && return 0
+    case "$docker_error" in
+        *"permission denied"*)
+            fail "No permission to use Docker. Add your user to the docker group: sudo usermod -aG docker \"\$USER\" (then log out and in again)." ;;
+    esac
+    if [ "$(uname -s)" = "Darwin" ]; then
         if command_exists colima; then
-            fail "Docker daemon is not running. Start it with: colima start"
+            fail "Docker daemon is not running. Start it with: colima start (or start Docker Desktop)"
         fi
-        fail "Docker daemon is not running. Start Docker Desktop or the docker service."
+        fail "Docker daemon is not running. Start Docker Desktop."
     fi
+    fail "Docker daemon is not running. Start it with: sudo systemctl start docker"
+}
+
+# Reads the DB_* settings from .env for backup.sh/restore.sh into DATABASE_HOST,
+# DATABASE_PORT, DATABASE_NAME, DATABASE_USER and DATABASE_PASSWORD.
+# DATABASE_DOCKER_HOST/DATABASE_DOCKER_NETWORK_FLAGS hold what a short-lived
+# client container needs to reach that database.
+read_database_settings() {
+    [ -f "$ENV_FILE" ] || fail ".env not found. Run ./setup.sh first."
+    DATABASE_HOST="$(read_env_value DB_HOST)"
+    DATABASE_PORT="$(read_env_value DB_PORT)"
+    DATABASE_PORT="${DATABASE_PORT:-5432}"
+    DATABASE_NAME="$(read_env_value DB_DATABASE)"
+    DATABASE_USER="$(read_env_value DB_USERNAME)"
+    DATABASE_PASSWORD="$(read_env_value DB_PASSWORD)"
+    if [ -z "$DATABASE_HOST" ] || [ -z "$DATABASE_NAME" ] || [ -z "$DATABASE_USER" ]; then
+        fail "DB_HOST, DB_DATABASE and DB_USERNAME must be set in .env."
+    fi
+    # Inside a container, localhost is the container itself:
+    # - Linux: share the host network, so 127.0.0.1 is the host (a local PostgreSQL
+    #   usually listens on loopback only and is not reachable via the bridge).
+    # - macOS (Docker Desktop/Colima): host.docker.internal reaches the Mac's localhost.
+    DATABASE_DOCKER_HOST="$DATABASE_HOST"
+    DATABASE_DOCKER_NETWORK_FLAGS=""
+    if is_local_host "$DATABASE_HOST"; then
+        if [ "$(uname -s)" = "Linux" ]; then
+            DATABASE_DOCKER_NETWORK_FLAGS="--network=host"
+        else
+            DATABASE_DOCKER_HOST="host.docker.internal"
+            DATABASE_DOCKER_NETWORK_FLAGS="--add-host=host.docker.internal:host-gateway"
+        fi
+    fi
+}
+
+# Returns success when the host name points to this machine (127.0.0.1/localhost/::1).
+is_local_host() {
+    case "$1" in
+        localhost|127.0.0.1|::1) return 0 ;;
+        *) return 1 ;;
+    esac
 }

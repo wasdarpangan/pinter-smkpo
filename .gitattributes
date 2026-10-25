@@ -1,5 +1,8 @@
 * text=auto
 
+# Shell scripts must keep LF endings on every OS (CRLF breaks bash).
+*.sh text eol=lf
+
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html

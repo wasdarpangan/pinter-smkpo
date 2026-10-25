@@ -3,6 +3,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
+    @include('partials.verify_email_banner')
     <div class="row">
         @include('layouts.notification')
     </div>

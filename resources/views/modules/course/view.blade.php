@@ -305,13 +305,13 @@
                                 <div class="col-md-12 bootstrap snippets">
                                     <div class="panel">
                                         <div class="panel-body">
-                                            {!! Form::open(['url' => 'course/comment', 'method' => 'post', 'id' => 'my-form']) !!}
-                                            {!! Form::hidden('id', $course->id) !!}
+                                            {{ html()->form('POST', url('course/comment'))->attributes(['id' => 'my-form'])->open() }}
+                                            {{ html()->hidden('id', $course->id) }}
                                             <textarea required class="form-control" name="comment" rows="2" placeholder="Apa pendapat anda?"></textarea>
                                             <div class="mar-top clearfix">
                                                 <button class="btn btn-sm btn-primary pull-right" type="submit"><i class="fa fa-pencil fa-fw"></i> Bagikan</button>
                                             </div>
-                                            {!! Form::close() !!}
+                                            {{ html()->closeModelForm() }}
                                         </div>
                                     </div>
                                     <div class="panel">

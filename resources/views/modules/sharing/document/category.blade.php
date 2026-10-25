@@ -15,18 +15,18 @@
             </div>
             <div class="statement_content">
                 @if ($action == 'category')
-                    {!! Form::open(['url' => 'sharing/document/store-category', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                    {!! Form::hidden('id', $parent_id) !!}
+                    {{ html()->form('POST', url('sharing/document/store-category'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                    {{ html()->hidden('id', $parent_id) }}
                 @else
-                    {!! Form::model($data, ['url' => 'sharing/document/update-category', 'method' => 'post', 'id' => 'my-form', 'files' => 'true']) !!}
-                    {!! Form::hidden('id', $data->id) !!}
+                    {{ html()->modelForm($data, 'POST', url('sharing/document/update-category'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
+                    {{ html()->hidden('id', $data->id) }}
                 @endif
                 <div class="row mb-3">                    
                     <div class="col-md-9">
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Nama Dokumen <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {!! Form::text('title', null, ['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kategori Dokumen','autocomplete'=>"off"]) !!}
+                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kategori Dokumen', 'autocomplete' => "off"]) }}
                             </div>
                             {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
@@ -35,7 +35,7 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">Kategori <span class="text-danger">*</span></label>
                             <div class="ui hj145 dropdown prompt srch_explore @error('category') is-invalid @enderror selection" style="width:100%">
-                                {!! Form::select('category', $list['category'], null, ['class' => $errors->has('category') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Choose ..']) !!}
+                                {{ html()->select('category', $list['category'], null)->attributes(['class' => $errors->has('category') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
                                 <i class="dropdown icon"></i>
                                 <div class="default text">Choose ...</div>
                                 <div class="menu" tabindex="-1">
@@ -52,7 +52,7 @@
                     <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
                     <a class="btn btn-primary" href="{{ url('/sharing/document/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>

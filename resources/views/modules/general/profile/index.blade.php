@@ -3,6 +3,7 @@
 @section('title', 'My Profile')
 
 @section('content')
+@include('partials.verify_email_banner')
 <div class="_216b01">
     <div class="container-fluid">			
         <div class="row justify-content-md-center">

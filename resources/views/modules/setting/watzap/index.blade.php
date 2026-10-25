@@ -26,25 +26,15 @@
                     <div class="col-xl-12">
                         <div class="top_countries">
                             <div class="statement_content">
-                                {!! Form::model($data, [
-                                    'url' => 'setting/watzap/update',
-                                    'method' => 'post',
-                                    'autocomplete' => 'off',
-                                    'id' => 'my-form',
-                                    'files' => 'true',
-                                ]) !!}
-                                {!! Form::hidden('id', $data->id) !!}
+                                {{ html()->modelForm($data, 'POST', url('setting/watzap/update'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}
+                                {{ html()->hidden('id', $data->id) }}
                                 <div class="row mb-4">
                                     <label for="horizontal-email-input" class="col-sm-3 col-form-label">Api Key <span
                                             class="text-danger">*</span></label>
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('api_key_watzap', null, [
-                                                    'class' => $errors->has('api_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore',
-                                                    'id' => 'code_token',
-                                                    'placeholder' => 'Api Key',
-                                                ]) !!}
+                                                {{ html()->text('api_key_watzap', null)->attributes(['class' => $errors->has('api_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'id' => 'code_token', 'placeholder' => 'Api Key']) }}
                                             </div>
                                             {!! $errors->first('api_key_watzap', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -57,10 +47,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('number_key_watzap', null, [
-                                                    'class' => $errors->has('number_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore',
-                                                    'placeholder' => 'Number Key',
-                                                ]) !!}
+                                                {{ html()->text('number_key_watzap', null)->attributes(['class' => $errors->has('number_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Number Key']) }}
                                             </div>
                                             {!! $errors->first('number_key_watzap', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -99,7 +86,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                {!! Form::close() !!}
+                                {{ html()->closeModelForm() }}
                             </div>
                         </div>
                     </div>

@@ -5,15 +5,14 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
+use App\Jobs\SendOtpMessage;
 use App\Models\User;
+use App\Services\Otp\EmailChannel;
+use App\Services\Otp\OtpSender;
+use App\Services\Otp\OtpService;
 
 class ForgotPasswordController extends Controller
 {
-    public function __construct()
-    {
-        $this->isNotProduction = isNotProduction();
-    }
-
     public function showLinkRequestForm()
     {
         return view('auth.passwords.email');
@@ -84,140 +83,97 @@ class ForgotPasswordController extends Controller
     public function sendOTP(Request $request)
     {
         $request->validate([
-            'phone_number' => 'required',
+            'phone_number' => 'required|string',
             'g-recaptcha-response' => 'required|captcha',
         ], [
             'required' => 'Wajib diisi!',
+            'string' => 'Format tidak valid!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
         ]);
 
         $phoneNumber = getTextSanitation($request->phone_number);
         $user = User::where('phone_number', $phoneNumber)->whereNull('deleted_at')->first();
-        if ($user) {
-            do {
-                $otp = random_int(100000, 999999);
-                $exist = User::where('otp', $otp)->exists();
-            } while ($exist);
 
-            $user->otp           = $otp;
-            $user->save();
+        // A registered and an unknown number must be indistinguishable. Both
+        // store the number in the session (never in the URL) and answer with the
+        // same message, whatever happens behind the scenes; the real outcome only
+        // goes to the activity log.
+        session(['reset_phone' => $phoneNumber]);
+        $this->startResetOtpWindow();
 
-            $phone_number = $user->phone_number;
-            $message_otp = "*Halo Sobat ".config('app.name')."*\n\nKode verifikasi (OTP) kamu: *".$otp."*\nSsst ini kode rahasia. Demi keamanan akunmu, jangan kasih kode ini ke siapapun.\n\nPesan ini otomatis, tidak perlu dibalas.";
+        $otpService = app(OtpService::class);
+        $sender     = app(OtpSender::class);
+        $purpose    = OtpService::PURPOSE_RESET_PASSWORD;
 
-            $deliveryResult = $this->sendOtpNotification($phone_number, $message_otp);
+        if (!$user) {
+            $sender->logAttempt('reset password', getOtpChannel(), $phoneNumber, false, 'Nomor telepon tidak ditemukan');
+        } elseif (!in_array($user->status, ['Aktif', 'Pengajuan'], true)) {
+            // Kode reset hanya untuk akun Aktif dan pendaftaran yang belum selesai
+            // (Pengajuan, yang lupa password sehingga tidak bisa login untuk
+            // melanjutkan). Akun lain tidak dikirimi kode; respons ke user tetap generik.
+            $sender->logAttempt('reset password', getOtpChannel(), $phoneNumber, false, 'Status akun tidak bisa reset password (status: '.$user->status.')');
+        } elseif ($otpService->resendWaitingSeconds($user, $purpose) <= 0) {
+            $otp = $otpService->issue($user, $purpose);
 
-            $this->logOtpRequest($phone_number, $deliveryResult['channel'], $deliveryResult['success'], $deliveryResult['message']);
-
-            if (!$deliveryResult['success']) {
-                $user->otp = null;
-                $user->save();
-
-                return back()
-                    ->with('failed', 'OTP gagal dikirim. Silakan coba beberapa saat lagi.')
-                    ->withInput();
-            }
-
-            return redirect('password/confirm_otp?phone='.$user->phone_number);
-        } else {
-            $this->logOtpRequest($phoneNumber, $this->isNotProduction ? 'telegram' : 'whatsapp', false, 'Nomor telepon tidak ditemukan');
-
-            return back()->with('failed', 'Nomor telepon tidak ditemukan!')->withInput();
+            // The response is generic, so the send itself may run in a
+            // queue. With QUEUE_CONNECTION=sync it behaves exactly like the inline
+            // send it replaced. The resend cooldown is set here at dispatch time
+            // so a long queue cannot be used to request codes repeatedly.
+            dispatch(SendOtpMessage::withCode($phoneNumber, OtpService::PURPOSE_RESET_PASSWORD, $otp, 'reset password', $user->id));
+            $otpService->markResendCooldown($user, $purpose);
         }
+
+        return redirect('password/confirm_otp')->with('success', 'Jika nomor tersebut terdaftar, kode OTP akan dikirim ke nomor Anda.');
     }
 
-    protected function sendOtpNotification($phoneNumber, $messageOtp)
+    /**
+     * "Kirim kode ke email": hanya untuk akun Aktif dengan email yang sudah
+     * terverifikasi dan bila channel email benar-benar tersedia. Dicek ulang di
+     * server, bukan hanya dengan menyembunyikan tombol.
+     */
+    public function sendOtpEmail(Request $request)
     {
-        $channel = $this->isNotProduction ? 'telegram' : 'whatsapp';
+        $phoneNumber = getTextSanitation(session('reset_phone'));
+        $user = $phoneNumber
+            ? User::where('phone_number', $phoneNumber)->whereNull('deleted_at')->first()
+            : null;
 
-        try {
-            if ($this->isNotProduction) {
-                $response = sendTelegramMessage($messageOtp);
-            } else {
-                $response = sendMessageWa(getTokenWhatsapp(), $phoneNumber, $messageOtp);
-            }
-        } catch (\Throwable $throwable) {
-            return [
-                'success' => false,
-                'channel' => $channel,
-                'message' => $throwable->getMessage(),
-            ];
+        $otpService = app(OtpService::class);
+        $purpose    = OtpService::PURPOSE_RESET_PASSWORD;
+
+        // Pesan tetap generik: permintaan yang tidak memenuhi syarat tidak
+        // dibedakan dari yang sah.
+        $message = 'Jika nomor terdaftar dan email sudah terverifikasi, kode OTP akan dikirim ke email.';
+
+        if ($phoneNumber) {
+            $this->startResetOtpWindow();
         }
 
-        return [
-            'success' => $this->isOtpDeliverySuccessful($channel, $response),
-            'channel' => $channel,
-            'message' => $this->getOtpDeliveryMessage($channel, $response),
-        ];
+        if ($user
+            && $user->status === 'Aktif'
+            && !empty($user->email_verified_at)
+            && app(EmailChannel::class)->isAvailable()
+            && $otpService->resendWaitingSeconds($user, $purpose) <= 0
+        ) {
+            $otp = $otpService->issue($user, $purpose);
+
+            dispatch(SendOtpMessage::withEmailCode($purpose, $otp, 'reset password', $user->id));
+            $otpService->markResendCooldown($user, $purpose);
+        }
+
+        return redirect('password/confirm_otp')->with('success', $message);
     }
 
-    protected function isOtpDeliverySuccessful($channel, $response)
+    /**
+     * Start the window the reset-password failure message is measured against
+     * (see ResetPasswordController::failureMessage()). Called for every request,
+     * whatever the outcome, so it never depends on the account behind the number.
+     */
+    private function startResetOtpWindow(): void
     {
-        if (!is_array($response)) {
-            return false;
-        }
-
-        if ($channel === 'telegram') {
-            return !empty($response['ok']);
-        }
-
-        return isset($response['status']) && (int) $response['status'] === 200;
-    }
-
-    protected function getOtpDeliveryMessage($channel, $response)
-    {
-        if (!is_array($response)) {
-            return 'Respons provider tidak valid';
-        }
-
-        if ($channel === 'telegram') {
-            if (!empty($response['ok'])) {
-                return 'Ok';
-            }
-
-            return $this->truncateLogMessage($response['description'] ?? 'Gagal mengirim ke Telegram');
-        }
-
-        if (isset($response['status']) && (int) $response['status'] === 200) {
-            return 'Ok';
-        }
-
-        return $this->truncateLogMessage($response['message'] ?? 'Gagal mengirim ke WhatsApp');
-    }
-
-    protected function logOtpRequest($phoneNumber, $channel, $isSuccess, $message, $userId = null)
-    {
-        $status = $isSuccess ? 'berhasil' : 'gagal';
-        $subject = 'Permintaan OTP reset password | channel: '.$channel.' | phone: '.$this->maskPhoneNumber($phoneNumber).' | status: '.$status;
-
-        if (!empty($message)) {
-            $subject .= ' | info: '.$this->truncateLogMessage($message);
-        }
-
-        addToLog($subject, $userId);
-    }
-
-    protected function maskPhoneNumber($phoneNumber)
-    {
-        $phoneNumber = (string) $phoneNumber;
-        $visibleDigits = 4;
-        $phoneLength = strlen($phoneNumber);
-
-        if ($phoneLength <= $visibleDigits) {
-            return $phoneNumber;
-        }
-
-        return str_repeat('*', $phoneLength - $visibleDigits).substr($phoneNumber, -$visibleDigits);
-    }
-
-    protected function truncateLogMessage($message)
-    {
-        $message = trim((string) $message);
-
-        if ($message === '') {
-            return '';
-        }
-
-        return strlen($message) > 80 ? substr($message, 0, 77).'...' : $message;
+        session([
+            ResetPasswordController::SESSION_REQUESTED_AT => now()->getTimestamp(),
+            ResetPasswordController::SESSION_FAILURES => 0,
+        ]);
     }
 }

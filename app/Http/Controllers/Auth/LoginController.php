@@ -24,13 +24,14 @@ class LoginController extends Controller
     public function loginProcess(Request $request)
     {
         $request->validate([
-            'username' => 'required',
-            'password' => 'required',
+            'username' => 'required|string',
+            'password' => 'required|string',
             // hanya wajib captcha jika production
             'g-recaptcha-response' => (config('app.env') === 'production') ? 'required|captcha' : '',
             // 'g-recaptcha-response' => 'required|captcha',
         ], [
             'required' => 'Wajib diisi!',
+            'string' => 'Format tidak valid!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
         ]);
         
@@ -47,14 +48,37 @@ class LoginController extends Controller
                 if (Hash::check($request->password, $user->password)) {
                     $error = false;
                 }
+            } elseif ($user->status == 'Pengajuan' && Hash::check($request->password, $user->password)) {
+                // Registration was never finished (e.g. the session expired while
+                // waiting for the OTP): restore the registration session instead of
+                // locking the participant out.
+                return $this->resumeRegistration($user);
             }
         }
 
         if ($error) {
-            return redirect('/')->with('failed', 'Email/No WA dan Password tidak sesuai!')->withInput();
+            // getSafeInput() keeps the password out of the flashed input.
+            return redirect('/')->with('failed', 'Email/No WA dan Password tidak sesuai!')->withInput(getSafeInput($request));
         } else {
             return static::putSessionLogin($user);
         }
+    }
+
+    /**
+     * Continue an unfinished registration. The participant is *not* logged in:
+     * only the registration session is restored, and the OTP step still has to be
+     * passed before the account becomes active.
+     */
+    private function resumeRegistration($user)
+    {
+        Session::flush();
+        Session::regenerate();
+        session(['tmp_id' => $user->id]);
+
+        addToLog('Melanjutkan pendaftaran yang belum selesai', $user->id);
+
+        return redirect(RegisterController::resumeUrl($user))
+            ->with('warning', 'Pendaftaran Anda belum selesai. Silakan lanjutkan verifikasi kode OTP.');
     }
 
     public static function putSessionLogin($user) 
@@ -71,6 +95,8 @@ class LoginController extends Controller
         session(['position' => $user->position]);
         session(['type_user' => $user->type]);
         session(['profile_photo_path' => $user->profile_photo_path]);
+        // Dipakai AuthSession untuk memutus sesi lama setelah reset password.
+        session(['session_version' => (int) $user->session_version]);
 
         addToLog('Login Aplikasi');
 
@@ -90,6 +116,7 @@ class LoginController extends Controller
         session(['position' => $user->position]);
         session(['type_user' => $user->type]);
         session(['profile_photo_path' => $user->profile_photo_path]);
+        session(['session_version' => (int) $user->session_version]);
     }
 
     /**

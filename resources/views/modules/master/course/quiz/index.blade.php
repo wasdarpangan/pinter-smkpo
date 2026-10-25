@@ -70,7 +70,7 @@
                                 <th class="text-center align-middle">
                                     <div class="ui search focus">
                                         <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
-                                            {!! Form::select('status', $list['status'], $param['status'], ['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) !!}
+                                            {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
                                             <i class="dropdown icon"></i>
                                             <div class="default text">Semua</div>
                                             <div class="menu" tabindex="-1">

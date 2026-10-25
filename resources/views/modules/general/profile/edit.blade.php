@@ -83,13 +83,13 @@
                     <div class="top_countries">
                         <div class="statement_content">
                             <h4 class="card-title mb-4">Perbarui Profil Anda</h4>
-                            {!! Form::model($user, ['url' => 'profile/update', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form', 'files' => 'true']) !!}                                
+                            {{ html()->modelForm($user, 'POST', url('profile/update'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}                                
                                 <div class="row mb-4">
                                     <label for="horizontal-email-input" class="col-sm-3 col-form-label">NIK <span class="text-danger">*</span></label>
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('nik', null, ['class' => $errors->has('nik') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'NIK','onkeypress'=>"return (event.charCode >= 48 && event.charCode <= 57)"]) !!}
+                                                {{ html()->text('nik', null)->attributes(['class' => $errors->has('nik') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'NIK', 'onkeypress' => "return (event.charCode >= 48 && event.charCode <= 57)"]) }}
                                             </div>
                                             {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -100,7 +100,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('email', null, ['class' => $errors->has('email') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Contoh : smkpo@pom.go.id']) !!}
+                                                {{ html()->text('email', null)->attributes(['class' => $errors->has('email') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Contoh : smkpo@pom.go.id']) }}
                                             </div>
                                             {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -111,7 +111,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('name', null, ['class' => $errors->has('name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Contoh : Katelin Gerlach, S.E.']) !!}
+                                                {{ html()->text('name', null)->attributes(['class' => $errors->has('name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Contoh : Katelin Gerlach, S.E.']) }}
                                             </div>
                                             {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -122,10 +122,11 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('phone_number', null, ['class' => $errors->has('phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor Whatsapp','onkeypress'=>"return (event.charCode >= 48 && event.charCode <= 57)"]) !!}
+                                                {{ html()->text('phone_number', null)->attributes(['class' => $errors->has('phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor Whatsapp', 'onkeypress' => "return (event.charCode >= 48 && event.charCode <= 57)", 'readonly' => 'readonly']) }}
                                             </div>
                                             {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
+                                        <small class="text-muted">Ingin mengganti nomor? Gunakan halaman <a href="{{ url('profile/change_phone') }}">Ubah Nomor HP</a> (perlu verifikasi OTP ke nomor baru).</small>
                                     </div>
                                 </div>
                                 <div class="row mb-4">
@@ -133,7 +134,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('address', null, ['class' => $errors->has('address') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Alamat']) !!}
+                                                {{ html()->text('address', null)->attributes(['class' => $errors->has('address') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Alamat']) }}
                                             </div>
                                             {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -144,7 +145,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('company_name', null, ['class' => $errors->has('company_name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Perusahaan']) !!}
+                                                {{ html()->text('company_name', null)->attributes(['class' => $errors->has('company_name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Perusahaan']) }}
                                             </div>
                                             {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -155,7 +156,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::text('position', null, ['class' => $errors->has('position') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jabatan']) !!}
+                                                {{ html()->text('position', null)->attributes(['class' => $errors->has('position') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jabatan']) }}
                                             </div>
                                             {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -166,7 +167,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {!! Form::file('profile_photo_path', ['class' => $errors->has('profile_photo_path') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) !!}
+                                                {{ html()->file('profile_photo_path')->attributes(['class' => $errors->has('profile_photo_path') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) }}
                                             </div>
                                             <small class="text-primary">Format: jpg/jpeg/png | Max: 300 KB</small>
                                             {!! $errors->first('profile_photo_path', '<div class="invalid-feedback">:message</div>') !!}
@@ -180,7 +181,7 @@
                                         </div>
                                     </div>
                                 </div>
-                            {!! Form::close() !!}
+                            {{ html()->closeModelForm() }}
                         </div>
                     </div>
                 </div>

@@ -14,8 +14,8 @@
                 <h2>Form Feedback Pelatihan</h2>
             </div>
             <div class="statement_content">
-                {!! Form::open(['url' => 'mycourse/survey_submit', 'method' => 'post', 'id' => 'my-form']) !!}
-                {!! Form::hidden('id', $cu->id) !!}
+                {{ html()->form('POST', url('mycourse/survey_submit'))->attributes(['id' => 'my-form'])->open() }}
+                {{ html()->hidden('id', $cu->id) }}
                 @foreach ($items as $key => $item)
                     <div class="row mb-3">
                         <div class="col-md-12">
@@ -36,7 +36,7 @@
                 <div class="row mb-3">
                     <div class="col-md-12">
                         <label class="form-label font-weight-bold">Review Pelatihan <span class="text-danger">*</span></label>
-                        {!! Form::textArea('feedback', $cu->feedback, ['class' => $errors->has('feedback') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Isi disini', 'rows' => '3']) !!}
+                        {{ html()->textarea('feedback', $cu->feedback)->attributes(['class' => $errors->has('feedback') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Isi disini', 'rows' => '3']) }}
                         {!! $errors->first('feedback', '<div class="invalid-feedback">:message</div>') !!}
                     </div>
                 </div>
@@ -51,7 +51,7 @@
                 <div>
                     <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
                 </div>
-                {!! Form::close() !!}
+                {{ html()->closeModelForm() }}
             </div>
         </div>
     </div>            

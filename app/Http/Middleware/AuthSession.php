@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure, Session;
 
 class AuthSession
@@ -15,11 +16,59 @@ class AuthSession
      */
     public function handle($request, Closure $next)
     {
-        if (Session::has('id')) {            
-            return $next($request);
-        } else {
+        if (!Session::has('id')) {
             Session::flush();
             return redirect('/');
         }
+
+        $user = User::whereKey(Session::get('id'))->first();
+        if (!$user) {
+            Session::flush();
+            return redirect('/');
+        }
+
+        // After a password reset the user's session_version changes, so every
+        // session opened before that reset stops working.
+        $sessionVersion = Session::get('session_version');
+        if ($sessionVersion === null) {
+            // Session from before this feature (or an older login): adopt the current
+            // version instead of forcing everybody to log in again after deploying.
+            Session::put('session_version', (int) $user->session_version);
+        } elseif ((int) $user->session_version !== (int) $sessionVersion) {
+            Session::flush();
+            return redirect('/')->with('failed', 'Sesi Anda sudah berakhir karena perubahan kredensial akun. Silakan login kembali.');
+        }
+
+        // Authorisation follows the account as it is now, not as it was at login:
+        // a deactivated or deleted account loses its session, and a changed role
+        // (e.g. an admin demoted to Peserta) applies to the next request. While an
+        // admin is "logged in as" a user, that user may be inactive on purpose
+        // (e.g. checking a pending registration), so only the role is refreshed;
+        // instead the admin behind the session must still be an active admin, the
+        // same rule as LoginController::loginAss() ("back to admin").
+        $impersonating = Session::has('admin_id') && Session::has('impersonation_token');
+        if ($impersonating) {
+            $adminStillActive = User::whereKey(Session::get('admin_id'))
+                ->whereIn('role', ['Super Admin', 'Admin'])
+                ->where('status', 'Aktif')
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$adminStillActive) {
+                Session::flush();
+                return redirect('/')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
+            }
+        }
+
+        if (!$impersonating && ($user->status !== 'Aktif' || !is_null($user->deleted_at))) {
+            Session::flush();
+            return redirect('/')->with('failed', 'Akun Anda sudah tidak aktif. Silakan hubungi administrator.');
+        }
+
+        if (Session::get('role') !== $user->role) {
+            Session::put('role', $user->role);
+        }
+
+        return $next($request);
     }
 }

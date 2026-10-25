@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Faker\Factory as Faker;
 use Carbon\Carbon;
 
 function getEncryptId($uuid) {
@@ -14,22 +13,6 @@ function getDecryptId($encode_uuid) {
     $decode = base64_decode($encode_uuid);
     $exp = explode('-2qjCSYbvf53W-', $decode);
     return $exp[1];
-}
-
-function getTextDummy($length=100) {
-    $result = null;
-    if (env('APP_ENV') == 'local') {
-        $result = Faker::create()->text($length);
-    }
-    return $result;
-}
-
-function getNumberDummy($min=0, $max=100) {
-    $result = null;
-    if (env('APP_ENV') == 'local') {
-        $result = Faker::create()->numberBetween($min, $max);
-    }
-    return $result;
 }
 
 function getProfilePhotoPath($data = null) {
@@ -58,18 +41,83 @@ function getValueDivision($numerator=0, $denominator=0) {
 
 function isDevelopment() {
     $development = false;
-    if (env('APP_ENV') == 'local') {
+    if (config('app.env') == 'local') {
         $development = true;
     }
     return $development;
 }
 
+/**
+ * Environments that are explicitly NOT production. Anything else - including a
+ * typo such as "prod" or an empty APP_ENV - is treated as production, so the
+ * development-only Telegram channel can never receive real participants' OTP.
+ * Read through config() so the value survives `php artisan config:cache`.
+ */
+function isProductionEnvironment() {
+    return !in_array((string) config('app.env'), ['local', 'development', 'staging', 'testing'], true);
+}
+
 function isNotProduction() {
-    $not_production = false;
-    if (env('APP_ENV') != 'production') {
-        $not_production = true;
+    return !isProductionEnvironment();
+}
+
+/**
+ * Channel used to deliver OTP, or null when none is configured:
+ *
+ * - production:                        WhatsApp
+ * - non-production, Telegram creds:    Telegram
+ * - non-production, no Telegram creds: null (rejected by the caller) - WhatsApp
+ *                                      quota is reserved for production
+ */
+function getOtpChannel() {
+    if (isProductionEnvironment()) {
+        return 'whatsapp';
     }
-    return $not_production;
+
+    if (isTelegramConfigured()) {
+        return 'telegram';
+    }
+
+    return null;
+}
+
+/**
+ * Request input for redirect()->withInput(): secrets are never flashed back to
+ * the session file. Laravel applies $dontFlash (app/Exceptions/Handler.php) only
+ * to validation exceptions, not to explicit withInput() calls.
+ */
+function getSafeInput($request) {
+    return $request->except(['password', 'password_confirmation', 'otp']);
+}
+
+/**
+ * Phone number for logs and notifications: only the last 4 digits stay visible.
+ */
+/**
+ * Email for display: only the first character and the domain stay visible
+ * (budi@example.com -> b***@example.com).
+ */
+function maskEmail($email) {
+    $email = (string) $email;
+    $at = strpos($email, '@');
+
+    if ($at === false || $at < 1) {
+        return maskPhoneNumber($email);
+    }
+
+    return substr($email, 0, 1).'***@'.substr($email, $at + 1);
+}
+
+function maskPhoneNumber($phoneNumber) {
+    $phoneNumber = (string) $phoneNumber;
+    $visibleDigits = 4;
+    $phoneLength = strlen($phoneNumber);
+
+    if ($phoneLength <= $visibleDigits) {
+        return $phoneNumber;
+    }
+
+    return str_repeat('*', $phoneLength - $visibleDigits).substr($phoneNumber, -$visibleDigits);
 }
 
 function getStatusDevice() {
@@ -87,7 +135,8 @@ function getStatusDevice() {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
+        CURLOPT_TIMEOUT => config('services.http.timeout'),
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'POST',
@@ -127,7 +176,8 @@ function getWhatsapp($phone_number) {
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_ENCODING => '',
                     CURLOPT_MAXREDIRS => 10,
-                    CURLOPT_TIMEOUT => 0,
+                    CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
+                    CURLOPT_TIMEOUT => config('services.http.timeout'),
                     CURLOPT_FOLLOWLOCATION => true,
                     CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
                     CURLOPT_CUSTOMREQUEST => 'POST',
@@ -192,7 +242,8 @@ function sendMessageWa($token, $phone_number, $message) {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
+        CURLOPT_TIMEOUT => config('services.http.timeout'),
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'POST',
@@ -214,7 +265,8 @@ function sendMessageWa($token, $phone_number, $message) {
 function getAverageTimeCourse($start_time, $end_time) {
     $start = new Carbon($start_time);
     $end = new Carbon($end_time);
-    $result = $start->diffInHours($end) . ':' . $start->diff($end)->format('%I:%S');
+    // Whole hours, always positive: Carbon 3 returns a signed float.
+    $result = (int) $start->diffInHours($end, true) . ':' . $start->diff($end)->format('%I:%S');
     return $result;
 }
 
@@ -229,7 +281,8 @@ function getTelegramStatus() {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
+        CURLOPT_TIMEOUT => config('services.http.timeout'),
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'GET',
@@ -258,7 +311,8 @@ function sendTelegramMessage($message) {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
+        CURLOPT_TIMEOUT => config('services.http.timeout'),
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'POST',
@@ -285,7 +339,8 @@ function getTelegramUser() {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
+        CURLOPT_TIMEOUT => config('services.http.timeout'),
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_CUSTOMREQUEST => 'GET',

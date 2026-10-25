@@ -22,13 +22,13 @@
             <div class="top_countries">
                 <div class="statement_content">
                     <h4 class="card-title mb-4">Perbarui Kata Sandi Anda</h4>
-                    {!! Form::open(['url' => 'profile/update_password', 'method' => 'post', 'autocomplete' => 'off', 'id' => 'my-form']) !!}
+                    {{ html()->form('POST', url('profile/update_password'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
                         <div class="row mb-4">
                             <label class="col-sm-3 col-form-label">Kata Sandi Lama <span class="text-danger">*</span></label>
                             <div class="col-sm-9">
                                 <div class="ui search focus">
                                     <div class="ui left icon input swdh19">
-                                        {!! Form::password('password', ['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi Lama', 'id' => 'myPasswordOld']) !!}
+                                        {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi Lama', 'id' => 'myPasswordOld']) }}
                                     </div>
                                     {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
                                 </div>
@@ -47,7 +47,7 @@
                             <div class="col-sm-9">
                                 <div class="ui search focus">
                                     <div class="ui left icon input swdh19">
-                                        {!! Form::password('new_password', ['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi baru minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!', 'id' => 'myPasswordNew']) !!}
+                                        {{ html()->password('new_password')->attributes(['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi baru minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!', 'id' => 'myPasswordNew']) }}
                                     </div>
                                     {!! $errors->first('new_password', '<div class="invalid-feedback">:message</div>') !!}
                                 </div>
@@ -66,7 +66,7 @@
                             <div class="col-sm-9">
                                 <div class="ui search focus">
                                     <div class="ui left icon input swdh19">
-                                        {!! Form::password('new_password_confirmation', ['class' => $errors->has('new_password_confirmation') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Ulangi Kata Sandi Baru', 'id' => 'myPasswordConfirm']) !!}
+                                        {{ html()->password('new_password_confirmation')->attributes(['class' => $errors->has('new_password_confirmation') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Ulangi Kata Sandi Baru', 'id' => 'myPasswordConfirm']) }}
                                     </div>
                                     {!! $errors->first('new_password_confirmation', '<div class="invalid-feedback">:message</div>') !!}
                                 </div>
@@ -87,7 +87,7 @@
                                 </div>
                             </div>
                         </div>
-                    {!! Form::close() !!}
+                    {{ html()->closeModelForm() }}
                 </div>
             </div>
         </div>
