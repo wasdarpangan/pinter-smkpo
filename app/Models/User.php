@@ -21,6 +21,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'otp_expires_at' => 'datetime',
+        'terms_accepted_at' => 'datetime',
     ];
     protected $dateFormat = 'Y-m-d H:i:s.u';
 }

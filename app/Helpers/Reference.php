@@ -109,11 +109,16 @@ function addToLog($subject, $userId = null)
 {
     $log = [];
     $log['subject'] = $subject;
-    $log['url'] = Request::fullUrl();
+    // Without the query string: filter URLs can carry NIK/email.
+    $log['url'] = Request::url();
     $log['method'] = Request::method();
     $log['ip'] = Request::ip();
     $log['agent'] = Request::header('user-agent');
     $log['user_id'] = $userId ?? (session('id') ? session('id') : null);
+    // During "login sebagai" the admin behind the session is the real actor.
+    if (session()->has('admin_id') && session()->has('impersonation_token')) {
+        $log['admin_id'] = session('admin_id');
+    }
     LogActivityModel::create($log);
 }
 

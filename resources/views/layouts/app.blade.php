@@ -296,6 +296,7 @@
                                 </li>
                                 <li>
                                     <p>© <script>document.write(new Date().getFullYear())</script> <a href="https://peredaranpangan.pom.go.id/" target="_blank" class="text-white"><strong>Direktorat Pengawasan Peredaran Pangan Olahan BPOM</strong></a>. All Rights Reserved.</p>
+                                    <p class="mt-1"><a href="{{ url('syarat-ketentuan') }}" target="_blank" rel="noopener" class="text-white">Syarat &amp; Ketentuan</a> &middot; <a href="{{ url('kebijakan-privasi') }}" target="_blank" rel="noopener" class="text-white">Kebijakan Privasi</a></p>
                                 </li>
                             </ul>
                         </div>                    
@@ -356,6 +357,7 @@
 
     </script>
 
+    @include('partials.cookie_notice')
     @yield('js')
     
 </body>

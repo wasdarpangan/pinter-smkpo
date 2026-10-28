@@ -130,18 +130,28 @@
                                                 Opsi
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-right">
-                                                @if ($user->status == 'Pengajuan')
+                                                @php($canManage = \App\Support\UserRolePolicy::canManage(session('role'), $user))
+                                                @php($isDeleted = $user->status === \App\Support\UserRolePolicy::STATUS_DELETED)
+                                                @if ($user->status == 'Pengajuan' && $canManage)
                                                     <a class="dropdown-item" href="{{ url('management/user/form_verification?id='.$user->id) }}">Verifikasi</a>
                                                 @endif
-                                                <a class="dropdown-item" href="{{ url('management/user/edit?id='.$user->id) }}">Ubah</a>
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/detail?id='.$user->id) }}')">Detail</a>
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="loginAss('{{ getEncryptId($user->id) }}')">Login Pengguna</a>                                                
-                                                @if ($user->deleted_at)
-                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($user->id) }}')">Aktifkan</a>
-                                                @else
-                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($user->id) }}')">Non Aktifkan</a>
+                                                @if (!$isDeleted && \App\Support\UserRolePolicy::canEdit(session('role'), session('id'), $user))
+                                                    <a class="dropdown-item" href="{{ url('management/user/edit?id='.$user->id) }}">Ubah</a>
                                                 @endif
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($user->id) }}')">Hapus Permanen</a>
+                                                <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/detail?id='.$user->id) }}')">Detail</a>
+                                                @if (\App\Support\UserRolePolicy::canImpersonate(session('id'), $user))
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="loginAss('{{ getEncryptId($user->id) }}')">Login Pengguna</a>
+                                                @endif
+                                                @if (!$isDeleted && $canManage && !\App\Support\UserRolePolicy::isSelf(session('id'), $user))
+                                                    @if ($user->deleted_at)
+                                                        <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($user->id) }}')">Aktifkan</a>
+                                                    @elseif (\App\Support\UserRolePolicy::canDeactivate(session('role'), session('id'), $user))
+                                                        <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($user->id) }}')">Non Aktifkan</a>
+                                                    @endif
+                                                @endif
+                                                @if (\App\Support\UserRolePolicy::canDelete(session('role'), session('id'), $user))
+                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($user->id) }}')">Hapus</a>
+                                                @endif
                                             </div>
                                         </div>
                                     </td>
@@ -287,7 +297,7 @@
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
                                     title: 'Gagal',
-                                    text: 'Error, '+exception.statusText,
+                                    text: (exception.responseJSON && exception.responseJSON.message) ? exception.responseJSON.message : 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
                             }
@@ -331,7 +341,7 @@
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
                                     title: 'Gagal',
-                                    text: 'Error, '+exception.statusText,
+                                    text: (exception.responseJSON && exception.responseJSON.message) ? exception.responseJSON.message : 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
                             }
@@ -375,7 +385,7 @@
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
                                     title: 'Gagal',
-                                    text: 'Error, '+exception.statusText,
+                                    text: (exception.responseJSON && exception.responseJSON.message) ? exception.responseJSON.message : 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
                             }
@@ -419,7 +429,7 @@
                             error: function(exception) {
                                 swalWithBootstrapButtons.fire({
                                     title: 'Gagal',
-                                    text: 'Error, '+exception.statusText,
+                                    text: (exception.responseJSON && exception.responseJSON.message) ? exception.responseJSON.message : 'Error, '+exception.statusText,
                                     icon: 'error',
                                 });
                             }

@@ -11,7 +11,9 @@ use Illuminate\Support\Arr;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\User\DataUserExport;
 use App\Models\User;
-use App\Models\Roles;
+use App\Services\Privacy\UserDataEraser;
+use App\Support\UserRolePolicy;
+use Illuminate\Validation\Rule;
 use DB;
 
 class ManagementController extends Controller
@@ -21,6 +23,15 @@ class ManagementController extends Controller
 
     // Ejaan lama yang sudah tersimpan dari form admin sebelumnya, tetap ikut terfilter agar data lama tidak hilang dari daftar.
     private const LEGACY_REGISTRATION_TYPE_ALIASES = ['Pengawas' => ['Pegawas']];
+
+    // Actions that change data: POST only, so they always carry a CSRF token
+    // (Route::any would otherwise accept a GET link).
+    private const MUTATING_ACTIONS = ['store', 'update', 'inactive', 'active', 'delete', 'verification', 'loginAss'];
+
+    private function forbiddenJson(string $message)
+    {
+        return response()->json(['status' => 'ERROR', 'message' => $message], 403);
+    }
 
     public function __construct()
     {
@@ -38,6 +49,7 @@ class ManagementController extends Controller
     public function user(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, self::MUTATING_ACTIONS);
         switch ($action) {
             case 'index':
                 $param['email'] = $request->email ?? null;
@@ -50,20 +62,22 @@ class ManagementController extends Controller
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['role'] = ['All' => 'Semua', 'Admin' => 'Admin', 'Peserta' => 'Peserta'];
-                $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Pengajuan' => 'Pengajuan', 'Tidak Aktif' => 'Tidak Aktif'];
+                $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Pengajuan' => 'Pengajuan', 'Tidak Aktif' => 'Tidak Aktif', UserRolePolicy::STATUS_DELETED => UserRolePolicy::STATUS_DELETED];
                 $list['type_regis'] = ['All' => 'Semua'] + self::REGISTRATION_TYPES;
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['email']) $q .= " and email ilike '%".$param['email']."%'";
-                if ($param['name']) $q .= " and name ilike '%".$param['name']."%'";
-                if ($param['phone_number']) $q .= " and phone_number ilike '%".$param['phone_number']."%'";
-                if ($param['nik']) $q .= " and nik ilike '%".$param['nik']."%'";
-                if ($param['role'] != 'All') $q .= " and role='".$param['role']."'";
-                if ($param['status'] != 'All') $q .= " and status='".$param['status']."'";
+                $q = ""; $qb = [];
+                if ($param['email']) { $q .= " and email ilike ?"; $qb[] = '%'.$param['email'].'%'; }
+                if ($param['name']) { $q .= " and name ilike ?"; $qb[] = '%'.$param['name'].'%'; }
+                if ($param['phone_number']) { $q .= " and phone_number ilike ?"; $qb[] = '%'.$param['phone_number'].'%'; }
+                if ($param['nik']) { $q .= " and nik ilike ?"; $qb[] = '%'.$param['nik'].'%'; }
+                if ($param['role'] != 'All') { $q .= " and role=?"; $qb[] = $param['role']; }
+                if ($param['status'] != 'All') { $q .= " and status=?"; $qb[] = $param['status']; }
+                // Deleted (anonymised) accounts only show up when asked for explicitly.
+                else { $q .= " and (status is null or status<>?)"; $qb[] = UserRolePolicy::STATUS_DELETED; }
 
                 try {
-                    $users = User::whereRaw("role!='Super Admin'".$q)
+                    $users = User::whereRaw("role!='Super Admin'".$q, $qb)
                         ->when($param['type'] != 'All', function ($query) use ($param) {
                             $query->whereIn('type', $this->registrationTypeWithLegacyAliases($param['type']));
                         })
@@ -76,7 +90,7 @@ class ManagementController extends Controller
                 break;
 
             case 'create':
-                $list['role'] = Roles::whereNull('deleted_at')->pluck('value','value')->toArray();
+                $list['role'] = array_combine($roles = UserRolePolicy::assignableRoles(session('role')), $roles);
                 $list['type_regis'] = self::REGISTRATION_TYPES;
                 $title = 'Tambah';
                 return view('modules.management.user.'.$action, compact('list', 'title'));
@@ -101,7 +115,7 @@ class ManagementController extends Controller
                     'company_name' => 'required|max:255',
                     'position' => 'required|max:255',
                     'type' => 'required|in:'.implode(',', array_keys(self::REGISTRATION_TYPES)),
-                    'role' => 'required',
+                    'role' => ['required', Rule::in(UserRolePolicy::validRoles())],
                 ], [
                     'required' => 'Wajib diisi!',
                     'password.min' => 'Password minimal 8 karakter!',
@@ -109,7 +123,11 @@ class ManagementController extends Controller
                     'type.in' => 'Tipe pendaftaran tidak valid!',
                     'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
                     'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
+                    'role.in' => 'Role tidak valid!',
                 ]);
+                if (!in_array($request->role, UserRolePolicy::assignableRoles(session('role')), true)) {
+                    abort(403, 'Anda tidak berhak memberikan role ini.');
+                }
 
                 $user = User::create([
                     'email' => $request->email,
@@ -124,13 +142,20 @@ class ManagementController extends Controller
                     'role' => $request->role,
                     'status' => 'Aktif',
                 ]);
-                addToLog('Menambah data pengguna '.$user->name);
+                addToLog('Menambah pengguna '.$user->id.' dengan role '.$user->role);
                 return redirect('management/user/index')->with('success', 'Pengguna '.$user->name.' berhasil ditambahkan.');
                 break;
 
             case 'edit':
                 $user = User::uuid($request->id);
-                $list['role'] = Roles::whereNull('deleted_at')->pluck('value','value')->toArray();
+                if (!UserRolePolicy::canEdit(session('role'), session('id'), $user) || $user->status === UserRolePolicy::STATUS_DELETED) {
+                    abort(403);
+                }
+                // The account's own role can never be changed; others: the roles the actor may assign.
+                $roles = UserRolePolicy::isSelf(session('id'), $user)
+                    ? [$user->role]
+                    : array_values(array_unique(array_merge([$user->role], UserRolePolicy::assignableRoles(session('role')))));
+                $list['role'] = array_combine($roles, $roles);
                 $list['type_regis'] = self::REGISTRATION_TYPES;
                 $title = 'Ubah';
                 return view('modules.management.user.create', compact('user', 'list', 'title'));
@@ -138,6 +163,9 @@ class ManagementController extends Controller
 
             case 'update':
                 $user = User::uuid($request->id);
+                if (!UserRolePolicy::canEdit(session('role'), session('id'), $user) || $user->status === UserRolePolicy::STATUS_DELETED) {
+                    abort(403);
+                }
                 $request->validate([
                     'email' => 'required|email:rfc,filter|max:100|unique:users,email,'.$user->id,
                     'name' => 'required|max:255',
@@ -146,12 +174,17 @@ class ManagementController extends Controller
                     'address' => 'required|max:255',
                     'company_name' => 'required|max:255',
                     'position' => 'required|max:255',
-                    'role' => 'required',
+                    'role' => ['required', Rule::in(UserRolePolicy::validRoles())],
                 ], [
                     'required' => 'Wajib diisi!',
                     'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
                     'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
+                    'role.in' => 'Role tidak valid!',
                 ]);
+                if (!UserRolePolicy::canChangeRole(session('role'), session('id'), $user, $request->role)) {
+                    return back()->with('failed', 'Perubahan role tidak diizinkan.')->withInput(getSafeInput($request));
+                }
+                $oldRole = $user->role;
                 if ($request->new_password) {
                     $request->validate([
                         'new_password' => [
@@ -181,18 +214,28 @@ class ManagementController extends Controller
                     $user->password = bcrypt($request->new_password);
                 }
                 $user->save();
-                addToLog('Mengubah data pengguna '.$user->name);
+                addToLog('Mengubah data pengguna '.$user->id);
+                if ($oldRole !== $user->role) {
+                    addToLog('Mengubah role pengguna '.$user->id.': '.($oldRole ?? '-').' → '.$user->role);
+                }
                 return redirect('management/user/index')->with('success', 'Pengguna '.$user->name.' berhasil diperbarui.');
                 break;
 
             case 'detail':
                 $user = User::uuid($request->id);
+                if (!UserRolePolicy::canEdit(session('role'), session('id'), $user)) {
+                    abort(403);
+                }
                 return view('modules.management.user.'.$action, compact('user'));
                 break;
 
             case 'inactive':
                 $id = getDecryptId($request->id);
                 $user = User::uuid($id);
+                if (!UserRolePolicy::canDeactivate(session('role'), session('id'), $user) || $user->status === UserRolePolicy::STATUS_DELETED) {
+                    return $this->forbiddenJson('Anda tidak berhak menonaktifkan akun ini.');
+                }
+                addToLog('Menonaktifkan pengguna '.$user->id);
                 $user->status = 'Tidak Aktif';
                 $user->deleted_at = date('Y-m-d H:i:s');
                 $user->save();
@@ -202,6 +245,13 @@ class ManagementController extends Controller
             case 'active':
                 $id = getDecryptId($request->id);
                 $user = User::uuid($id);
+                if ($user->status === UserRolePolicy::STATUS_DELETED) {
+                    return $this->forbiddenJson('Akun yang sudah dihapus tidak dapat diaktifkan kembali.');
+                }
+                if (UserRolePolicy::isSelf(session('id'), $user) || !UserRolePolicy::canManage(session('role'), $user)) {
+                    return $this->forbiddenJson('Anda tidak berhak mengaktifkan akun ini.');
+                }
+                addToLog('Mengaktifkan pengguna '.$user->id);
                 $user->status = 'Aktif';
                 $user->deleted_at = null;
                 $user->save();
@@ -211,12 +261,28 @@ class ManagementController extends Controller
             case 'delete':
                 $id = getDecryptId($request->id);
                 $user = User::uuid($id);
-                $user->delete();
+                if (UserRolePolicy::isSelf(session('id'), $user)) {
+                    return $this->forbiddenJson('Akun sendiri tidak dapat dihapus.');
+                }
+                if (in_array($user->role, UserRolePolicy::ADMIN_ROLES, true)) {
+                    // Admin accounts are only deactivated, so their audit trail stays.
+                    return $this->forbiddenJson('Akun Admin/Super Admin tidak dapat dihapus, gunakan Non Aktifkan.');
+                }
+                if (!UserRolePolicy::canDelete(session('role'), session('id'), $user)) {
+                    return $this->forbiddenJson('Anda tidak berhak menghapus akun ini.');
+                }
+                // Personal data, files, certificates and tickets go; the anonymised row
+                // and its activity log stay for the audit trail (UU PDP).
+                app(UserDataEraser::class)->anonymize($user);
+                addToLog('Menghapus (anonimisasi) pengguna '.$user->id.' dengan role '.$user->role);
                 return response()->json(['status' => 'OK']);
                 break;
 
             case 'form_verification':
                 $user = User::uuid($request->id);
+                if (!UserRolePolicy::canManage(session('role'), $user)) {
+                    abort(403);
+                }
                 return view('modules.management.user.'.$action, compact('user'));
                 break;
 
@@ -228,15 +294,18 @@ class ManagementController extends Controller
                 ]);
 
                 $user = User::uuid($request->id);
+                if (!UserRolePolicy::canManage(session('role'), $user) || $user->status === UserRolePolicy::STATUS_DELETED) {
+                    abort(403);
+                }
                 if ($request->status == 'Diterima') {
                     $user->status = 'Aktif';
                     $user->deleted_at = null;
                     $user->phone_number_verified_at = date('Y-m-d H:i:s');
-                    addToLog('Melakukan manual verifikasi diterima user >> '.$user->name);
+                    addToLog('Melakukan manual verifikasi diterima pengguna '.$user->id);
                 } else {
                     $user->status = 'Tidak Aktif';
                     $user->deleted_at = date('Y-m-d H:i:s');
-                    addToLog('Melakukan manual verifikasi ditolak user >> '.$user->name);
+                    addToLog('Melakukan manual verifikasi ditolak pengguna '.$user->id);
                 }
                 $user->save();
                 
@@ -248,9 +317,12 @@ class ManagementController extends Controller
                 $admin_name = session('name');
                 $id = getDecryptId($request->id);
                 $user = User::uuid($id);
+                if (!UserRolePolicy::canImpersonate(session('id'), $user)) {
+                    return $this->forbiddenJson('Login sebagai hanya diizinkan untuk akun Peserta.');
+                }
                 $user->last_login_at = date('Y-m-d H:i:s');
                 $user->save();
-                addToLog('Melakukan by pass login User >> '.$user->name);
+                addToLog('Mulai login sebagai pengguna '.$user->id.' ('.$user->role.')');
                 LoginController::putSession($user);
                 session(['admin_id' => $admin_id]);
                 session(['admin_name' => $admin_name]);
@@ -261,7 +333,9 @@ class ManagementController extends Controller
                 break;
 
             case 'export':
-                $items = DB::table('users')->where('role', '!=', 'Super Admin')->orderBy('created_at', 'desc')->get();
+                $items = DB::table('users')->where('role', '!=', 'Super Admin')
+                    ->where(fn ($query) => $query->whereNull('status')->orWhere('status', '!=', UserRolePolicy::STATUS_DELETED))
+                    ->orderBy('created_at', 'desc')->get();
                 $export = new DataUserExport($items);
                 return Excel::download($export, 'Data User Pengguna - '.date('YmdHis').'.xlsx');
                 break;

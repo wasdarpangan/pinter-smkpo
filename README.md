@@ -6,7 +6,7 @@ Dokumentasi ini mengikuti kode dalam repository. Keberhasilan instalasi, migrasi
 
 ## Proses bisnis
 
-1. **Registrasi:** peserta mengisi identitas, perusahaan/instansi, jenis peserta, nomor kontak, dan surat tugas. Pengawas juga melalui pemeriksaan NIP melalui SIASN. Akun dibuat dengan status `Pengajuan`, lalu menjadi `Aktif` setelah **verifikasi OTP WhatsApp** (Telegram di non-production) **dan verifikasi OTP email**. Langkah email dilewati otomatis bila layanan email tidak tersedia; email yang belum terverifikasi diminta lewat pengingat di dashboard/profil.
+1. **Registrasi:** peserta mengisi identitas, perusahaan/instansi, jenis peserta, nomor kontak, dan surat tugas. Pengawas juga melalui pemeriksaan NIP melalui SIASN. Akun dibuat dengan status `Pengajuan`, lalu menjadi `Aktif` setelah **verifikasi OTP WhatsApp** (Telegram di non-production) **dan verifikasi OTP email**. Langkah email dilewati otomatis bila layanan email tidak tersedia; email yang belum terverifikasi diminta lewat pengingat di dashboard/profil. Peserta **wajib menyetujui Syarat & Ketentuan dan Kebijakan Privasi** (checkbox di form, divalidasi di server); versi dan waktu persetujuan tercatat pada akun. Pendaftaran yang tidak diselesaikan dihapus beserta datanya setelah lebih dari 30 hari (lihat [Privasi dan data pribadi](#privasi-dan-data-pribadi)).
 2. **Masuk dan memilih pembelajaran:** peserta mengakses dashboard dan katalog pelatihan. Pelatihan yang diikuti tercatat sebagai `CourseUser` dan ditampilkan di menu pembelajaran peserta.
 3. **Belajar dan mengerjakan evaluasi:** alur mencakup `Belum Aktif`, `Pre Test`, `Selesai Pre Test`, `Pembelajaran`, `Kuis`, `Selesai Kuis`, `Post Test`, dan `Selesai Post Test`. Urutan materi/submateri dan keberadaan kuis mengikuti konfigurasi pelatihan. Nilai dibandingkan dengan `score_min` pada kuis untuk menentukan `Lulus`/`Tidak Lulus`; tersedia alur pengulangan.
 4. **Feedback dan sertifikat:** peserta mengisi rating survei dan feedback. Penyimpanan feedback mengubah status menjadi `Selesai`, mengaktifkan sertifikat, dan menghasilkan nomor sertifikat tahunan. Sertifikat dapat ditampilkan/diunduh sebagai PDF (`mycourse/certificate`) **hanya oleh pemilik sertifikat (peserta yang memperolehnya) serta Admin/Super Admin**; user lain mendapat `403`. Kode penerbitan berada di `MyCourseController`; jangan menganggap kelulusan saja otomatis menerbitkan sertifikat.
@@ -159,6 +159,37 @@ Buka URL yang dicetak `run.sh`. Script ini juga memperbaiki symlink `public/stor
 
 Nilai contoh bukan kredensial operasional. Gunakan akun layanan untuk lingkungan pengujian agar validasi OTP/notifikasi tidak mengirim ke pengguna sebenarnya.
 
+## Privasi dan data pribadi
+
+Mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi. Pengendali data: Direktorat Pengawasan Peredaran Pangan Olahan BPOM.
+
+| Bagian | Perilaku | Kode |
+| --- | --- | --- |
+| Syarat & Ketentuan, Kebijakan Privasi | Halaman publik `/syarat-ketentuan` dan `/kebijakan-privasi` (tanpa login), ditautkan dari form registrasi dan footer. Teks berupa file Blade; nomor versi dan tanggal berlaku di `config/privacy.php` | `resources/views/legal`, `LegalController` |
+| Persetujuan | Registrasi wajib mencentang persetujuan (`terms` = `accepted`). Versi berlaku disimpan di `users.terms_version`/`terms_accepted_at`, riwayatnya (versi, waktu, IP, browser) di `user_consents` | `Services/Privacy/TermsConsent` |
+| Persetujuan ulang | Bila `terms_version` akun berbeda dari versi berlaku (termasuk akun lama), **semua role** diarahkan ke `/persetujuan-syarat-ketentuan` setelah login dan tidak bisa membuka halaman lain sebelum menyetujui. Saat admin "login sebagai" user, persetujuan tidak dapat diberikan atas nama user | `Middleware/AuthSession` |
+| Notifikasi cookie | Banner informatif (tanpa opt-in) di layout `auth`, `app`, dan `course`: aplikasi hanya memakai cookie esensial (sesi, CSRF) dan cookie Google reCAPTCHA. Pilihan "Mengerti" disimpan di `localStorage` | `partials/cookie_notice.blade.php` |
+| Retensi | Data disimpan selama user terdaftar, termasuk status `Tidak Aktif`. **Hapus** di Manajemen User = **Hapus + Anonimkan**: baris akun tetap ada (status `Dihapus`, tidak bisa login maupun diaktifkan lagi, tidak tampil di daftar/export kecuali difilter), data pribadi dikosongkan (email diganti `deleted-<id>@invalid.local`, sehingga email/NIK/No WA bisa didaftarkan ulang), surat tugas, foto profil, lampiran tiket, tiket, sertifikat/keikutsertaan pelatihan, dan OTP aktif dihapus; log aktivitas tetap ada dengan IP/browser dikosongkan, dan nama akun pada subject log admin versi lama (5 pola persis, misalnya "Mengubah data pengguna <nama>") diganti ID akun, atau `[nama dihapus]` bila ada akun lain bernama sama. Komentar dan like pelatihan tetap ada dan tampil atas nama "Pengguna terhapus". Batal registrasi dan registrasi kedaluwarsa (belum pernah aktif) tetap **hard-delete**. Akun Admin/Super Admin tidak dapat dihapus dan hanya dapat dinonaktifkan oleh Super Admin. User tidak dapat menghapus maupun menonaktifkan akunnya sendiri. File yang gagal dihapus dari storage dicatat ke log aplikasi (path saja) untuk dibersihkan manual | `Services/Privacy/UserDataEraser`, `ManagementController` |
+| Hak akses Manajemen User | Satu kebijakan terpusat: hanya Super Admin yang mengelola akun Admin/Super Admin dan memberi role Admin/Super Admin; Admin hanya mengelola dan melihat detail akun Peserta (termasuk lewat URL langsung → 403); tidak ada yang bisa mengubah role akunnya sendiri; Super Admin aktif terakhir tidak bisa diturunkan atau dinonaktifkan; role divalidasi terhadap tabel `roles`; "login sebagai" hanya ke akun Peserta. Tombol yang tidak diizinkan disembunyikan, tetapi server tetap memeriksa | `Support/UserRolePolicy`, `ManagementController` |
+| Log aktivitas | Selama "login sebagai", log mencatat admin pelaku di `log_activities.admin_id` dan halaman Log Aktivitas menampilkan "Admin X sebagai Peserta Y". Mulai/selesai "login sebagai", perubahan role (lama → baru), nonaktif/aktif, verifikasi, dan hapus dicatat dengan ID akun target (tanpa nama/email). URL di log disimpan tanpa query string | `addToLog()`, `SettingController::log` |
+| Registrasi kedaluwarsa | Registrasi `Pengajuan` yang lebih dari 30 hari dihapus **tanpa cron**: dipicu oleh halaman login/registrasi paling banyak sekali sehari (`Cache::add`) dan dijalankan setelah response terkirim, maksimal 50 registrasi per pemicu (sisa backlog dilanjutkan pemicu berikutnya). Registrasi kedaluwarsa juga dihapus saat dilanjutkan (sesi, login, lupa password) atau saat data yang sama didaftarkan ulang | `Services/Privacy/PendingRegistrationPurger` |
+| Log kunjungan | Tabel `visits` tidak lagi menyimpan isi request maupun header (password, OTP, NIK, cookie sesi); data lama dikosongkan oleh migrasi. Baris `visits` tidak terhubung ke user (`visitor_id` selalu kosong), sehingga tidak dihapus per user; sebagai gantinya IP dan user agent dikosongkan setelah lebih dari 30 hari (`privacy.visit_log_retention_days`) oleh pembersihan harian yang sama, maksimal 1000 baris per pemicu. Statistik kunjungan (jumlah baris) tidak berubah | `AppServiceProvider`, `Services/Privacy/VisitLogAnonymizer` |
+| Query database | Filter pencarian di daftar user, master data, monitoring, tiket, katalog, dan dashboard memakai parameter binding, tidak lagi menyambung input ke SQL | `ManagementController`, `MasterDataController`, `MonitoringController`, `MonitoringUlasanController`, `TicketController`, `CourseController`, `MyCourseController`, `HomeController` |
+| Aksi yang mengubah data | Route `Route::any('.../{action}')` menolak GET (405) untuk aksi yang mengubah data, sehingga selalu dilindungi CSRF: Manajemen User, master data, sharing dokumen, pengaturan aplikasi/WatZap, tiket, like/komentar pelatihan, simpan jawaban/survei, hapus monitoring, dan update profil/password. Alur belajar yang memang memakai link GET (`course/add`, `mycourse/start`, `mycourse/process` dengan langkah `next_learn` dan `from_learn_to_post`, serta `mycourse/not_pass`; `mycourse/finished` hanya menampilkan halaman) tidak diubah | `Controller::requirePost()` |
+| File sharing | Route `file-sharing-pinter-smpko/*` memakai `auth-session`, sehingga ikut pemeriksaan status akun dan persetujuan S&K | `routes/web.php` |
+| Cookie sesi | `http_only` aktif; gunakan `SESSION_SECURE_COOKIE=true` di HTTPS | `config/session.php` |
+
+Mengubah isi teks S&K atau Kebijakan Privasi **wajib** disertai kenaikan `privacy.terms.version`, karena hanya kenaikan versi yang memicu persetujuan ulang. Permintaan akses, perbaikan, atau penghapusan data pribadi diajukan pengguna melalui menu Tiket.
+
+### Residual risk yang diterima
+
+Hasil audit akhir (IT Auditor, Oktober 2026) mencatat risiko berikut sebagai **diterima**, bukan bug yang terlewat:
+
+1. Isi komentar dan like pelatihan milik akun yang dihapus tetap ada (keputusan pemilik produk). Penulisnya tampil sebagai "Pengguna terhapus", tetapi isi komentar bisa saja memuat data pribadi yang ditulis sendiri oleh pengguna.
+2. Penggantian nama pada subject log admin versi lama hanya mencocokkan nama akun **saat dihapus**. Log yang memakai nama sebelum nama akun diubah tidak ikut dibersihkan.
+3. Langkah alur belajar berbasis link GET (`course/add`, `mycourse/start`, `mycourse/process` dengan langkah `next_learn` dan `from_learn_to_post`, serta `mycourse/not_pass`; `mycourse/finished` hanya menampilkan halaman) tidak dibatasi POST. Dampak terburuknya peserta mendaftar atau maju tahap di pelatihannya sendiri, tanpa kebocoran data.
+4. Pengecekan "Super Admin aktif terakhir" tidak memakai locking. Dua Super Admin yang saling menurunkan pada saat yang sama secara teori bisa lolos; kemungkinannya sangat kecil.
+
 ## OTP dan verifikasi
 
 Kode OTP dipakai untuk verifikasi nomor HP saat registrasi, verifikasi email, reset password, dan ganti nomor HP di profil.
@@ -293,6 +324,11 @@ Cakupan tes saat ini:
 | Role dan status akun terkini di setiap request (admin diturunkan, akun dinonaktifkan/dihapus, login sebagai user, admin asli dinonaktifkan saat login sebagai user) | `Feature/SessionAuthorizationTest` |
 | Markup dan escaping form (`html()`), old input, CSRF | `Feature/Smoke/FormHtmlTest` |
 | Trait UUID (`::uuid()` → 404), helper tanggal (Carbon 3), ringkasan dashboard | `Feature/Smoke/UuidTraitTest`, `Feature/Smoke/DateHelperTest`, `Feature/Smoke/ReportHelperTest` |
+| Persetujuan S&K saat registrasi, halaman publik, banner cookie, persetujuan ulang semua role, "login sebagai" tidak mencatat persetujuan | `Feature/TermsConsentTest` |
+| Hapus + Anonimkan peserta beserta data pribadinya (log aktivitas tetap dipertahankan), hard-delete registrasi yang belum pernah aktif tanpa menghapus tiket/dokumen yang terkait, registrasi kedaluwarsa 30 hari (purge harian dan saat diakses), log kunjungan tanpa isi request/header dan anonimisasi IP/user agent setelah 30 hari | `Feature/UserDataRetentionTest` |
+| Aksi yang mengubah data menolak GET (405) | `Feature/MutatingActionMethodTest` |
+| Kebijakan role Manajemen User, log admin pelaku saat "login sebagai", Hapus + Anonimkan | `Feature/UserRolePolicyTest` |
+| Filter pencarian aman dari SQL injection (input berisi tanda kutip/SQL diperlakukan sebagai teks) | `Feature/SqlInjectionFilterTest` |
 | Sanity check | `Unit/ExampleTest`, `Feature/ExampleTest` |
 
 Tes berjalan dengan integrasi eksternal di-stub (reCAPTCHA, SMTP, WhatsApp, Telegram, Redis). Lulusnya tes **belum membuktikan**:
@@ -351,12 +387,15 @@ Konfigurasi `.env` server:
 Build dan rilis:
 
 - [ ] Build image dengan `docker build --pull --no-cache -t pinter-smkpo:<tag> .` lalu redeploy.
+- [ ] Backup database **wajib** sebelum migrasi privasi. Ada 4 migrasi baru: persetujuan S&K (`users.terms_*`, `user_consents`), pengosongan `visits.request`/`headers`, FK tiket/dokumen menjadi `SET NULL`, dan `log_activities.admin_id`. Pengosongan `visits` serta purge pertama (menghapus semua registrasi `Pengajuan` yang lebih dari 30 hari) tidak dapat dibatalkan. Jalankan `./migrate.sh --status` lalu `./migrate.sh`.
+- [ ] Pastikan `SESSION_SECURE_COOKIE=true` di staging/production (HTTPS), lalu `php artisan config:cache` dan `php artisan view:cache` bila server memakai cache.
 - [ ] Backup database, lalu jalankan migrasi: `./migrate.sh` (menampilkan SQL dan meminta konfirmasi) atau manual `php artisan migrate --pretend` lalu `php artisan migrate --force`. Setelah itu `php artisan config:cache` dan `php artisan view:cache`.
 - [ ] Di runtime tujuan: `php -v` minimal 8.4.27 dan `php -i | grep session.upload_progress.enabled` bernilai `Off`.
 
 Uji setelah deploy:
 
 - [ ] Uji end-to-end di staging: registrasi WA → Email → Aktif, reset password (WA dan email), ganti nomor, verifikasi email user lama, dan unduh sertifikat.
+- [ ] Uji privasi di staging (UAT): halaman S&K/Kebijakan Privasi, checkbox registrasi, persetujuan ulang setelah login, banner cookie; Manajemen User dengan akun Admin dan Super Admin (aturan role, log "Admin X sebagai Peserta Y"); Hapus + Anonimkan lalu daftar ulang dengan email/NIK/No WA yang sama; ukur durasi purge pertama setelah deploy.
 - [ ] Uji verifikasi OTP paralel (dua submit kode yang sama bersamaan) di PostgreSQL staging. Hanya satu yang boleh berhasil.
 
 Default queue adalah `sync` sehingga pekerjaan berjalan dalam request. Jika diubah menjadi asynchronous, siapkan worker `queue:work` dan restart worker saat deployment. `app/Console/Kernel.php` belum mendefinisikan jadwal aktif; kebutuhan cron harus mengikuti job yang benar-benar diaktifkan.

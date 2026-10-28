@@ -50,7 +50,7 @@ class SettingController extends Controller
                 $q = "";
 
                 try {
-                    $users = LogActivity::with('user')->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $users = LogActivity::with(['user', 'admin'])->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.setting.log.'.$action, compact('users', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('setting/log/index');
@@ -63,6 +63,7 @@ class SettingController extends Controller
     public function app(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['update']);
         switch ($action) {
             case 'index':                                
                 $data = Apps::first();
@@ -123,6 +124,7 @@ class SettingController extends Controller
 
     public function watzap(Request $request, $action=null){
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['update']);
         switch ($action) {
             case 'index':                                
                 $data = Apps::first();

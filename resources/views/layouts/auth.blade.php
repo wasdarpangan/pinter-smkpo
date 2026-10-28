@@ -89,6 +89,7 @@
             });
         </script>
 
+        @include('partials.cookie_notice')
         @yield('js')
     </body>
 </html>

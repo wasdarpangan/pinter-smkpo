@@ -20,4 +20,10 @@ class LogActivity extends Model
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
+
+    // Set while an admin used "login sebagai": the admin who performed the action.
+    public function admin()
+    {
+        return $this->belongsTo(User::class, 'admin_id', 'id');
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\Privacy\TermsConsent;
 use Closure, Session;
 
 class AuthSession
@@ -67,6 +68,18 @@ class AuthSession
 
         if (Session::get('role') !== $user->role) {
             Session::put('role', $user->role);
+        }
+
+        // Every role must accept the current Syarat & Ketentuan before using the
+        // application, including accounts created before the terms existed. Only
+        // the account owner can accept, so an admin "logged in as" a user is not
+        // held here (and cannot accept on the user's behalf, see LegalController).
+        if (!$impersonating && TermsConsent::needsConsent($user) && !$request->is('persetujuan-syarat-ketentuan')) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['message' => 'Silakan menyetujui Syarat & Ketentuan terbaru terlebih dahulu.'], 403);
+            }
+
+            return redirect('persetujuan-syarat-ketentuan');
         }
 
         return $next($request);

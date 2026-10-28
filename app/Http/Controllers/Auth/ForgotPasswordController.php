@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use App\Jobs\SendOtpMessage;
 use App\Models\User;
+use App\Services\Privacy\PendingRegistrationPurger;
 use App\Services\Otp\EmailChannel;
 use App\Services\Otp\OtpSender;
 use App\Services\Otp\OtpService;
@@ -92,6 +93,8 @@ class ForgotPasswordController extends Controller
         ]);
 
         $phoneNumber = getTextSanitation($request->phone_number);
+        // An unfinished registration past the retention period no longer exists.
+        app(PendingRegistrationPurger::class)->purgeExpiredMatching(['phone_number' => $phoneNumber]);
         $user = User::where('phone_number', $phoneNumber)->whereNull('deleted_at')->first();
 
         // A registered and an unknown number must be indistinguishable. Both

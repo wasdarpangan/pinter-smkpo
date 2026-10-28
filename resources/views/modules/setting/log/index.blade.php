@@ -52,7 +52,11 @@
                                 <tr>
                                     <td class="text-center align-middle">{{ $users->firstItem() + $key }}</td>
                                     <td class="text-left align-middle">
-                                        {{ !empty($user->user->name) ? $user->user->name : (\Illuminate\Support\Str::contains($user->subject, 'Permintaan OTP reset password') ? 'User' : '') }}
+                                        @if (!empty($user->admin_id))
+                                            {{ $user->admin->name ?? $user->admin_id }} <small class="text-muted">sebagai</small> {{ $user->user->name ?? $user->user_id }}
+                                        @else
+                                            {{ !empty($user->user->name) ? $user->user->name : (\Illuminate\Support\Str::contains($user->subject, 'Permintaan OTP reset password') ? 'User' : '') }}
+                                        @endif
                                     </td>
                                     <td class="text-left align-middle">
                                         @if ($isLatestRecord)

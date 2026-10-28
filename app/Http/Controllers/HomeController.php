@@ -62,7 +62,7 @@ class HomeController extends Controller
             $data['popular_course'] = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null".($year_filter !== 'All' ? " and to_char(c.created_at,'YYYY') = '".$year_filter."'" : ""))
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null".($year_filter !== 'All' ? " and to_char(c.created_at,'YYYY') = ?" : ""), $year_filter !== 'All' ? [(string) $year_filter] : [])
                         ->selectRaw("c.id, c.title, c.description, c.image, r.label as category")
                         ->groupByRaw("c.id, c.title, c.description, c.image, category")
                         ->orderBy('c.created_at', 'desc')
@@ -117,6 +117,7 @@ class HomeController extends Controller
 
     public function profile(Request $request, $action=null)
     {
+        $this->requirePost($request, $action, ['update', 'update_password']);
         switch ($action) {
             case 'index':
                 $user = User::findOrFail(session('id'));

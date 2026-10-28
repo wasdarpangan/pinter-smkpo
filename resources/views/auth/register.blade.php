@@ -225,6 +225,21 @@
                     </div>
                 </div>
             </div>
+            <div class="mt-15 text-left">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input @error('terms') is-invalid @enderror" name="terms" value="1" id="terms" required {{ old('terms') ? 'checked' : '' }}>
+                    <label class="custom-control-label text-muted" for="terms">
+                        Saya telah membaca dan menyetujui
+                        <a href="{{ url('syarat-ketentuan') }}" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a>
+                        serta
+                        <a href="{{ url('kebijakan-privasi') }}" target="_blank" rel="noopener">Kebijakan Privasi</a>
+                        {{ config('app.name') }}, termasuk pemrosesan data pribadi saya sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
+                    </label>
+                </div>
+                @error('terms')
+                    <small class="text-danger" role="alert">{{ $message }}</small>
+                @enderror
+            </div>
             <div class="ui search focus mt-15">
                 {!! Captcha::display() !!}
                 @error('g-recaptcha-response')

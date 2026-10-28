@@ -21,10 +21,10 @@ class MonitoringUlasanController extends Controller
                 $name = $request->name ?? null;
                 $rating = $request->rating ?? null;
                 $limit = $request->limit ?? 10;
-                $q = "";
-                if ($title) $q .= " and c.title ilike '%".$title."%'";
-                if ($name) $q .= " and u.name ilike '%".$name."%'";
-                if ($rating) $q .= " and cast(cu.rating as text) ilike '%".$rating."%'";
+                $q = ""; $qb = [];
+                if ($title) { $q .= " and c.title ilike ?"; $qb[] = '%'.$title.'%'; }
+                if ($name) { $q .= " and u.name ilike ?"; $qb[] = '%'.$name.'%'; }
+                if ($rating) { $q .= " and cast(cu.rating as text) ilike ?"; $qb[] = '%'.$rating.'%'; }
 
                 $list = [];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
@@ -32,7 +32,7 @@ class MonitoringUlasanController extends Controller
                 $items = DB::table('course_users as cu')
                     ->join('courses as c', 'c.id', '=', 'cu.course_id')
                     ->join('users as u', 'u.id', '=', 'cu.user_id')
-                    ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q)
+                    ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q, $qb)
                     ->select('cu.id', 'c.title', 'u.name as user_name', 'cu.rating', 'cu.course_id')
                     ->orderBy('cu.created_at', 'desc')
                     ->paginate($limit);
@@ -51,15 +51,15 @@ class MonitoringUlasanController extends Controller
                 $title = $request->title ?? null;
                 $name = $request->name ?? null;
                 $rating = $request->rating ?? null;
-                $q = "";
-                if ($title) $q .= " and c.title ilike '%".$title."%'";
-                if ($name) $q .= " and u.name ilike '%".$name."%'";
-                if ($rating) $q .= " and cast(cu.rating as text) ilike '%".$rating."%'";
+                $q = ""; $qb = [];
+                if ($title) { $q .= " and c.title ilike ?"; $qb[] = '%'.$title.'%'; }
+                if ($name) { $q .= " and u.name ilike ?"; $qb[] = '%'.$name.'%'; }
+                if ($rating) { $q .= " and cast(cu.rating as text) ilike ?"; $qb[] = '%'.$rating.'%'; }
 
                 $items = DB::table('course_users as cu')
                     ->join('courses as c', 'c.id', '=', 'cu.course_id')
                     ->join('users as u', 'u.id', '=', 'cu.user_id')
-                    ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q)
+                    ->whereRaw('cu.deleted_at is null and cu.feedback is not null'.$q, $qb)
                     ->select([
                         'cu.id',
                         'c.title as judul_pelatihan',

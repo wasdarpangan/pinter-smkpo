@@ -25,19 +25,24 @@ class MyCourseController extends Controller
 
     public function manage(Request $request, $action=null)
     {
+        $this->requirePost($request, $action, ['answer_save', 'remaining_time_update', 'auto_submit', 'survey_submit']);
         switch ($action) {
             case 'index':
                 $q = $request->q ?? null;
                 $q = getTextSanitation($q);
 
-                $query = "";
-                if (!is_null($q)) $query .= " and (lower(c.title) ilike '%".strtolower(str_replace("'",'',$q))."%' or lower(c.description) ilike '%".strtolower(str_replace("'",'',$q))."%' or lower(r.label) ilike '%".strtolower(str_replace("'",'',$q))."%')";
+                $query = ""; $queryBindings = [];
+                if (!is_null($q)) {
+                    $query .= " and (lower(c.title) ilike ? or lower(c.description) ilike ? or lower(r.label) ilike ?)";
+                    $like = '%'.strtolower(str_replace("'",'',$q)).'%';
+                    $queryBindings = [$like, $like, $like];
+                }
 
                 try {
                     $items = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?".$query, [session('id')])
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?".$query, array_merge([session('id')], $queryBindings))
                         ->selectRaw("cu.id,c.id as cu_id, c.title, c.description, c.image, cu.created_at, cu.status, r.label as category")
                         ->orderBy('cu.created_at', 'desc')
                         ->get();

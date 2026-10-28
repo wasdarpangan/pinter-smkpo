@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
+use App\Services\Privacy\PendingRegistrationPurger;
+use App\Services\Privacy\UserDataEraser;
 use Session, DB, Auth;
 
 class LoginController extends Controller
@@ -14,6 +16,8 @@ class LoginController extends Controller
     {
         // $wa = getWhatsapp('081222066089');
         // dd($wa);
+        app(PendingRegistrationPurger::class)->scheduleDailyPurge();
+
         if (session()->has('id')) {
             return redirect('dashboard');
         } else {
@@ -43,6 +47,11 @@ class LoginController extends Controller
             })
             ->whereNull('deleted_at')
             ->first();
+        // A registration left unfinished past the retention period no longer exists.
+        if ($user && app(PendingRegistrationPurger::class)->isExpired($user)) {
+            app(UserDataEraser::class)->erase($user);
+            $user = null;
+        }
         if ($user) {
             if ($user->status == 'Aktif') {
                 if (Hash::check($request->password, $user->password)) {
@@ -150,10 +159,11 @@ class LoginController extends Controller
             return redirect('/')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
         }
 
+        $impersonatedId = session('id');
         $admin->last_login_at = date('Y-m-d H:i:s');
         $admin->save();
         $this->putSession($admin);
-        addToLog('Kembali ke akun admin dari login pengguna');
+        addToLog('Selesai login sebagai pengguna '.$impersonatedId.', kembali ke akun admin');
 
         return redirect(url('/'));
     }

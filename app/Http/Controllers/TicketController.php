@@ -21,6 +21,7 @@ class TicketController extends Controller
     public function manage(Request $request, $action=null)
     {
         // if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['store', 'update', 'delete', 'update_status']);
         switch ($action) {
             case 'index':
                 $param['limit'] = $request->limit ?? 10;
@@ -197,15 +198,15 @@ class TicketController extends Controller
                 $list['status'] = ['ALL' => 'ALL', 'OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['code']) $q .= " and code ilike '%".$param['code']."%'";
-                if ($param['subject']) $q .= " and subject ilike '%".$param['subject']."%'";
-                if ($param['description']) $q .= " and description ilike '%".$param['description']."%'";
-                if ($param['status'] != 'ALL') $q .= " and status='".$param['status']."'";
-                if ($param['respond']) $q .= " and respond ilike '%".$param['respond']."%'";
+                $q = ""; $qb = [];
+                if ($param['code']) { $q .= " and code ilike ?"; $qb[] = '%'.$param['code'].'%'; }
+                if ($param['subject']) { $q .= " and subject ilike ?"; $qb[] = '%'.$param['subject'].'%'; }
+                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
+                if ($param['status'] != 'ALL') { $q .= " and status=?"; $qb[] = $param['status']; }
+                if ($param['respond']) { $q .= " and respond ilike ?"; $qb[] = '%'.$param['respond'].'%'; }
 
                 try {
-                    $items = Ticket::whereRaw("deleted_at is null".$q)->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $items = Ticket::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.ticket.'.$action, compact('items', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('ticket/list');

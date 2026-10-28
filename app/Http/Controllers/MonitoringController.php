@@ -20,6 +20,7 @@ class MonitoringController extends Controller
     public function course(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['delete']);
         switch ($action) {
             case 'index':
                 $param['title'] = $request->title ?? null;
@@ -31,16 +32,16 @@ class MonitoringController extends Controller
                 $list['status']['Semua'] = 'Semua';
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['title']) $q .= " and c.title ilike '%".$param['title']."%'";
-                if ($param['name']) $q .= " and u.name ilike '%".$param['name']."%'";
-                if ($param['status'] != 'Semua') $q .= " and cu.status='".$param['status']."'";
+                $q = ""; $qb = [];
+                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
+                if ($param['name']) { $q .= " and u.name ilike ?"; $qb[] = '%'.$param['name'].'%'; }
+                if ($param['status'] != 'Semua') { $q .= " and cu.status=?"; $qb[] = $param['status']; }
 
                 try {
                     $items = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->join('users as u', 'u.id', '=', 'cu.user_id')
-                        ->whereRaw("cu.deleted_at is null and cu.course_user_id is null".$q)
+                        ->whereRaw("cu.deleted_at is null and cu.course_user_id is null".$q, $qb)
                         ->selectRaw("cu.*, c.title, u.name")
                         ->orderBy('cu.created_at', 'desc')
                         ->paginate($param['limit']);

@@ -187,6 +187,7 @@ class OtpHardeningTest extends TestCase
             'type' => 'Pelaku Usaha',
             'type_detail' => 'Grosir',
             'position' => 'Staf',
+            'terms' => '1',
         ], $overrides);
     }
 

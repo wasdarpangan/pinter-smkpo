@@ -28,6 +28,7 @@ class MasterDataController extends Controller
     public function course(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['store', 'update', 'delete', 'certificate_update', 'publish', 'unpublish']);
         switch ($action) {
             case 'index':
                 $param['title'] = $request->title ?? null;
@@ -42,14 +43,14 @@ class MasterDataController extends Controller
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['title']) $q .= " and c.title ilike '%".$param['title']."%'";
-                if ($param['description']) $q .= " and c.description ilike '%".$param['description']."%'";
-                if ($param['category']) $q .= " and r.label ilike '%".$param['category']."%'";
+                $q = ""; $qb = [];
+                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
+                if ($param['description']) { $q .= " and c.description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
+                if ($param['category']) { $q .= " and r.label ilike ?"; $qb[] = '%'.$param['category'].'%'; }
 
                 try {
                     $items = DB::table('courses as c')->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("c.deleted_at is null and c.course_id is null".$q)
+                        ->whereRaw("c.deleted_at is null and c.course_id is null".$q, $qb)
                         ->selectRaw("c.*, r.label as category")
                         ->orderBy('c.order', 'desc')
                         ->paginate($param['limit']);
@@ -416,6 +417,7 @@ class MasterDataController extends Controller
     public function courseCategory(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active', 'delete', 'destroy']);
         switch ($action) {
             case 'index':
                 $items = Reference::where('type', 'Kategori Pembelajaran')->where('is_deleted', false)->orderBy('order')->orderBy('created_at')->get();
@@ -434,15 +436,15 @@ class MasterDataController extends Controller
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['label']) $q .= " and label ilike '%".$param['label']."%'";
+                $q = ""; $qb = [];
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
                 }
 
                 try {
-                    $items = Reference::with(['courses'])->whereRaw("type='Kategori Pembelajaran' and is_deleted = false".$q)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
+                    $items = Reference::with(['courses'])->whereRaw("type='Kategori Pembelajaran' and is_deleted = false".$q, $qb)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
                     return view('modules.master.course.category.'.$action, compact('items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/course/category/index');
@@ -541,6 +543,7 @@ class MasterDataController extends Controller
         if (!isAdmin()) abort(403);
         $course = Course::uuid($request->course_id);
         if ($course->type != 'Many') abort(403);
+        $this->requirePost($request, $action, ['store', 'update', 'delete']);
         switch ($action) {
             case 'index':
                 $param['title'] = $request->title ?? null;
@@ -550,14 +553,14 @@ class MasterDataController extends Controller
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = " and c.course_id='".$course->id."'";
-                if ($param['title']) $q .= " and c.title ilike '%".$param['title']."%'";
-                if ($param['description']) $q .= " and c.description ilike '%".$param['description']."%'";
-                if ($param['category']) $q .= " and r.label ilike '%".$param['category']."%'";
+                $q = " and c.course_id=?"; $qb = [$course->id];
+                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
+                if ($param['description']) { $q .= " and c.description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
+                if ($param['category']) { $q .= " and r.label ilike ?"; $qb[] = '%'.$param['category'].'%'; }
 
                 try {
                     $items = DB::table('courses as c')->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("c.deleted_at is null".$q)
+                        ->whereRaw("c.deleted_at is null".$q, $qb)
                         ->selectRaw("c.*, r.label as category")
                         ->orderBy('c.order', 'desc')
                         ->paginate($param['limit']);
@@ -721,6 +724,7 @@ class MasterDataController extends Controller
     {
         if (!isAdmin()) abort(403);
         $course = Course::uuid($request->course_id);
+        $this->requirePost($request, $action, ['store', 'update', 'delete']);
         switch ($action) {
             case 'index':
                 $param['title'] = $request->title ?? null;
@@ -730,13 +734,13 @@ class MasterDataController extends Controller
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = " and course_id='".$course->id."'";
-                if ($param['title']) $q .= " and title ilike '%".$param['title']."%'";
-                if ($param['description']) $q .= " and description ilike '%".$param['description']."%'";
-                if ($param['type']) $q .= " and type ilike '%".$param['type']."%'";
+                $q = " and course_id=?"; $qb = [$course->id];
+                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
+                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
+                if ($param['type']) { $q .= " and type ilike ?"; $qb[] = '%'.$param['type'].'%'; }
 
                 try {
-                    $items = Content::with(['courseUserContents'])->whereRaw("deleted_at is null".$q)->orderBy('order', 'desc')->paginate($param['limit']);
+                    $items = Content::with(['courseUserContents'])->whereRaw("deleted_at is null".$q, $qb)->orderBy('order', 'desc')->paginate($param['limit']);
                     return view('modules.master.course.content.'.$action, compact('course', 'items', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('master/course/'.$course->id.'/content/index');
@@ -1065,6 +1069,7 @@ class MasterDataController extends Controller
     {
         if (!isAdmin()) abort(403);
         $course = Course::uuid($request->course_id);
+        $this->requirePost($request, $action, ['store', 'update', 'delete', 'upload']);
         switch ($action) {
             case 'index':
                 $param['type'] = $request->type ?? null;
@@ -1074,13 +1079,13 @@ class MasterDataController extends Controller
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = " and course_id='".$course->id."'";
-                if ($param['type']) $q .= " and type ilike '%".$param['type']."%'";
-                if ($param['label']) $q .= " and label ilike '%".$param['label']."%'";
-                if ($param['answers']) $q .= " and answers::text ilike '%".$param['answers']."%'";
+                $q = " and course_id=?"; $qb = [$course->id];
+                if ($param['type']) { $q .= " and type ilike ?"; $qb[] = '%'.$param['type'].'%'; }
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
+                if ($param['answers']) { $q .= " and answers::text ilike ?"; $qb[] = '%'.$param['answers'].'%'; }
 
                 try {
-                    $items = Question::whereRaw("deleted_at is null".$q)->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $items = Question::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.master.course.question.'.$action, compact('course', 'items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/course/'.$course->id.'/question/index');
@@ -1400,6 +1405,7 @@ class MasterDataController extends Controller
     {
         if (!isAdmin()) abort(403);
         $course = Course::uuid($request->course_id);
+        $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active']);
         switch ($action) {
             case 'index':
                 $param['title'] = $request->title ?? null;
@@ -1410,16 +1416,16 @@ class MasterDataController extends Controller
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['title']) $q .= " and title ilike '%".$param['title']."%'";
-                if ($param['category']) $q .= " and category ilike '%".$param['category']."%'";
+                $q = ""; $qb = [];
+                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
+                if ($param['category']) { $q .= " and category ilike ?"; $qb[] = '%'.$param['category'].'%'; }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
                 }
 
                 try {
-                    $items = Quiz::whereRaw("course_id=?".$q, [$course->id])->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $items = Quiz::whereRaw("course_id=?".$q, array_merge([$course->id], $qb))->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.master.course.quiz.'.$action, compact('course', 'items', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('master/course/'.$course->id.'/quiz/index');
@@ -1551,6 +1557,7 @@ class MasterDataController extends Controller
     {
         if (!isAdmin()) abort(403);
         $course = Course::uuid($request->course_id);
+        $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active']);
         switch ($action) {
             case 'index':
                 $param['label'] = $request->label ?? null;
@@ -1560,15 +1567,15 @@ class MasterDataController extends Controller
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['label']) $q .= " and label ilike '%".$param['label']."%'";
+                $q = ""; $qb = [];
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
                 }
 
                 try {
-                    $items = Survey::whereRaw("course_id=?".$q, [$course->id])->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
+                    $items = Survey::whereRaw("course_id=?".$q, array_merge([$course->id], $qb))->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
                     return view('modules.master.course.survey.'.$action, compact('course', 'items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/course/'.$course->id.'/survey/index');
@@ -1663,6 +1670,7 @@ class MasterDataController extends Controller
     public function event(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['store', 'update', 'delete']);
         switch ($action) {
             case 'index':
                 $param['title'] = $request->title ?? null;
@@ -1673,20 +1681,21 @@ class MasterDataController extends Controller
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['title']) $q .= " and title ilike '%".$param['title']."%'";
+                $q = ""; $qb = [];
+                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
                 if ($param['date']) {
                     $exp = explode('-', $param['date']);
                     $start_date = $param['date'].'-01';
                     $date_end_count = cal_days_in_month(CAL_GREGORIAN, (int) $exp[1], $exp[0]);
                     $end_date = $param['date'].'-'.$date_end_count;
-                    $q .= " and ((start_date>='".$start_date."' and start_date<='".$end_date."') or (end_date>='".$start_date."' and end_date<='".$end_date."'))";
+                    $q .= " and ((start_date>=? and start_date<=?) or (end_date>=? and end_date<=?))";
+                    array_push($qb, $start_date, $end_date, $start_date, $end_date);
                 }
-                if ($param['description']) $q .= " and description ilike '%".$param['description']."%'";
-                if ($param['category']) $q .= " and category ilike '%".$param['category']."%'";
+                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
+                if ($param['category']) { $q .= " and category ilike ?"; $qb[] = '%'.$param['category'].'%'; }
 
                 try {
-                    $items = Event::whereRaw("deleted_at is null".$q)->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $items = Event::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.master.event.'.$action, compact('items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/event/index');
@@ -1791,6 +1800,7 @@ class MasterDataController extends Controller
     {
         abort(404);
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active']);
         switch ($action) {
             case 'index':
                 $param['label'] = $request->label ?? null;
@@ -1802,16 +1812,16 @@ class MasterDataController extends Controller
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
 
-                $q = "";
-                if ($param['label']) $q .= " and label ilike '%".$param['label']."%'";
-                if ($param['type'] != 'All') $q .= " and type='".$param['type']."'";
+                $q = ""; $qb = [];
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
+                if ($param['type'] != 'All') { $q .= " and type=?"; $qb[] = $param['type']; }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
                 }
 
                 try {
-                    $items = Survey::whereRaw("id is not null".$q)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
+                    $items = Survey::whereRaw("id is not null".$q, $qb)->orderBy('order')->orderBy('created_at')->paginate($param['limit']);
                     return view('modules.master.survey.'.$action, compact('items', 'param', 'list'));
                 } catch (Exception $e) {
                     return redirect('master/survey/index');

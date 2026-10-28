@@ -15,11 +15,20 @@ use App\Models\User;
 use App\Services\Otp\EmailVerification;
 use App\Services\Otp\OtpSender;
 use App\Services\Otp\OtpService;
+use App\Services\Privacy\PendingRegistrationPurger;
+use App\Services\Privacy\TermsConsent;
+use App\Services\Privacy\UserDataEraser;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Storage, Session;
 
 class RegisterController extends Controller
 {
     public $isNotProduction;
+
+    private const REGISTRATION_EXPIRED_MESSAGE = 'Pendaftaran Anda tidak diselesaikan dalam batas waktu sehingga datanya telah dihapus. Silakan mendaftar ulang.';
+
+    // Set by pendingRegistration() when the registration of this session has just been erased as expired.
+    private $registrationExpired = false;
 
     public function __construct()
     {
@@ -57,6 +66,15 @@ class RegisterController extends Controller
             return null;
         }
 
+        // Unfinished registrations are erased after the retention period, whether
+        // or not the daily purge has run yet.
+        if (app(PendingRegistrationPurger::class)->isExpired($user)) {
+            app(UserDataEraser::class)->erase($user);
+            $this->forgetRegistrationSession($tmpId);
+            $this->registrationExpired = true;
+            return null;
+        }
+
         return $user;
     }
 
@@ -69,6 +87,9 @@ class RegisterController extends Controller
     private function pendingRegistrationOrFail()
     {
         $user = $this->pendingRegistration();
+        if (!$user && $this->registrationExpired) {
+            throw new HttpResponseException(redirect('register')->with('warning', self::REGISTRATION_EXPIRED_MESSAGE));
+        }
         if (!$user) {
             abort(404);
         }
@@ -97,8 +118,13 @@ class RegisterController extends Controller
 
     public function showRegistrationForm()
     {
+        app(PendingRegistrationPurger::class)->scheduleDailyPurge();
+
         if ($user = $this->pendingRegistration()) {
             return redirect(static::resumeUrl($user))->with('warning', 'Pendaftaran anda belum selesai, mohon untuk diselesaikan!');
+        }
+        if ($this->registrationExpired) {
+            session()->now('warning', self::REGISTRATION_EXPIRED_MESSAGE);
         }
 
         $data = [];
@@ -203,6 +229,12 @@ class RegisterController extends Controller
 
     public function register(Request $request)
     {
+        $purger = app(PendingRegistrationPurger::class);
+        $purger->scheduleDailyPurge();
+        // An expired registration with the same data no longer exists: it must not
+        // trip the unique rules or the "continue your registration" hint below.
+        $purger->purgeExpiredMatching($request->only(['email', 'phone_number', 'nik']));
+
         // Data that matches an unfinished registration always fails the unique
         // rules below; tell the participant how to resume instead of re-registering.
         if ($this->hasPendingRegistration($request->input('email'), $request->input('phone_number'), $request->input('nik'))) {
@@ -231,7 +263,8 @@ class RegisterController extends Controller
             'type' => 'required|in:Pelaku Usaha,Pengawas',
             'type_detail' => 'required_if:type,Pelaku Usaha',
             'position' => 'required|max:350',
-            'nip' => 'nullable|max:18'
+            'nip' => 'nullable|max:18',
+            'terms' => 'accepted',
         ], [
             'required' => 'Wajib diisi!',
             'password.min' => 'Password minimal 8 karakter!',
@@ -246,6 +279,7 @@ class RegisterController extends Controller
             'type.in' => 'Jenis pendaftaran tidak valid!',
             'type_detail.required_if' => 'Jenis Pelaku Usaha wajib dipilih!',
             'nip.max' => 'NIP maksimal 18 karakter!',
+            'terms.accepted' => 'Anda wajib menyetujui Syarat & Ketentuan dan Kebijakan Privasi!',
         ]);
 
         $name = getTextSanitation($request->name);
@@ -275,6 +309,7 @@ class RegisterController extends Controller
                 return back()->with('failed', 'Email pada data SIASN tidak valid. Mohon hubungi administrator.')->withInput(getSafeInput($request));
             }
 
+            $purger->purgeExpiredMatching(['email' => $employeeData['email']]);
             if (User::where('email', $employeeData['email'])->exists()) {
                 if ($this->hasPendingRegistration($employeeData['email'])) {
                     session()->flash('warning', self::PENDING_REGISTRATION_HINT);
@@ -337,6 +372,9 @@ class RegisterController extends Controller
             'status'                 => 'Pengajuan',
         ]);
 
+        // Validated above ('terms' => 'accepted'): the participant accepted the current version.
+        TermsConsent::record($user, $request);
+
         $otp = app(OtpService::class)->issue($user, OtpService::PURPOSE_REGISTER_PHONE);
 
         session(['tmp_id' => $user->id]);
@@ -397,11 +435,7 @@ class RegisterController extends Controller
     {
         $user = $this->pendingRegistrationOrFail();
 
-        if (!empty($user->file_letter_assignment) && Storage::exists($user->file_letter_assignment)) {
-            Storage::delete($user->file_letter_assignment);
-        }
-
-        $user->delete();
+        app(UserDataEraser::class)->erase($user);
         Session::flush();
 
         return redirect('/register')->with('success', 'Akun anda berhasil dihapus disistem!');

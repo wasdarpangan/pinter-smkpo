@@ -1,1 +1,2 @@
 © <script>document.write(new Date().getFullYear())</script> <a href="https://peredaranpangan.pom.go.id/" target="_blank" class="text-dark"><strong>Direktorat Pengawasan Peredaran Pangan Olahan BPOM</strong></a>. All Rights Reserved.
+<br><a href="{{ url('syarat-ketentuan') }}" class="text-dark">Syarat &amp; Ketentuan</a> &middot; <a href="{{ url('kebijakan-privasi') }}" class="text-dark">Kebijakan Privasi</a>

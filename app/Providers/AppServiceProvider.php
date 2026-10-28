@@ -40,5 +40,17 @@ class AppServiceProvider extends ServiceProvider
             Cache::put('appName', $appName, 600); // 10 menit
         }
         Config::set('app.name', $appName);
+
+        // Log kunjungan hanya menyimpan metadata (url, ip, browser). Isi
+        // request dan header (password, OTP, NIK, cookie sesi) tidak pernah disimpan.
+        // Visits are not linked to accounts either: visitor_id is a bigint column
+        // while user ids are UUIDs, so a resolved user would make the insert fail
+        // on PostgreSQL.
+        \Shetabit\Visitor\Models\Visit::creating(function ($visit) {
+            $visit->request = null;
+            $visit->headers = null;
+            $visit->visitor_id = null;
+            $visit->visitor_type = null;
+        });
     }
 }

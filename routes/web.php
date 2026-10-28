@@ -8,6 +8,11 @@ Route::get('/', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])
 Route::get('login', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
 Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login');
 Route::get('logout', [App\Http\Controllers\Auth\LoginController::class, 'logout']);
+// Syarat & Ketentuan / Kebijakan Privasi: halaman publik, dan persetujuan wajib setelah login (AuthSession).
+Route::get('syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'terms']);
+Route::get('kebijakan-privasi', [App\Http\Controllers\LegalController::class, 'privacy']);
+Route::get('persetujuan-syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'consentForm']);
+Route::post('persetujuan-syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'consentAccept']);
 Route::get('auth/loginass', [App\Http\Controllers\Auth\LoginController::class, 'loginAss']);
 // Registration endpoints act on the unfinished registration of *this* session (see
 // RegisterController::pendingRegistration); no account id travels in the request,
@@ -35,8 +40,9 @@ Route::post('get/whatsapp', [App\Http\Controllers\ApiController::class, 'getWhat
 Route::post('get/employee', [App\Http\Controllers\ApiController::class, 'getEmployee'])->middleware('throttle:siasn-lookup');
 // WhatsApp indicator in the header: logged-in users only, returns just {connected: bool}.
 Route::get('get/device-wa', [App\Http\Controllers\ApiController::class, 'getDeviceStatus'])->middleware('auth-session');
-// File sharing routes — require authentication
-Route::middleware('auth')->group(function () {
+// File sharing routes — require authentication; auth-session applies the same
+// account status and Syarat & Ketentuan checks as the rest of the application.
+Route::middleware(['auth', 'auth-session'])->group(function () {
     Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
     Route::get('file-sharing-pinter-smpko/download/{id}', [App\Http\Controllers\FileSmkpoController::class, 'download'])->name('downloadSmkpo');
     Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');

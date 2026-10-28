@@ -39,6 +39,7 @@ class SharingController extends Controller
     public function document(Request $request, $action=null)
     {
         if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['store-category', 'update-category', 'upload', 'delete_file', 'destroy-category', 'destroy-category-parent']);
         switch ($action) {
             case 'index':
                 $data = Sharing::whereNull('deleted_at')->whereNull('parent_id')->get();
