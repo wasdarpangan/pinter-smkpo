@@ -21,7 +21,7 @@
                 <div class="row">
                     <div class="col-md-6">
                         <span class="font-weight-bold">Deskripsi</span>
-                        <p><?php echo nl2br($data->description) ?></p>
+                        <p>{!! nl2br(e($data->description)) !!}</p>
                     </div>
                     <div class="col-md-4">
                         <span class="font-weight-bold">Jenis Pembelajaran</span>

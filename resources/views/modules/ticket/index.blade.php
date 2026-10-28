@@ -54,14 +54,14 @@
                                     <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
                                     <td class="text-center align-middle">{{ $item->code }}</td>
                                     <td class="text-left align-middle">{{ $item->subject }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-center align-middle">
                                         @if ($item->file_support)
                                             <a href="{{ url('storage/'.$item->file_support) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
                                         @endif
                                     </td>
                                     <td class="text-center align-middle">{{ $item->status }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->respond) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->respond)) !!}</td>
                                     <td class="text-center align-middle">
                                         @if ($item->status == 'OPEN')
                                             <div class="btn-group">
@@ -102,7 +102,7 @@
     <script type="text/javascript">
         function updateFilter() {
             var limit = $('#limit').val();
-            location.href = '?limit='+limit;
+            location.href = '?limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

@@ -47,7 +47,33 @@ function IndonesianDateTime($datetime, $full=true) {
 }
 
 function getTextSanitation($text) {
+    // Array input (e.g. ?q[]=x) would make trim()/strip_tags() throw.
+    if (is_array($text) || is_object($text)) {
+        return null;
+    }
     return ($text) ? strip_tags(trim(str_replace('\'', '`', $text))) : null;
+}
+
+// Free-text search input. Only strings count (?q[]=x is treated as empty), and the
+// text is kept as typed (apostrophes included): filters always bind it as a parameter.
+function getSearchText($text, $max = 100) {
+    if (!is_string($text)) {
+        return null;
+    }
+    $text = trim(strip_tags($text));
+    return ($text === '') ? null : mb_substr($text, 0, $max);
+}
+
+// LIKE/ILIKE pattern that matches $text literally anywhere in the column:
+// %, _ and the escape character \ lose their wildcard meaning.
+function getLikePattern($text) {
+    return '%'.addcslashes((string) $text, '\\%_').'%';
+}
+
+// Page size from the request, limited to the options offered on the page.
+function getPageLimit($value, array $allowed, $default = 10) {
+    $value = filter_var($value, FILTER_VALIDATE_INT);
+    return in_array($value, $allowed, true) ? $value : $default;
 }
 
 function getTypeLabelCourse($type=null) {

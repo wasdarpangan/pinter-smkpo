@@ -144,7 +144,7 @@
             var category = $('#category').val();
             var status = $('#status').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&category='+category+'&status='+status+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&category='+encodeURIComponent(category)+'&status='+encodeURIComponent(status)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

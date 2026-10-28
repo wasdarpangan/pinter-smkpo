@@ -51,11 +51,12 @@ Route::middleware(['auth', 'auth-session'])->group(function () {
 Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram'])->middleware('throttle:telegram-check');
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
-Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage']);
-Route::any('mycourse/{action}', [App\Http\Controllers\MyCourseController::class, 'manage']);
+// List pages: search/filter requests are rate limited (throttle:search, config/rate_limit.php).
+Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage'])->middleware('throttle:search');
+Route::any('mycourse/{action}', [App\Http\Controllers\MyCourseController::class, 'manage'])->middleware('throttle:search');
 Route::any('mycertificate/{action}', [App\Http\Controllers\MyCertificateController::class, 'manage']);
 // Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
-Route::any('ticket/{action}', [App\Http\Controllers\TicketController::class, 'manage']);
+Route::any('ticket/{action}', [App\Http\Controllers\TicketController::class, 'manage'])->middleware('throttle:search');
 Route::any('profile/{action}', [App\Http\Controllers\HomeController::class, 'profile']);
 // Changing the phone number requires password re-auth + OTP to the new number.
 Route::post('profile/change_phone/send_otp', [App\Http\Controllers\HomeController::class, 'changePhoneSendOtp'])->middleware('throttle:otp-send');
@@ -65,21 +66,21 @@ Route::post('profile/verify_email/send_otp', [App\Http\Controllers\HomeControlle
 Route::post('profile/verify_email/verify', [App\Http\Controllers\HomeController::class, 'verifyEmailConfirm'])->middleware('throttle:otp-verify');
 Route::any('general/{action}', [App\Http\Controllers\HomeController::class, 'general']);
 
-Route::any('management/user/{action}', [App\Http\Controllers\ManagementController::class, 'user']);
+Route::any('management/user/{action}', [App\Http\Controllers\ManagementController::class, 'user'])->middleware('throttle:search');
 // Route::any('setting/role/{action}', [App\Http\Controllers\SettingController::class, 'role']);
 Route::any('setting/app/{action}', [App\Http\Controllers\SettingController::class, 'app']);
 Route::any('setting/watzap/{action}', [App\Http\Controllers\SettingController::class, 'watzap']);
 Route::any('sharing/dashboard/{action}', [App\Http\Controllers\SharingController::class, 'dashboard']);
 Route::any('sharing/document/{action}', [App\Http\Controllers\SharingController::class, 'document']);
-Route::any('logs/{action}', [App\Http\Controllers\SettingController::class, 'log']);
-Route::any('master/course/{action}', [App\Http\Controllers\MasterDataController::class, 'course']);
-Route::any('master/course/category/{action}', [App\Http\Controllers\MasterDataController::class, 'courseCategory']);
-Route::any('master/course/{course_id}/sub/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSub']);
-Route::any('master/course/{course_id}/content/{action}', [App\Http\Controllers\MasterDataController::class, 'courseContent']);
-Route::any('master/course/{course_id}/question/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuestion']);
-Route::any('master/course/{course_id}/quiz/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuiz']);
-Route::any('master/course/{course_id}/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSurvey']);
+Route::any('logs/{action}', [App\Http\Controllers\SettingController::class, 'log'])->middleware('throttle:search');
+Route::any('master/course/{action}', [App\Http\Controllers\MasterDataController::class, 'course'])->middleware('throttle:search');
+Route::any('master/course/category/{action}', [App\Http\Controllers\MasterDataController::class, 'courseCategory'])->middleware('throttle:search');
+Route::any('master/course/{course_id}/sub/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSub'])->middleware('throttle:search');
+Route::any('master/course/{course_id}/content/{action}', [App\Http\Controllers\MasterDataController::class, 'courseContent'])->middleware('throttle:search');
+Route::any('master/course/{course_id}/question/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuestion'])->middleware('throttle:search');
+Route::any('master/course/{course_id}/quiz/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuiz'])->middleware('throttle:search');
+Route::any('master/course/{course_id}/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSurvey'])->middleware('throttle:search');
 // Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event']);
-Route::any('master/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'survey']);
-Route::any('monitoring/course/{action}', [App\Http\Controllers\MonitoringController::class, 'course']);
-Route::any('monitoring/ulasan/{action}', [App\Http\Controllers\MonitoringUlasanController::class, 'manage']);
+Route::any('master/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'survey'])->middleware('throttle:search');
+Route::any('monitoring/course/{action}', [App\Http\Controllers\MonitoringController::class, 'course'])->middleware('throttle:search');
+Route::any('monitoring/ulasan/{action}', [App\Http\Controllers\MonitoringUlasanController::class, 'manage'])->middleware('throttle:search');

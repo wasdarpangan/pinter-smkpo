@@ -47,7 +47,7 @@
                                     <span class="vdt14">{{ intervalTime($item->created_at) }}</span>
                                 </div>
                                 <a href="{{ url('mycourse/start?id='.$item->id) }}" class="crse14s title900">{{ $item->title }}</a>
-                                <a href="{{ url('mycourse/start?id='.$item->id) }}" class="crse-cate"><?php echo nl2br($item->description) ?></a>
+                                <a href="{{ url('mycourse/start?id='.$item->id) }}" class="crse-cate">{!! nl2br(e($item->description)) !!}</a>
                                 <div class="auth1lnkprce">
                                     <p class="cr1fot">
                                         @if ($item->status == 'Selesai')
@@ -61,7 +61,8 @@
                         </div>                                               
                     </div>
                 @endforeach
-            </div>              
+            </div>
+            {{ $items->links('modules.management.user.pagination') }}
         </div>              
     </div>              
 </div>
@@ -80,7 +81,7 @@
     <script src="{{ asset('asse/js/night-mode.js') }}"></script>
     <script type="text/javascript">
         function querySearch(term) {
-            location.href = '{{ url('mycourse/index?q=') }}'+term;
+            location.href = '{{ url('mycourse/index?q=') }}'+encodeURIComponent(term);
         }
     </script>
 @endsection

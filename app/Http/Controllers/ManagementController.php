@@ -52,10 +52,10 @@ class ManagementController extends Controller
         $this->requirePost($request, $action, self::MUTATING_ACTIONS);
         switch ($action) {
             case 'index':
-                $param['email'] = $request->email ?? null;
-                $param['name'] = $request->name ?? null;
-                $param['nik'] = $request->nik ?? null;
-                $param['phone_number'] = $request->phone_number ?? null;
+                $param['email'] = getSearchText($request->email);
+                $param['name'] = getSearchText($request->name);
+                $param['nik'] = getSearchText($request->nik);
+                $param['phone_number'] = getSearchText($request->phone_number);
                 $param['role'] = $request->role ?? 'All';
                 $param['status'] = $request->status ?? 'All';
                 $param['type'] = $request->type ?? 'All';
@@ -65,12 +65,13 @@ class ManagementController extends Controller
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Pengajuan' => 'Pengajuan', 'Tidak Aktif' => 'Tidak Aktif', UserRolePolicy::STATUS_DELETED => UserRolePolicy::STATUS_DELETED];
                 $list['type_regis'] = ['All' => 'Semua'] + self::REGISTRATION_TYPES;
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['email']) { $q .= " and email ilike ?"; $qb[] = '%'.$param['email'].'%'; }
-                if ($param['name']) { $q .= " and name ilike ?"; $qb[] = '%'.$param['name'].'%'; }
-                if ($param['phone_number']) { $q .= " and phone_number ilike ?"; $qb[] = '%'.$param['phone_number'].'%'; }
-                if ($param['nik']) { $q .= " and nik ilike ?"; $qb[] = '%'.$param['nik'].'%'; }
+                if ($param['email']) { $q .= " and email ilike ?"; $qb[] = getLikePattern($param['email']); }
+                if ($param['name']) { $q .= " and name ilike ?"; $qb[] = getLikePattern($param['name']); }
+                if ($param['phone_number']) { $q .= " and phone_number ilike ?"; $qb[] = getLikePattern($param['phone_number']); }
+                if ($param['nik']) { $q .= " and nik ilike ?"; $qb[] = getLikePattern($param['nik']); }
                 if ($param['role'] != 'All') { $q .= " and role=?"; $qb[] = $param['role']; }
                 if ($param['status'] != 'All') { $q .= " and status=?"; $qb[] = $param['status']; }
                 // Deleted (anonymised) accounts only show up when asked for explicitly.

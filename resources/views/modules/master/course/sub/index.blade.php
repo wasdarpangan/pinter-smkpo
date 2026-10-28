@@ -68,7 +68,7 @@
                                 <tr>
                                     <td class="text-center align-middle">{{ $item->order }}</td>
                                     <td class="text-left align-middle">{{ $item->title }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-center align-middle">{{ $item->lesson_hours }}</td>
                                     <td class="text-center align-middle">{{ $item->has_quiz ? 'Ya' : 'Tidak' }}</td>
                                     <td class="text-center align-middle">
@@ -119,7 +119,7 @@
             var title = $('#title').val();
             var description = $('#description').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&description='+description+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&description='+encodeURIComponent(description)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

@@ -39,12 +39,33 @@
                     <table class="table table-bordered ucp-table earning__table">
                         <thead>
                             <tr>
-                                <th class="text-center align-middle">No</th>
+                                <th class="text-center align-middle" rowspan="2">No</th>
                                 <th class="text-left align-middle">Nama</th>
                                 <th class="text-left align-middle">Deskripsi</th>
                                 <th class="text-left align-middle">Url</th>
                                 <th class="text-left align-middle">Tgl ↓</th>
-                            </tr>                            
+                            </tr>
+                            <tr>
+                                <th class="text-left align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" maxlength="100" placeholder="Nama" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">
+                                    </div>
+                                </th>
+                                <th class="text-left align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" maxlength="100" placeholder="Deskripsi" id="subject" value="{{ $param['subject'] }}" onchange="updateFilter()">
+                                    </div>
+                                </th>
+                                <th class="text-left align-middle">
+                                    <div class="ui left icon input swdh19">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" maxlength="100" placeholder="Url" id="url" value="{{ $param['url'] }}" onchange="updateFilter()">
+                                    </div>
+                                </th>
+                                <th class="text-left align-middle">
+                                    <input class="form-control form-control-sm mb-1" type="date" id="date_from" title="Dari tanggal" value="{{ $param['date_from'] }}" onchange="updateFilter()">
+                                    <input class="form-control form-control-sm" type="date" id="date_to" title="Sampai tanggal" value="{{ $param['date_to'] }}" onchange="updateFilter()">
+                                </th>
+                            </tr>
                         </thead>
                         <tbody>                            
                             @forelse ($users as $key => $user)
@@ -94,7 +115,12 @@
     <script type="text/javascript">
         function updateFilter() {
             var limit = $('#limit').val();
-            location.href = '?limit='+limit;
+            var name = $('#name').val();
+            var subject = $('#subject').val();
+            var url = $('#url').val();
+            var date_from = $('#date_from').val();
+            var date_to = $('#date_to').val();
+            location.href = '?name='+encodeURIComponent(name)+'&subject='+encodeURIComponent(subject)+'&url='+encodeURIComponent(url)+'&date_from='+encodeURIComponent(date_from)+'&date_to='+encodeURIComponent(date_to)+'&limit='+encodeURIComponent(limit);
         }
     </script>
 @endsection

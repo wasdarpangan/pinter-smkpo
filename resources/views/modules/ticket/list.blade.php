@@ -90,14 +90,14 @@
                                     <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
                                     <td class="text-center align-middle">{{ $item->code }}</td>
                                     <td class="text-left align-middle">{{ $item->subject }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-center align-middle">
                                         @if ($item->file_support)
                                             <a href="{{ url('storage/'.$item->file_support) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
                                         @endif
                                     </td>
                                     <td class="text-center align-middle">{{ $item->status }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->respond) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->respond)) !!}</td>
                                     <td class="text-center align-middle">
                                         <div class="btn-group">
                                             <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
@@ -140,7 +140,7 @@
             var status = $('#status').val();
             var respond = $('#respond').val();
             var limit = $('#limit').val();
-            location.href = '?code='+code+'&subject='+subject+'&description='+description+'&status='+status+'&respond='+respond+'&limit='+limit;
+            location.href = '?code='+encodeURIComponent(code)+'&subject='+encodeURIComponent(subject)+'&description='+encodeURIComponent(description)+'&status='+encodeURIComponent(status)+'&respond='+encodeURIComponent(respond)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

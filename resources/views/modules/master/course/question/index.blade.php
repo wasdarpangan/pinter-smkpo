@@ -78,7 +78,7 @@
                                 <tr>
                                     <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
                                     <td class="text-center align-middle">{{ $item->type }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->label) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->label)) !!}</td>
                                     <td class="text-left align-middle">
                                         @foreach (json_decode($item->answers, true) as $key2 => $answer)
                                             Opsi {{ $answer['order'] }}. {{ $answer['label'] }}<br>
@@ -126,7 +126,7 @@
             var label = $('#label').val();
             var answers = $('#answers').val();
             var limit = $('#limit').val();
-            location.href = '?type='+type+'&label='+label+'&answers='+answers+'&limit='+limit;
+            location.href = '?type='+encodeURIComponent(type)+'&label='+encodeURIComponent(label)+'&answers='+encodeURIComponent(answers)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

@@ -47,17 +47,17 @@
                             <tr>
                                 <th class="text-left align-middle">
                                     <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Pelatihan" name="title" id="title" value="{{ request('title') }}" onchange="updateFilter()">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Pelatihan" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">
                                     </div>
                                 </th>
                                 <th class="text-left align-middle">
                                     <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Nama Peserta" name="name" id="name" value="{{ request('name') }}" onchange="updateFilter()">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Nama Peserta" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">
                                     </div>
                                 </th>
                                 <th class="text-left align-middle">
                                     <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Rating" name="rating" id="rating" value="{{ request('rating') }}" onchange="updateFilter()">
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Rating" name="rating" id="rating" value="{{ $param['rating'] }}" onchange="updateFilter()">
                                     </div>
                                 </th>
                             </tr>
@@ -103,7 +103,7 @@
             var name = $('#name').val();
             var rating = $('#rating').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&name='+name+'&rating='+rating+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&name='+encodeURIComponent(name)+'&rating='+encodeURIComponent(rating)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

@@ -73,7 +73,7 @@
                                     <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
                                     <td class="text-left align-middle">{{ $item->title }}</td>
                                     <td class="text-left align-middle">{{ IndonesianDate($item->start_date, false) }} s.d {{ IndonesianDate($item->end_date, false) }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-left align-middle">{{ $item->category }}</td>
                                     <td class="text-center align-middle">
                                         <div class="btn-group">
@@ -127,7 +127,7 @@
             var description = $('#description').val();
             var category = $('#category').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&date='+date+'&description='+description+'&category='+category+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&date='+encodeURIComponent(date)+'&description='+encodeURIComponent(description)+'&category='+encodeURIComponent(category)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

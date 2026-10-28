@@ -42,15 +42,31 @@ class SettingController extends Controller
         switch ($action) {
             default:                
                 $param['limit'] = $request->limit ?? 10;
-                
+                $param['name'] = getSearchText($request->name);
+                $param['subject'] = getSearchText($request->subject);
+                $param['url'] = getSearchText($request->url);
+                $param['date_from'] = $this->logFilterDate($request->date_from);
+                $param['date_to'] = $this->logFilterDate($request->date_to);
+
                 $list['role'] = ['All' => 'Semua', 'Admin' => 'Admin', 'Peserta' => 'Peserta'];
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Pengajuan' => 'Pengajuan', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
-                $q = "";
+                $q = ""; $qb = [];
+                if ($param['name']) {
+                    // The account that acted, or the admin behind a "login sebagai" session.
+                    $q .= " and (user_id in (select id from users where name ilike ?) or admin_id in (select id from users where name ilike ?))";
+                    $qb[] = getLikePattern($param['name']);
+                    $qb[] = getLikePattern($param['name']);
+                }
+                if ($param['subject']) { $q .= " and subject ilike ?"; $qb[] = getLikePattern($param['subject']); }
+                if ($param['url']) { $q .= " and url ilike ?"; $qb[] = getLikePattern($param['url']); }
+                if ($param['date_from']) { $q .= " and created_at >= ?"; $qb[] = $param['date_from'].' 00:00:00'; }
+                if ($param['date_to']) { $q .= " and created_at < ?"; $qb[] = date('Y-m-d', strtotime($param['date_to'].' +1 day')).' 00:00:00'; }
 
                 try {
-                    $users = LogActivity::with(['user', 'admin'])->orderBy('created_at', 'desc')->paginate($param['limit']);
+                    $users = LogActivity::with(['user', 'admin'])->whereRaw("id is not null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.setting.log.'.$action, compact('users', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('setting/log/index');
@@ -184,5 +200,15 @@ class SettingController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    // Log filter date as Y-m-d, or null when missing or not a real date.
+    private function logFilterDate($value)
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+        $date = \DateTime::createFromFormat('!Y-m-d', $value);
+        return ($date && $date->format('Y-m-d') === $value) ? $value : null;
     }
 }

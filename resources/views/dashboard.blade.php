@@ -79,7 +79,7 @@
                                                         <a href="javascript:void(0);" class="cr1fot50">Lanjutkan Pembelajaran</a>                                                        
                                                     </div> --}}
                                                             <p class="news_des45">
-                                                                <?php echo nl2br($item->description); ?>
+                                                                {!! nl2br(e($item->description)) !!}
                                                             </p>
                                                             <div class="auth1lnkprce">
                                                                 <a href="{{ url('course/view?id=' . $item->c_id) }}"
@@ -127,7 +127,7 @@
                                                             <a href="{{ url('course/view?id=' . $item->id) }}"
                                                                 class="crsedt145 mt-15">{{ $item->title }}</a>
                                                             <p class="news_des45">
-                                                                <?php echo nl2br($item->description); ?>
+                                                                {!! nl2br(e($item->description)) !!}
                                                             </p>
                                                             <div class="auth1lnkprce">
                                                                 <a href="{{ url('course/view?id=' . $item->id) }}"

@@ -35,7 +35,7 @@
                         <div class="col-xl-8 col-lg-7 col-md-6">
                             <div class="_215b03">
                                 <h2>{{ $course->title }}</h2>
-                                <span class="_215b04"><?php echo nl2br($course->description) ?></span>
+                                <span class="_215b04">{!! nl2br(e($course->description)) !!}</span>
                             </div>
                             <div class="_215b05">
                                 {!! rateCourse($course->id) !!}
@@ -91,7 +91,7 @@
                             <div class="_htg451">
                                 <div class="_htg452">
                                     <h3>Deskripsi</h3>
-                                    <p><?php echo nl2br($course->description) ?></p>
+                                    <p>{!! nl2br(e($course->description)) !!}</p>
                                 </div>                       
                             </div>                          
                         </div>
@@ -327,7 +327,7 @@
                                                         <p class="text-muted text-sm"><i class="fa fa-globe fa-lg"></i> - dari Web - {{ intervalTime($item->created_at) }}</p>
                                                     </div>
                                                     <p>
-                                                        <?php echo nl2br($item->comment) ?>
+                                                        {!! nl2br(e($item->comment)) !!}
                                                     </p>
                                                     <div class="pad-ver">
                                                     {{-- <div class="btn-group">

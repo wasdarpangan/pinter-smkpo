@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\CourseUser;
 use App\Models\Content;
-use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\CourseUserQuestion;
 use App\Models\Survey;
@@ -13,11 +12,23 @@ use App\Models\CourseUserSurvey;
 use App\Models\CourseUserContent;
 use App\Models\CourseUserHistory;
 use App\Models\GeneratorCertificate;
+use App\Services\Exam\QuestionDraw;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DB;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class MyCourseController extends Controller
 {
+    /**
+     * Status of the course_users row while an exam is open and after it is
+     * submitted (Quiz: the sub-course row).
+     */
+    private const EXAM_STATUS = [
+        'Pre Test' => ['ongoing' => 'Pre Test', 'finished' => 'Selesai Pre Test'],
+        'Post Test' => ['ongoing' => 'Post Test', 'finished' => 'Selesai Post Test'],
+        'Quiz' => ['ongoing' => 'Kuis', 'finished' => 'Selesai Kuis'],
+    ];
+
     public function __construct()
     {
         $this->middleware('auth-session');
@@ -28,13 +39,12 @@ class MyCourseController extends Controller
         $this->requirePost($request, $action, ['answer_save', 'remaining_time_update', 'auto_submit', 'survey_submit']);
         switch ($action) {
             case 'index':
-                $q = $request->q ?? null;
-                $q = getTextSanitation($q);
+                $q = getSearchText($request->q);
 
                 $query = ""; $queryBindings = [];
                 if (!is_null($q)) {
-                    $query .= " and (lower(c.title) ilike ? or lower(c.description) ilike ? or lower(r.label) ilike ?)";
-                    $like = '%'.strtolower(str_replace("'",'',$q)).'%';
+                    $query .= " and (c.title ilike ? or c.description ilike ? or r.label ilike ?)";
+                    $like = getLikePattern($q);
                     $queryBindings = [$like, $like, $like];
                 }
 
@@ -45,7 +55,8 @@ class MyCourseController extends Controller
                         ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?".$query, array_merge([session('id')], $queryBindings))
                         ->selectRaw("cu.id,c.id as cu_id, c.title, c.description, c.image, cu.created_at, cu.status, r.label as category")
                         ->orderBy('cu.created_at', 'desc')
-                        ->get();
+                        ->paginate(10)
+                        ->withQueryString();
                     return view('modules.mycourse.'.$action, compact('items', 'q'));
                 } catch (\Exception $e) {
                     return redirect('mycourse/index');
@@ -54,6 +65,7 @@ class MyCourseController extends Controller
 
             case 'start':
                 $cu = CourseUser::uuid($request->id);
+                $this->authorizeCourseUser($cu);
                 if (is_null($cu->status)) {
                     $cu->status = 'Belum Aktif';
                     $cu->save();
@@ -97,6 +109,7 @@ class MyCourseController extends Controller
 
             case 'pre':
                 $cu = CourseUser::with(['course', 'user'])->uuid($request->id);
+                $this->authorizeCourseUser($cu);
                 if (!is_null($cu->status) && !in_array($cu->status, ['Belum Aktif', 'Pre Test'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
@@ -104,34 +117,11 @@ class MyCourseController extends Controller
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
                 }
-                $exist = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->exists();
-                if (!$exist) {
-                    $questions = Question::where('course_id', $cu->course_id)->orderByRaw("random()")->take($quiz->total_soal)->whereNull('deleted_at')->get();
-                    if (count($questions) > 0) {
-                        foreach ($questions as $key => $question) {
-                            CourseUserQuestion::create([
-                                'course_user_id' => $cu->id,
-                                'quiz_id' => $quiz->id,
-                                'question_id' => $question->id,
-                                'category' => $quiz->category,
-                                'order' => $key+1,
-                                'question_label' => $question->label,
-                                'answers' => $question->answers,
-                                'correct_answer' => $question->correct_answer,
-                                'poin' => 0,
-                                'created_by' => session('id'),
-                            ]);
-                        }
-                    } else {
-                        return back()->with('failed', 'Soal Pre Test belum dibuat, harap hubungi Admin!');
-                    }
+                if (!QuestionDraw::ensure($cu, $quiz, $cu->course_id, session('id'))) {
+                    return back()->with('failed', 'Soal Pre Test belum dibuat, harap hubungi Admin!');
                 }
                 $questions = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
-                if ($request->has('order')) {
-                    $question = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->where('order', $request->order)->whereNull('deleted_at')->firstOrFail();
-                } else {
-                    $question = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->firstOrFail();
-                }
+                $question = $this->currentQuestion($questions, $request);
                 if (is_null($cu->time_pre)) {
                     $cu->time_pre = $quiz->duration;
                     $cu->save();
@@ -146,6 +136,7 @@ class MyCourseController extends Controller
 
             case 'learn':
                 $cu = CourseUser::with(['course.contents'])->uuid($request->id);
+                $this->authorizeCourseUser($cu);
                 if (!in_array($cu->status, ['Selesai Pre Test', 'Pembelajaran', 'Selesai Kuis'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
@@ -155,6 +146,8 @@ class MyCourseController extends Controller
                 } else {
                     if ($request->has('lecture_id')) {
                         $lecture = CourseUser::with(['course.contents'])->uuid($request->lecture_id);
+                        $this->authorizeCourseUser($lecture);
+                        $this->abortUnlessPartOf($lecture, $cu);
                     } else {
                         $lecture = CourseUser::with(['course.contents'])->where('course_user_id', $cu->id)->whereNull('deleted_at')->where('status', 'Pembelajaran')->orderBy('course_order')->orderBy('created_at')->first();
                         if (!$lecture) {
@@ -191,6 +184,9 @@ class MyCourseController extends Controller
                 $item = null;
                 if ($request->has('cuc_id')) {
                     $item = CourseUserContent::uuid($request->cuc_id);
+                    if ((string) $item->course_user_id !== (string) $lecture->id) {
+                        abort(404);
+                    }
                 } else {
                     foreach ($contents as $key => $content) {
                         if (!$item) {
@@ -259,6 +255,7 @@ class MyCourseController extends Controller
 
             case 'quiz':
                 $lecture = CourseUser::with(['course_user'])->uuid($request->id);
+                $this->authorizeCourseUser($lecture);
                 $cu = $lecture->course_user;
                 if (!in_array($cu->status, ['Pembelajaran', 'Kuis'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
@@ -270,34 +267,11 @@ class MyCourseController extends Controller
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis belum disetting, harap hubungi Admin!');
                 }
-                $exist = CourseUserQuestion::where('course_user_id', $lecture->id)->where('quiz_id', $quiz->id)->exists();
-                if (!$exist) {
-                    $questions = Question::where('course_id', $lecture->course_id)->whereNull('deleted_at')->orderByRaw("random()")->take($quiz->total_soal)->get();
-                    if (count($questions) > 0) {
-                        foreach ($questions as $key => $question) {
-                            CourseUserQuestion::create([
-                                'course_user_id' => $lecture->id,
-                                'quiz_id' => $quiz->id,
-                                'question_id' => $question->id,
-                                'category' => $quiz->category,
-                                'order' => $key+1,
-                                'question_label' => $question->label,
-                                'answers' => $question->answers,
-                                'correct_answer' => $question->correct_answer,
-                                'poin' => 0,
-                                'created_by' => session('id'),
-                            ]);
-                        }
-                    } else {
-                        return back()->with('failed', 'Soal Kuis belum dibuat, harap hubungi Admin!');
-                    }
+                if (!QuestionDraw::ensure($lecture, $quiz, $lecture->course_id, session('id'))) {
+                    return back()->with('failed', 'Soal Kuis belum dibuat, harap hubungi Admin!');
                 }
                 $questions = CourseUserQuestion::where('course_user_id', $lecture->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
-                if ($request->has('order')) {
-                    $question = CourseUserQuestion::where('course_user_id', $lecture->id)->where('quiz_id', $quiz->id)->where('order', $request->order)->whereNull('deleted_at')->firstOrFail();
-                } else {
-                    $question = CourseUserQuestion::where('course_user_id', $lecture->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->firstOrFail();
-                }
+                $question = $this->currentQuestion($questions, $request);
                 
                 if (is_null($lecture->time_quiz)) {
                     $lecture->time_quiz = $quiz->duration;
@@ -317,6 +291,7 @@ class MyCourseController extends Controller
 
             case 'post':
                 $cu = CourseUser::with(['course', 'user'])->uuid($request->id);
+                $this->authorizeCourseUser($cu);
                 if (!in_array($cu->status, ['Pembelajaran', 'Post Test'])) {
                     if ($cu->status == 'Selesai Kuis') {
                         $ongoing = CourseUser::where('course_user_id', $cu->id)->whereNotIn('status', ['Selesai Kuis', 'Pembelajaran Selesai'])->whereNull('deleted_at')->exists();
@@ -331,34 +306,11 @@ class MyCourseController extends Controller
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Post Test belum disetting, harap hubungi Admin!');
                 }
-                $exist = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->exists();
-                if (!$exist) {
-                    $questions = Question::where('course_id', $cu->course_id)->whereNull('deleted_at')->orderByRaw("random()")->take($quiz->total_soal)->get();
-                    if (count($questions) > 0) {
-                        foreach ($questions as $key => $question) {
-                            CourseUserQuestion::create([
-                                'course_user_id' => $cu->id,
-                                'quiz_id' => $quiz->id,
-                                'question_id' => $question->id,
-                                'category' => $quiz->category,
-                                'order' => $key+1,
-                                'question_label' => $question->label,
-                                'answers' => $question->answers,
-                                'correct_answer' => $question->correct_answer,
-                                'poin' => 0,
-                                'created_by' => session('id'),
-                            ]);
-                        }
-                    } else {
-                        return back()->with('failed', 'Soal Post Test belum dibuat, harap hubungi Admin!');
-                    }
+                if (!QuestionDraw::ensure($cu, $quiz, $cu->course_id, session('id'))) {
+                    return back()->with('failed', 'Soal Post Test belum dibuat, harap hubungi Admin!');
                 }
                 $questions = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
-                if ($request->has('order')) {
-                    $question = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->where('order', $request->order)->whereNull('deleted_at')->firstOrFail();
-                } else {
-                    $question = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->firstOrFail();
-                }
+                $question = $this->currentQuestion($questions, $request);
                 // dd($cu->toArray());
                 if (is_null($cu->time_post)) {
                     $cu->time_post = $quiz->duration;
@@ -374,7 +326,13 @@ class MyCourseController extends Controller
 
             case 'exam_result':
                 $cu = CourseUser::with(['course'])->uuid($request->id);
+                $this->authorizeCourseUser($cu, true);
                 $quiz = Quiz::uuid($request->quiz_id);
+                // Only the quizzes of this enrolment: Pre/Post Test of the course, Kuis of a sub-course.
+                $expected = is_null($cu->course_user_id) ? ['Pre Test', 'Post Test'] : ['Quiz'];
+                if ((string) $quiz->course_id !== (string) $cu->course_id || !in_array($quiz->category, $expected, true)) {
+                    abort(404);
+                }
                 $data['right_answer'] = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->whereColumn('correct_answer', '=', 'user_answer')->count();
                 $data['wrong_answer'] = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->whereColumn('correct_answer', '!=', 'user_answer')->count();
                 $data['total_poin'] = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->sum('poin');
@@ -383,13 +341,11 @@ class MyCourseController extends Controller
                 $data['description'] = 'Selamat kamu telah menyelesaikan '.$quiz->category.' ('.$cu->course->title.') dengan baik.';
                 switch ($quiz->category) {
                     case 'Pre Test': 
-                        $cu->score_pre = $data['total_poin']; 
                         $data['btn_url'] = url('mycourse/learn?id='.$cu->id);
                         $data['btn_label'] = 'Lanjut Materi Pembelajaran';
                         break;
 
                     case 'Post Test': 
-                        $cu->score_post = $data['total_poin'];
                         if ($cu->course->type == 'Many' && $data['total_poin'] < $quiz->score_min) {
                             $data['title'] = 'Mohon maaf Anda Tidak Lulus!';
                             $data['description'] = 'Anda harus mendapatkan nilai Post Test ('.$cu->course->title.') minimal '.$quiz->score_min.' untuk Lulus.';
@@ -409,7 +365,6 @@ class MyCourseController extends Controller
                         break;
 
                     case 'Quiz': 
-                        $cu->score_quiz = $data['total_poin'];
                         $next_cu = CourseUser::where('course_user_id', $cu->course_user_id)->where('status', 'Belum Aktif')->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->first();
                         if ($next_cu) {
                             $data['btn_url'] = url('mycourse/learn?id='.$next_cu->course_user_id);
@@ -429,7 +384,8 @@ class MyCourseController extends Controller
                         abort(404);
                         break;
                 }
-                $cu->save();
+                // Read-only page (also opened by admins): the scores are stored when the
+                // answers are saved or the exam is submitted, not here.
                 return view('modules.mycourse.'.$action, compact('cu', 'quiz', 'data'));
                 break;
 
@@ -443,7 +399,24 @@ class MyCourseController extends Controller
                 DB::beginTransaction();
                 try {
                     $cu = CourseUser::uuid($request->cu_id);
+                    $this->authorizeCourseUser($cu);
                     $item = CourseUserQuestion::uuid($request->cuq_id);
+                    if ((string) $item->course_user_id !== (string) $cu->id) {
+                        abort(404);
+                    }
+                    // The exam type comes from the stored question, not from the form,
+                    // and answers are only accepted while that exam is in progress.
+                    $category = $item->category ?: Quiz::whereKey($item->quiz_id)->value('category');
+                    if ($cu->status !== (self::EXAM_STATUS[$category]['ongoing'] ?? null)) {
+                        DB::rollBack();
+                        return back()->with('failed', 'Ujian ini sudah selesai atau belum dimulai.');
+                    }
+                    // The answer must be one of this question's options.
+                    $options = array_map('strval', array_column(json_decode((string) $item->answers, true) ?: [], 'order'));
+                    if (!is_scalar($request->option) || !in_array((string) $request->option, $options, true)) {
+                        DB::rollBack();
+                        return back()->withErrors(['option' => 'Pilihan jawaban tidak valid!'])->withInput();
+                    }
 
                     $total_question = CourseUserQuestion::where('course_user_id', $item->course_user_id)->where('quiz_id', $item->quiz_id)->whereNull('deleted_at')->count();
                     $quality = 100 / $total_question;
@@ -456,7 +429,7 @@ class MyCourseController extends Controller
 
                     $total_poin = CourseUserQuestion::where('course_user_id', $item->course_user_id)->where('quiz_id', $item->quiz_id)->whereNull('deleted_at')->sum('poin');
                     $path = 'pre';
-                    switch ($request->category) {
+                    switch ($category) {
                         case 'Pre Test': 
                             $cu->time_pre = $request->quiz_time;
                             $cu->score_pre = $total_poin;
@@ -484,7 +457,7 @@ class MyCourseController extends Controller
                         } else {
                             $exam_result = 'Tidak Lulus';
                         }
-                        switch ($request->category) {
+                        switch ($category) {
                             case 'Pre Test': $cu->update(['status' => 'Selesai Pre Test', 'exam_result_pre' => $exam_result]); break;
                             case 'Post Test':
                                 $temp['status'] = 'Selesai Post Test';
@@ -505,6 +478,9 @@ class MyCourseController extends Controller
                     }
                     DB::commit();
                     return redirect($redirect);
+                } catch (HttpExceptionInterface $e) {
+                    DB::rollBack();
+                    throw $e;
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -514,6 +490,7 @@ class MyCourseController extends Controller
             case 'remaining_time_update':
                 try {
                     $data = CourseUser::uuid($request->id);
+                    $this->authorizeCourseUser($data);
                     switch ($request->category) {
                         case 'Pre Test': $data->time_pre = $request->time; break;
                         case 'Post Test': $data->time_post = $request->time; break;
@@ -525,6 +502,8 @@ class MyCourseController extends Controller
                         'status' => 'OK',
                         'message' => 'Successfully.',
                     ]);
+                } catch (HttpExceptionInterface $e) {
+                    throw $e;
                 } catch (\Exception $e) {
                     return response()->json(['status' => 'ERROR', 'message' => $e->getMessage()]);
                 }
@@ -533,9 +512,21 @@ class MyCourseController extends Controller
             case 'auto_submit':
                 try {
                     $cu = CourseUser::uuid($request->id);
+                    $this->authorizeCourseUser($cu);
                     $quiz = Quiz::uuid($request->quiz_id);
+                    if ((string) $quiz->course_id !== (string) $cu->course_id || !isset(self::EXAM_STATUS[$quiz->category])) {
+                        abort(404);
+                    }
 
                     $total_poin = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->sum('poin');
+                    $redirect = url('mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id);
+                    if ($cu->status === self::EXAM_STATUS[$quiz->category]['finished']) {
+                        // Already submitted (last answer saved, or another tab): nothing to change.
+                        return response()->json(['status' => true, 'message' => 'Successfully.', 'score' => number_format($total_poin, 0), 'link' => $redirect]);
+                    }
+                    if ($cu->status !== self::EXAM_STATUS[$quiz->category]['ongoing']) {
+                        return response()->json(['status' => 'ERROR', 'message' => 'Ujian ini belum dimulai.']);
+                    }
                     switch ($quiz->category) {
                         case 'Pre Test': 
                             $cu->time_pre = $request->time;
@@ -579,14 +570,14 @@ class MyCourseController extends Controller
                         default: abort(404); break;
                     }
 
-                    $redirect = url('mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id);
-
                     return response()->json([
                         'status' => true,
                         'message' => 'Successfully.',
                         'score' => number_format($total_poin, 0),
                         'link' => $redirect
                     ]);
+                } catch (HttpExceptionInterface $e) {
+                    throw $e;
                 } catch (\Exception $e) {
                     return response()->json(['status' => 'ERROR', 'message' => $e->getMessage()]);
                 }
@@ -594,6 +585,7 @@ class MyCourseController extends Controller
 
             case 'survey':
                 $cu = CourseUser::with(['course'])->uuid($request->id);
+                $this->authorizeCourseUser($cu);
                 if (!in_array($cu->status, ['Selesai Post Test', 'Feedback'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
@@ -620,15 +612,16 @@ class MyCourseController extends Controller
 
             case 'survey_submit':
                 $cu = CourseUser::uuid($request->id);
+                $this->authorizeCourseUser($cu);
                 $total = 0;
                 $divider = 0;
                 foreach ($request->poin as $id => $poin) {
                     if ($poin) {
-                        CourseUserSurvey::where('id', $id)->update(['poin' => $poin]);
+                        CourseUserSurvey::where('id', $id)->where('course_user_id', $cu->id)->update(['poin' => $poin]);
                         $total += (int) $poin;
                         $divider++;
                     } else {
-                        $cus = CourseUserSurvey::with(['survey'])->uuid($id);
+                        $cus = CourseUserSurvey::with(['survey'])->where('course_user_id', $cu->id)->uuid($id);
                         return back()->with('failed', 'Rating pada <b>'.$cus->survey->label.'</b> wajib diisi!')->withInput();
                     }
                 }
@@ -676,6 +669,7 @@ class MyCourseController extends Controller
 
             case 'finished':
                 $cu = CourseUser::with(['course'])->uuid($request->id);
+                $this->authorizeCourseUser($cu, true);
                 if (!in_array($cu->status, ['Selesai'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
@@ -755,10 +749,15 @@ class MyCourseController extends Controller
                     switch ($key) {
                         case 'next_learn':
                             $lecture = CourseUser::uuid($request->lecture_id);
+                            $this->authorizeCourseUser($lecture);
                             $lecture->status = 'Pembelajaran Selesai';
                             $lecture->save();
 
                             $next_lecture = CourseUser::uuid($request->next_lecture_id);
+                            $this->authorizeCourseUser($next_lecture);
+                            if ((string) $next_lecture->course_user_id !== (string) $lecture->course_user_id) {
+                                abort(404);
+                            }
                             $next_lecture->status = 'Pembelajaran';
                             $next_lecture->save();
 
@@ -772,6 +771,7 @@ class MyCourseController extends Controller
 
                         case 'from_learn_to_post':
                             $lecture = CourseUser::uuid($request->lecture_id);
+                            $this->authorizeCourseUser($lecture);
                             $lecture->status = 'Pembelajaran Selesai';
                             $lecture->save();
 
@@ -796,6 +796,16 @@ class MyCourseController extends Controller
             case 'not_pass':
                 $act = getDecryptId($request->act);
                 $cu = CourseUser::with(['course'])->uuid($request->id);
+                $this->authorizeCourseUser($cu);
+                // Same rules as the buttons on the Post Test result page: only after a failed
+                // Post Test of a multi-part course; a retake while not_pass < 2, otherwise a restart.
+                $failed = is_null($cu->course_user_id) && $cu->course->type == 'Many'
+                    && $cu->status == 'Selesai Post Test' && $cu->exam_result_post == 'Tidak Lulus';
+                $allowed = ($act == 'repost' && $failed && $cu->not_pass < 2)
+                    || ($act == 'restart' && $failed && $cu->not_pass >= 2);
+                if (!$allowed && in_array($act, ['repost', 'restart'], true)) {
+                    return redirect('mycourse/start?id='.$cu->id)->with('failed', 'Pengulangan tidak tersedia untuk tahap pelatihan Anda saat ini.');
+                }
                 DB::beginTransaction();
                 try {
                     if ($act == 'repost') {
@@ -895,6 +905,7 @@ class MyCourseController extends Controller
 
             case 'preview-pre':
                 $cu = CourseUser::uuid($request->id);
+                $this->authorizeCourseUser($cu, true);
                 $quiz = Quiz::where('course_id', $cu->course_id)->where('category', 'Pre Test')->whereNull('deleted_at')->first();
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
@@ -907,12 +918,14 @@ class MyCourseController extends Controller
 
             case 'preview-materi':
                 $cu = CourseUser::with(['course.contents'])->uuid($request->id);
+                $this->authorizeCourseUser($cu, true);
                 $lectures = [];
                 if ($cu->course->type == 'One') {
                     $lecture = $cu;
                 } else {
                     if ($request->has('lecture_id')) {
                         $lecture = CourseUser::with(['course.contents'])->uuid($request->lecture_id);
+                        $this->abortUnlessPartOf($lecture, $cu);
                     } else {
                         $lecture = CourseUser::with(['course.contents'])->where('course_user_id', $cu->id)->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->firstOrFail();
                     }
@@ -922,6 +935,9 @@ class MyCourseController extends Controller
                 $item = null;
                 if ($request->has('cuc_id')) {
                     $item = CourseUserContent::uuid($request->cuc_id);
+                    if ((string) $item->course_user_id !== (string) $lecture->id) {
+                        abort(404);
+                    }
                 } else {
                     foreach ($contents as $key => $content) {
                         if (!$item) {
@@ -966,6 +982,7 @@ class MyCourseController extends Controller
 
             case 'preview-post':
                 $cu = CourseUser::uuid($request->id);
+                $this->authorizeCourseUser($cu, true);
                 $quiz = Quiz::where('course_id', $cu->course_id)->where('category', 'Post Test')->whereNull('deleted_at')->first();
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
@@ -978,5 +995,47 @@ class MyCourseController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Learning pages and exam actions only work on the participant's own
+     * course_users rows; admins may additionally open the read-only pages.
+     * Sub-course rows without user_id fall back to the owner of their parent.
+     */
+    private function authorizeCourseUser(CourseUser $cu, bool $adminMayView = false): void
+    {
+        $ownerId = $cu->user_id;
+        if (is_null($ownerId) && $cu->course_user_id) {
+            $ownerId = CourseUser::whereKey($cu->course_user_id)->value('user_id');
+        }
+        if (!is_null($ownerId) && (string) $ownerId === (string) session('id')) {
+            return;
+        }
+        if ($adminMayView && isAdmin()) {
+            return;
+        }
+        abort(403);
+    }
+
+    private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void
+    {
+        if ((string) $lecture->course_user_id !== (string) $cu->id) {
+            abort(404);
+        }
+    }
+
+    // The question shown on an exam page: ?order=N, otherwise the first one.
+    private function currentQuestion($questions, Request $request)
+    {
+        if ($request->has('order')) {
+            $order = filter_var($request->order, FILTER_VALIDATE_INT);
+            $question = ($order === false) ? null : $questions->firstWhere('order', $order);
+        } else {
+            $question = $questions->first();
+        }
+        if (!$question) {
+            abort(404);
+        }
+        return $question;
     }
 }

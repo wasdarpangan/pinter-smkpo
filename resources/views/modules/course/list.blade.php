@@ -56,7 +56,8 @@
                         </div>                                                  
                     </div>
                 @endforeach
-            </div>              
+            </div>
+            {{ $items->links('modules.management.user.pagination') }}
         </div>              
     </div>              
 </div>
@@ -75,7 +76,7 @@
     <script src="{{ asset('asse/js/night-mode.js') }}"></script>
     <script type="text/javascript">
         function querySearch(term) {
-            location.href = '{{ url('course/list?q=') }}'+term;
+            location.href = '{{ url('course/list?q=') }}'+encodeURIComponent(term);
         }
     </script>
 @endsection

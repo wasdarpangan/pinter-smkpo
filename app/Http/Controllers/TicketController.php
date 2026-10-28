@@ -27,6 +27,7 @@ class TicketController extends Controller
                 $param['limit'] = $request->limit ?? 10;
                 $param['limit'] = getTextSanitation($param['limit']);
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
                 try {
                     $items = Ticket::whereNull('deleted_at')->where('user_id', session('id'))->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.ticket.'.$action, compact('items', 'param', 'list'));
@@ -181,29 +182,26 @@ class TicketController extends Controller
             case 'list':
                 if (!isAdmin()) abort(403);
 
-                $param['code'] = $request->code ?? null;
-                $param['subject'] = $request->subject ?? null;
-                $param['description'] = $request->description ?? null;
+                $param['code'] = getSearchText($request->code);
+                $param['subject'] = getSearchText($request->subject);
+                $param['description'] = getSearchText($request->description);
                 $param['status'] = $request->status ?? 'ALL';
-                $param['respond'] = $request->respond ?? null;
+                $param['respond'] = getSearchText($request->respond);
                 $param['limit'] = $request->limit ?? 10;
 
-                $param['code'] = getTextSanitation($param['code']);
-                $param['subject'] = getTextSanitation($param['subject']);
-                $param['description'] = getTextSanitation($param['description']);
                 $param['status'] = getTextSanitation($param['status']);
-                $param['respond'] = getTextSanitation($param['respond']);
                 $param['limit'] = getTextSanitation($param['limit']);
                 
                 $list['status'] = ['ALL' => 'ALL', 'OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['code']) { $q .= " and code ilike ?"; $qb[] = '%'.$param['code'].'%'; }
-                if ($param['subject']) { $q .= " and subject ilike ?"; $qb[] = '%'.$param['subject'].'%'; }
-                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
+                if ($param['code']) { $q .= " and code ilike ?"; $qb[] = getLikePattern($param['code']); }
+                if ($param['subject']) { $q .= " and subject ilike ?"; $qb[] = getLikePattern($param['subject']); }
+                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = getLikePattern($param['description']); }
                 if ($param['status'] != 'ALL') { $q .= " and status=?"; $qb[] = $param['status']; }
-                if ($param['respond']) { $q .= " and respond ilike ?"; $qb[] = '%'.$param['respond'].'%'; }
+                if ($param['respond']) { $q .= " and respond ilike ?"; $qb[] = getLikePattern($param['respond']); }
 
                 try {
                     $items = Ticket::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);

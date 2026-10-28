@@ -25,4 +25,8 @@ return [
     'otp_send_per_hour' => (int) env('RATE_LIMIT_OTP_SEND_PER_HOUR') ?: 5,
     'otp_send_per_hour_per_ip' => (int) env('RATE_LIMIT_OTP_SEND_PER_HOUR_PER_IP') ?: 30,
     'otp_verify_per_minute' => (int) env('RATE_LIMIT_OTP_VERIFY_PER_MINUTE') ?: 10,
+
+    // Search/filter requests on list pages, per logged-in account (per IP when
+    // there is no session). Opening a page or paging without a filter is not counted.
+    'search_per_minute' => (int) env('RATE_LIMIT_SEARCH_PER_MINUTE') ?: 60,
 ];

@@ -31,22 +31,20 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'delete', 'certificate_update', 'publish', 'unpublish']);
         switch ($action) {
             case 'index':
-                $param['title'] = $request->title ?? null;
-                $param['description'] = $request->description ?? null;
-                $param['category'] = $request->category ?? null;
+                $param['title'] = getSearchText($request->title);
+                $param['description'] = getSearchText($request->description);
+                $param['category'] = getSearchText($request->category);
                 $param['limit'] = $request->limit ?? 10;
 
-                $param['title'] = getTextSanitation($param['title']);
-                $param['description'] = getTextSanitation($param['description']);
-                $param['category'] = getTextSanitation($param['category']);
                 $param['limit'] = getTextSanitation($param['limit']);
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
-                if ($param['description']) { $q .= " and c.description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
-                if ($param['category']) { $q .= " and r.label ilike ?"; $qb[] = '%'.$param['category'].'%'; }
+                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = getLikePattern($param['title']); }
+                if ($param['description']) { $q .= " and c.description ilike ?"; $qb[] = getLikePattern($param['description']); }
+                if ($param['category']) { $q .= " and r.label ilike ?"; $qb[] = getLikePattern($param['category']); }
 
                 try {
                     $items = DB::table('courses as c')->leftJoin('references as r', 'r.id', '=', 'c.category_id')
@@ -396,6 +394,10 @@ class MasterDataController extends Controller
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan minimal 1 (satu) survey!']);
                     if (!$course->certificate_bg) return response()->json(['status' => 'FAILED', 'message' => 'Wajib melakukan settingan sertifikat pelatihan!']);
                 }
+                foreach ($course->type == 'One' ? [$course] : array_merge([$course], $course->subs->where('has_quiz', true)->all()) as $pool) {
+                    $shortage = $this->questionPoolShortage($pool);
+                    if ($shortage) return response()->json(['status' => 'FAILED', 'message' => $shortage]);
+                }
                 $course->published_at = date('Y-m-d H:i:s');
                 $course->save();
                 return response()->json(['status' => 'OK', 'message' => 'Successfully']);
@@ -422,11 +424,10 @@ class MasterDataController extends Controller
             case 'index':
                 $items = Reference::where('type', 'Kategori Pembelajaran')->where('is_deleted', false)->orderBy('order')->orderBy('created_at')->get();
 
-                $param['label'] = $request->label ?? null;
+                $param['label'] = getSearchText($request->label);
                 $param['status'] = $request->status ?? 'All';
                 $param['limit'] = $request->limit ?? 10;
 
-                $param['label'] = getTextSanitation($param['label']);
                 $param['status'] = getTextSanitation($param['status']);
                 $param['limit'] = getTextSanitation($param['limit']);
                 if (filter_var($param['limit'], FILTER_VALIDATE_INT) === false) {
@@ -435,9 +436,10 @@ class MasterDataController extends Controller
                 
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = getLikePattern($param['label']); }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
@@ -546,17 +548,18 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'delete']);
         switch ($action) {
             case 'index':
-                $param['title'] = $request->title ?? null;
-                $param['description'] = $request->description ?? null;
-                $param['category'] = $request->category ?? null;
+                $param['title'] = getSearchText($request->title);
+                $param['description'] = getSearchText($request->description);
+                $param['category'] = getSearchText($request->category);
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = " and c.course_id=?"; $qb = [$course->id];
-                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
-                if ($param['description']) { $q .= " and c.description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
-                if ($param['category']) { $q .= " and r.label ilike ?"; $qb[] = '%'.$param['category'].'%'; }
+                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = getLikePattern($param['title']); }
+                if ($param['description']) { $q .= " and c.description ilike ?"; $qb[] = getLikePattern($param['description']); }
+                if ($param['category']) { $q .= " and r.label ilike ?"; $qb[] = getLikePattern($param['category']); }
 
                 try {
                     $items = DB::table('courses as c')->leftJoin('references as r', 'r.id', '=', 'c.category_id')
@@ -727,17 +730,18 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'delete']);
         switch ($action) {
             case 'index':
-                $param['title'] = $request->title ?? null;
-                $param['description'] = $request->description ?? null;
-                $param['type'] = $request->type ?? null;
+                $param['title'] = getSearchText($request->title);
+                $param['description'] = getSearchText($request->description);
+                $param['type'] = getSearchText($request->type);
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = " and course_id=?"; $qb = [$course->id];
-                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
-                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
-                if ($param['type']) { $q .= " and type ilike ?"; $qb[] = '%'.$param['type'].'%'; }
+                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = getLikePattern($param['title']); }
+                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = getLikePattern($param['description']); }
+                if ($param['type']) { $q .= " and type ilike ?"; $qb[] = getLikePattern($param['type']); }
 
                 try {
                     $items = Content::with(['courseUserContents'])->whereRaw("deleted_at is null".$q, $qb)->orderBy('order', 'desc')->paginate($param['limit']);
@@ -1070,19 +1074,25 @@ class MasterDataController extends Controller
         if (!isAdmin()) abort(403);
         $course = Course::uuid($request->course_id);
         $this->requirePost($request, $action, ['store', 'update', 'delete', 'upload']);
+        // Questions are added through the Excel upload only (no form in the UI), which
+        // checks for duplicate questions; the form actions are not available.
+        if (in_array($action, ['create', 'store', 'edit', 'update'], true)) {
+            abort(404);
+        }
         switch ($action) {
             case 'index':
-                $param['type'] = $request->type ?? null;
-                $param['label'] = $request->label ?? null;
-                $param['answers'] = $request->answers ?? null;
+                $param['type'] = getSearchText($request->type);
+                $param['label'] = getSearchText($request->label);
+                $param['answers'] = getSearchText($request->answers);
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = " and course_id=?"; $qb = [$course->id];
-                if ($param['type']) { $q .= " and type ilike ?"; $qb[] = '%'.$param['type'].'%'; }
-                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
-                if ($param['answers']) { $q .= " and answers::text ilike ?"; $qb[] = '%'.$param['answers'].'%'; }
+                if ($param['type']) { $q .= " and type ilike ?"; $qb[] = getLikePattern($param['type']); }
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = getLikePattern($param['label']); }
+                if ($param['answers']) { $q .= " and answers::text ilike ?"; $qb[] = getLikePattern($param['answers']); }
 
                 try {
                     $items = Question::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
@@ -1361,6 +1371,7 @@ class MasterDataController extends Controller
                             }
 
                             $data[$i]['label'] = $input['label'];
+                            $data[$i]['row'] = $r;
                             $answers = [
                                 ['order' => 1, 'label' => $input['option1']],
                                 ['order' => 2, 'label' => $input['option2']],
@@ -1372,6 +1383,26 @@ class MasterDataController extends Controller
                             $data[$i]['type'] = $input['type'];
                             $i++;
                         }
+                    }
+
+                    // The same question (text and options) twice would let a participant get it twice.
+                    $existing = Question::where('course_id', $course->id)->whereNull('deleted_at')->get(['label', 'answers'])
+                        ->map(fn ($question) => Question::questionKey($question->label, $question->answers))->flip();
+                    $seen = [];
+                    $duplicates = [];
+                    foreach ($data as $item) {
+                        $key = Question::questionKey($item['label'], $item['answers']);
+                        if (isset($seen[$key])) {
+                            $duplicates[] = 'baris '.$item['row'].' sama dengan baris '.$seen[$key];
+                        } elseif (isset($existing[$key])) {
+                            $duplicates[] = 'baris '.$item['row'].' sudah ada di bank soal';
+                        }
+                        $seen[$key] = $seen[$key] ?? $item['row'];
+                    }
+                    if (count($duplicates) > 0) {
+                        $shown = array_slice($duplicates, 0, 10);
+                        $more = count($duplicates) - count($shown);
+                        return back()->with('failed', 'Upload dibatalkan, ditemukan soal yang sama: '.implode('; ', $shown).($more > 0 ? '; dan '.$more.' lainnya' : '').'. Perbaiki file lalu upload ulang.');
                     }
 
                     if (count($data) > 0) {
@@ -1408,17 +1439,18 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active']);
         switch ($action) {
             case 'index':
-                $param['title'] = $request->title ?? null;
-                $param['category'] = $request->category ?? null;
+                $param['title'] = getSearchText($request->title);
+                $param['category'] = getSearchText($request->category);
                 $param['status'] = $request->status ?? 'All';
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
-                if ($param['category']) { $q .= " and category ilike ?"; $qb[] = '%'.$param['category'].'%'; }
+                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = getLikePattern($param['title']); }
+                if ($param['category']) { $q .= " and category ilike ?"; $qb[] = getLikePattern($param['category']); }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
@@ -1449,9 +1481,11 @@ class MasterDataController extends Controller
                     'category' => 'required',
                     'duration' => 'required|numeric',
                     'score_min' => 'required|numeric',
-                    'total_soal' => 'required|numeric',
+                    'total_soal' => 'required|integer|min:1',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'total_soal.integer' => 'Jumlah soal harus bilangan bulat!',
+                    'total_soal.min' => 'Jumlah soal minimal 1!',
                 ]);
 
                 $exist = Quiz::where('course_id', $course->id)->where('category', $request->category)->exists();
@@ -1471,7 +1505,9 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.$data->title.'</b> berhasil disimpan.');
+                    $redirect = redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.$data->title.'</b> berhasil disimpan.');
+                    $warning = $this->questionPoolShortage($course);
+                    return $warning ? $redirect->with('warning', $warning.' Pelatihan belum dapat di-publish sebelum bank soal mencukupi.') : $redirect;
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1497,9 +1533,11 @@ class MasterDataController extends Controller
                     'category' => 'required',
                     'duration' => 'required|numeric',
                     'score_min' => 'required|numeric',
-                    'total_soal' => 'required|numeric',
+                    'total_soal' => 'required|integer|min:1',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'total_soal.integer' => 'Jumlah soal harus bilangan bulat!',
+                    'total_soal.min' => 'Jumlah soal minimal 1!',
                 ]);
 
                 $exist = Quiz::where('course_id', $course->id)->where('category', $request->category)->where('id', '!=', $data->id)->exists();
@@ -1517,7 +1555,9 @@ class MasterDataController extends Controller
                     $data->updated_by = session('id');
                     $data->save();
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.$data->title.'</b> berhasil diperbarui.');
+                    $redirect = redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.$data->title.'</b> berhasil diperbarui.');
+                    $warning = $this->questionPoolShortage($course);
+                    return $warning ? $redirect->with('warning', $warning.' Pelatihan belum dapat di-publish sebelum bank soal mencukupi.') : $redirect;
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1560,15 +1600,16 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active']);
         switch ($action) {
             case 'index':
-                $param['label'] = $request->label ?? null;
+                $param['label'] = getSearchText($request->label);
                 $param['status'] = $request->status ?? 'All';
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = getLikePattern($param['label']); }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
                     case 'Tidak Aktif': $q .= " and deleted_at is not null"; break;
@@ -1673,16 +1714,17 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'delete']);
         switch ($action) {
             case 'index':
-                $param['title'] = $request->title ?? null;
+                $param['title'] = getSearchText($request->title);
                 $param['date'] = $request->date ?? null;
-                $param['description'] = $request->description ?? null;
-                $param['category'] = $request->category ?? null;
+                $param['description'] = getSearchText($request->description);
+                $param['category'] = getSearchText($request->category);
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
+                if ($param['title']) { $q .= " and title ilike ?"; $qb[] = getLikePattern($param['title']); }
                 if ($param['date']) {
                     $exp = explode('-', $param['date']);
                     $start_date = $param['date'].'-01';
@@ -1691,8 +1733,8 @@ class MasterDataController extends Controller
                     $q .= " and ((start_date>=? and start_date<=?) or (end_date>=? and end_date<=?))";
                     array_push($qb, $start_date, $end_date, $start_date, $end_date);
                 }
-                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = '%'.$param['description'].'%'; }
-                if ($param['category']) { $q .= " and category ilike ?"; $qb[] = '%'.$param['category'].'%'; }
+                if ($param['description']) { $q .= " and description ilike ?"; $qb[] = getLikePattern($param['description']); }
+                if ($param['category']) { $q .= " and category ilike ?"; $qb[] = getLikePattern($param['category']); }
 
                 try {
                     $items = Event::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
@@ -1803,7 +1845,7 @@ class MasterDataController extends Controller
         $this->requirePost($request, $action, ['store', 'update', 'inactive', 'active']);
         switch ($action) {
             case 'index':
-                $param['label'] = $request->label ?? null;
+                $param['label'] = getSearchText($request->label);
                 $param['type'] = $request->type ?? 'All';
                 $param['status'] = $request->status ?? 'All';
                 $param['limit'] = $request->limit ?? 10;
@@ -1811,9 +1853,10 @@ class MasterDataController extends Controller
                 $list['type'] = ['All' => 'Semua', 'Skala' => 'Skala', 'Free Text' => 'Free Text'];
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Tidak Aktif' => 'Tidak Aktif'];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = '%'.$param['label'].'%'; }
+                if ($param['label']) { $q .= " and label ilike ?"; $qb[] = getLikePattern($param['label']); }
                 if ($param['type'] != 'All') { $q .= " and type=?"; $qb[] = $param['type']; }
                 switch ($param['status']) {
                     case 'Aktif': $q .= " and deleted_at is null"; break;
@@ -1914,5 +1957,41 @@ class MasterDataController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Bank soal harus cukup agar satu peserta tidak menerima soal yang sama dua
+     * kali dalam satu putaran belajar: Pre Test + Post Test + Post Test ulang
+     * (soal Pre Test + 2 x soal Post Test), dan 2 x soal Kuis untuk submateri
+     * (cadangan untuk pelatihan ulang). Soal kembar (teks dan opsi sama) dihitung satu.
+     * Dipakai sebagai syarat Publish dan sebagai peringatan saat menyimpan kuis.
+     */
+    private function questionPoolShortage(Course $course)
+    {
+        $quizzes = Quiz::where('course_id', $course->id)->whereNull('deleted_at')->get(['category', 'total_soal']);
+        if ($quizzes->isEmpty()) {
+            return null;
+        }
+
+        $pre = (int) $quizzes->where('category', 'Pre Test')->sum('total_soal');
+        $post = (int) $quizzes->where('category', 'Post Test')->sum('total_soal');
+        $quiz = (int) $quizzes->where('category', 'Quiz')->sum('total_soal');
+        $required = $pre + (2 * $post) + (2 * $quiz);
+
+        $unique = Question::uniqueCount($course->id);
+        if ($unique >= $required) {
+            return null;
+        }
+
+        $parts = [];
+        if ($pre) $parts[] = 'Pre Test '.$pre;
+        if ($post) $parts[] = '2 &times; Post Test '.$post;
+        if ($quiz) $parts[] = '2 &times; Kuis '.$quiz;
+        $message = 'Bank soal <b>'.e($course->title).'</b> berisi <b>'.$unique.'</b> soal unik, kurang dari kebutuhan minimal <b>'.$required.'</b> soal ('.implode(' + ', $parts).').';
+        $duplicates = Question::where('course_id', $course->id)->whereNull('deleted_at')->count() - $unique;
+        if ($duplicates > 0) {
+            $message .= ' '.$duplicates.' soal kembar (teks dan opsi jawaban sama) tidak dihitung.';
+        }
+        return $message.' Tambahkan soal agar peserta tidak menerima soal yang sama.';
     }
 }

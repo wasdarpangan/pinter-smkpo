@@ -71,7 +71,7 @@
                                     <td class="text-left align-middle">
                                         {{ $item->title }}<br><span class="badge bg-info text-white">{{ getTypeLabelCourse($item->type) }}</span>
                                     </td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-center align-middle">
                                         <img src="{{ url('storage/'.$item->image) }}" alt="Thumbnail" height="50">
                                     </td>
@@ -133,7 +133,7 @@
             var description = $('#description').val();
             var category = $('#category').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&description='+description+'&category='+category+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&description='+encodeURIComponent(description)+'&category='+encodeURIComponent(category)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

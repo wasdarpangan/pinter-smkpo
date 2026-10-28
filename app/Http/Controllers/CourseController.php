@@ -24,13 +24,12 @@ class CourseController extends Controller
         $this->requirePost($request, $action, ['like', 'comment']);
         switch ($action) {
             case 'list':
-                $q = $request->q ?? null;
-                $q = getTextSanitation($q);
+                $q = getSearchText($request->q);
 
                 $query = ""; $queryBindings = [];
                 if (!is_null($q)) {
-                    $query .= " and (lower(c.title) ilike ? or lower(c.description) ilike ? or lower(r.label) ilike ?)";
-                    $like = '%'.strtolower(str_replace("'",'',$q)).'%';
+                    $query .= " and (c.title ilike ? or c.description ilike ? or r.label ilike ?)";
+                    $like = getLikePattern($q);
                     $queryBindings = [$like, $like, $like];
                 }
 
@@ -39,7 +38,8 @@ class CourseController extends Controller
                         ->whereRaw("c.deleted_at is null and c.course_id is null and c.published_at is not null".$query, $queryBindings)
                         ->selectRaw("c.*, r.label as category")
                         ->orderBy('c.order')
-                        ->get();
+                        ->paginate(12)
+                        ->withQueryString();
                     return view('modules.course.'.$action, compact('items', 'q'));
                 } catch (\Exception $e) {
                     return redirect('course/list');

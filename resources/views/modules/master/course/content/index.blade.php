@@ -80,7 +80,7 @@
                                 <tr>
                                     <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
                                     <td class="text-left align-middle">{{ $item->title }}</td>
-                                    <td class="text-left align-middle"><?php echo nl2br($item->description) ?></td>
+                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-center align-middle">
                                         @if ($item->file)
                                             <a href="{{ url('storage/'.$item->file) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
@@ -139,7 +139,7 @@
             var title = $('#title').val();
             var description = $('#description').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&description='+description+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&description='+encodeURIComponent(description)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

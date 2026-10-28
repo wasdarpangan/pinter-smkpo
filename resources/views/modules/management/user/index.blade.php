@@ -243,7 +243,7 @@
 
                 showTableLoading();
                 setTimeout(function(){
-                    location.href = '?email='+email+'&name='+name+'&nik='+nik+'&phone_number='+phone_number+'&type='+type+'&role='+role+'&status='+status+'&limit='+limit;
+                    location.href = '?email='+encodeURIComponent(email)+'&name='+encodeURIComponent(name)+'&nik='+encodeURIComponent(nik)+'&phone_number='+encodeURIComponent(phone_number)+'&type='+encodeURIComponent(type)+'&role='+encodeURIComponent(role)+'&status='+encodeURIComponent(status)+'&limit='+encodeURIComponent(limit);
                 }, 60);
             }
 

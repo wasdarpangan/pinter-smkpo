@@ -23,18 +23,19 @@ class MonitoringController extends Controller
         $this->requirePost($request, $action, ['delete']);
         switch ($action) {
             case 'index':
-                $param['title'] = $request->title ?? null;
-                $param['name'] = $request->name ?? null;
+                $param['title'] = getSearchText($request->title);
+                $param['name'] = getSearchText($request->name);
                 $param['status'] = $request->status ?? 'Semua';
                 $param['limit'] = $request->limit ?? 10;
                 
                 $list['status'] = DB::table('course_users')->whereNull('deleted_at')->whereNull('course_user_id')->select('status')->orderBy('status')->groupBy('status')->pluck('status', 'status')->toArray();
                 $list['status']['Semua'] = 'Semua';
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
                 $q = ""; $qb = [];
-                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = '%'.$param['title'].'%'; }
-                if ($param['name']) { $q .= " and u.name ilike ?"; $qb[] = '%'.$param['name'].'%'; }
+                if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = getLikePattern($param['title']); }
+                if ($param['name']) { $q .= " and u.name ilike ?"; $qb[] = getLikePattern($param['name']); }
                 if ($param['status'] != 'Semua') { $q .= " and cu.status=?"; $qb[] = $param['status']; }
 
                 try {

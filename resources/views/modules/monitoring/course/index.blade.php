@@ -119,7 +119,7 @@
             var name = $('#name').val();
             var status = $('#status').val();
             var limit = $('#limit').val();
-            location.href = '?title='+title+'&name='+name+'&status='+status+'&limit='+limit;
+            location.href = '?title='+encodeURIComponent(title)+'&name='+encodeURIComponent(name)+'&status='+encodeURIComponent(status)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

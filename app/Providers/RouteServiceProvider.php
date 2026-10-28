@@ -20,6 +20,16 @@ class RouteServiceProvider extends ServiceProvider
     public const HOME = 'dashboard';
 
     /**
+     * Query parameters used by the search/filter boxes on list pages
+     * (rate limiter "search").
+     */
+    private const SEARCH_PARAMETERS = [
+        'q', 'name', 'email', 'nik', 'phone_number', 'title', 'description', 'category',
+        'label', 'type', 'answers', 'code', 'subject', 'respond', 'rating', 'url',
+        'date_from', 'date_to',
+    ];
+
+    /**
      * The controller namespace for the application.
      *
      * When present, controller route declarations will automatically be prefixed with this namespace.
@@ -101,6 +111,27 @@ class RouteServiceProvider extends ServiceProvider
         // OtpService::verify().
         RateLimiter::for('otp-verify', function (Request $request) {
             return Limit::perMinute(config('rate_limit.otp_verify_per_minute'))->by($request->ip());
+        });
+
+        // List pages: only GET requests that carry a search/filter value count.
+        RateLimiter::for('search', function (Request $request) {
+            if (!$request->isMethod('GET')) {
+                return Limit::none();
+            }
+            $searching = false;
+            foreach (self::SEARCH_PARAMETERS as $key) {
+                $value = $request->query($key);
+                if ($value !== null && $value !== '') {
+                    $searching = true;
+                    break;
+                }
+            }
+            if (!$searching) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(config('rate_limit.search_per_minute'))
+                ->by('search:'.(session('id') ?: $request->ip()));
         });
     }
 }

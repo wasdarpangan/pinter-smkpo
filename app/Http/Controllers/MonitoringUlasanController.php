@@ -17,17 +17,18 @@ class MonitoringUlasanController extends Controller
         switch ($action) {
             case 'index':
                 if (!isAdmin()) abort(403);
-                $title = $request->title ?? null;
-                $name = $request->name ?? null;
-                $rating = $request->rating ?? null;
+                $title = getSearchText($request->title);
+                $name = getSearchText($request->name);
+                $rating = getSearchText($request->rating);
                 $limit = $request->limit ?? 10;
                 $q = ""; $qb = [];
-                if ($title) { $q .= " and c.title ilike ?"; $qb[] = '%'.$title.'%'; }
-                if ($name) { $q .= " and u.name ilike ?"; $qb[] = '%'.$name.'%'; }
-                if ($rating) { $q .= " and cast(cu.rating as text) ilike ?"; $qb[] = '%'.$rating.'%'; }
+                if ($title) { $q .= " and c.title ilike ?"; $qb[] = getLikePattern($title); }
+                if ($name) { $q .= " and u.name ilike ?"; $qb[] = getLikePattern($name); }
+                if ($rating) { $q .= " and cast(cu.rating as text) ilike ?"; $qb[] = getLikePattern($rating); }
 
                 $list = [];
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
+                $limit = getPageLimit($limit, $list['limit']);
 
                 $items = DB::table('course_users as cu')
                     ->join('courses as c', 'c.id', '=', 'cu.course_id')
@@ -48,13 +49,13 @@ class MonitoringUlasanController extends Controller
 
             case 'export':
                 if (!isAdmin()) abort(403);
-                $title = $request->title ?? null;
-                $name = $request->name ?? null;
-                $rating = $request->rating ?? null;
+                $title = getSearchText($request->title);
+                $name = getSearchText($request->name);
+                $rating = getSearchText($request->rating);
                 $q = ""; $qb = [];
-                if ($title) { $q .= " and c.title ilike ?"; $qb[] = '%'.$title.'%'; }
-                if ($name) { $q .= " and u.name ilike ?"; $qb[] = '%'.$name.'%'; }
-                if ($rating) { $q .= " and cast(cu.rating as text) ilike ?"; $qb[] = '%'.$rating.'%'; }
+                if ($title) { $q .= " and c.title ilike ?"; $qb[] = getLikePattern($title); }
+                if ($name) { $q .= " and u.name ilike ?"; $qb[] = getLikePattern($name); }
+                if ($rating) { $q .= " and cast(cu.rating as text) ilike ?"; $qb[] = getLikePattern($rating); }
 
                 $items = DB::table('course_users as cu')
                     ->join('courses as c', 'c.id', '=', 'cu.course_id')
