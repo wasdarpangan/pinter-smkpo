@@ -28,6 +28,28 @@
                         <div class="statement_content">
                             {{ html()->modelForm($data, 'POST', url('setting/app/update'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}                                
                             {{ html()->hidden('id', $data->id) }}
+                                @if (!empty($plaintextColumns))
+                                <div class="row mb-4">
+                                    <div class="col-sm-12">
+                                        <div class="alert alert-warning mb-0">
+                                            Kredensial masih tersimpan sebagai plaintext ({{ implode(', ', $plaintextColumns) }}). Jalankan migration atau simpan ulang isian tersebut di halaman ini agar tersimpan terenkripsi.
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
+                                <div class="row mb-4">
+                                    <div class="col-sm-12">
+                                        <div class="alert alert-info mb-0">
+                                            @if ($mailSource === \App\Services\Settings\AppCredentials::SOURCE_ENV)
+                                                SMTP yang dipakai: <b>environment</b> (<code>MAIL_HOST</code> terisi). Isian Host/User/Password/Port Mail di bawah tidak dipakai selama <code>MAIL_HOST</code> terisi.
+                                            @elseif ($mailSource === \App\Services\Settings\AppCredentials::SOURCE_DATABASE)
+                                                SMTP yang dipakai: <b>isian di halaman ini</b> (<code>MAIL_HOST</code> kosong).
+                                            @else
+                                                SMTP belum dikonfigurasi: <code>MAIL_HOST</code> kosong dan Host Mail di bawah belum diisi.
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="row mb-4">
                                     <label for="horizontal-email-input" class="col-sm-3 col-form-label">Nama Aplikasi <span class="text-danger">*</span></label>
                                     <div class="col-sm-9">
@@ -69,7 +91,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {{ html()->text('password_mail', null)->attributes(['class' => $errors->has('password_mail') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Password Mail']) }}
+                                                {{ html()->password('password_mail')->attributes(['class' => $errors->has('password_mail') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => !empty($data->password_mail) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Password Mail', 'autocomplete' => 'new-password']) }}
                                             </div>
                                             {!! $errors->first('password_mail', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>

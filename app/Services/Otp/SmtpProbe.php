@@ -2,6 +2,7 @@
 
 namespace App\Services\Otp;
 
+use App\Services\Settings\AppCredentials;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
 /**
@@ -27,6 +28,8 @@ class SmtpProbe
 
     public function check(): bool
     {
+        app(AppCredentials::class)->applyMailFallback();
+
         for ($attempt = 1; $attempt <= $this->attempts; $attempt++) {
             try {
                 $transport = $this->transport();

@@ -61,7 +61,10 @@ class ManagementController extends Controller
                 $param['type'] = $request->type ?? 'All';
                 $param['limit'] = $request->limit ?? 10;
                 
-                $list['role'] = ['All' => 'Semua', 'Admin' => 'Admin', 'Peserta' => 'Peserta'];
+                // Akun Super Admin hanya terlihat (dan bisa difilter) oleh sesama Super Admin.
+                $list['role'] = isSuperAdmin()
+                    ? ['All' => 'Semua', 'Super Admin' => 'Super Admin', 'Admin' => 'Admin', 'Peserta' => 'Peserta']
+                    : ['All' => 'Semua', 'Admin' => 'Admin', 'Peserta' => 'Peserta'];
                 $list['status'] = ['All' => 'Semua', 'Aktif' => 'Aktif', 'Pengajuan' => 'Pengajuan', 'Tidak Aktif' => 'Tidak Aktif', UserRolePolicy::STATUS_DELETED => UserRolePolicy::STATUS_DELETED];
                 $list['type_regis'] = ['All' => 'Semua'] + self::REGISTRATION_TYPES;
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
@@ -78,7 +81,8 @@ class ManagementController extends Controller
                 else { $q .= " and (status is null or status<>?)"; $qb[] = UserRolePolicy::STATUS_DELETED; }
 
                 try {
-                    $users = User::whereRaw("role!='Super Admin'".$q, $qb)
+                    $users = User::whereRaw("id is not null".$q, $qb)
+                        ->when(!isSuperAdmin(), fn ($query) => $query->where('role', '!=', UserRolePolicy::SUPER_ADMIN))
                         ->when($param['type'] != 'All', function ($query) use ($param) {
                             $query->whereIn('type', $this->registrationTypeWithLegacyAliases($param['type']));
                         })
@@ -334,7 +338,9 @@ class ManagementController extends Controller
                 break;
 
             case 'export':
-                $items = DB::table('users')->where('role', '!=', 'Super Admin')
+                // Akun Super Admin hanya terlihat oleh sesama Super Admin.
+                $items = DB::table('users')
+                    ->when(!isSuperAdmin(), fn ($query) => $query->where('role', '!=', UserRolePolicy::SUPER_ADMIN))
                     ->where(fn ($query) => $query->whereNull('status')->orWhere('status', '!=', UserRolePolicy::STATUS_DELETED))
                     ->orderBy('created_at', 'desc')->get();
                 $export = new DataUserExport($items);

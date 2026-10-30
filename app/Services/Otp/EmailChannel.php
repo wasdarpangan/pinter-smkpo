@@ -4,6 +4,7 @@ namespace App\Services\Otp;
 
 use App\Mail\OtpMail;
 use App\Models\User;
+use App\Services\Settings\AppCredentials;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
@@ -66,6 +67,8 @@ class EmailChannel
      */
     public function isAvailable(): bool
     {
+        app(AppCredentials::class)->applyMailFallback();
+
         return (bool) Cache::remember(self::CACHE_KEY, 300, function () {
             return $this->isConfigured() && $this->smtp->check();
         });
@@ -77,6 +80,9 @@ class EmailChannel
      */
     public function isConfigured(): bool
     {
+        // MAIL_HOST kosong: host/port/user/password dari Pengaturan App (database).
+        app(AppCredentials::class)->applyMailFallback();
+
         // Only the smtp mailer really delivers to a mail server. log/array
         // write the rendered message - including the OTP code - into the
         // application log, so they must never count as an available channel.
@@ -102,6 +108,12 @@ class EmailChannel
         }
 
         return true;
+    }
+
+    /** After the SMTP settings changed: check availability again on the next request. */
+    public static function forgetAvailability(): void
+    {
+        Cache::forget(self::CACHE_KEY);
     }
 
     private function deliver(User $user, string $context, callable $send): array

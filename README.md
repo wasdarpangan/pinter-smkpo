@@ -149,10 +149,10 @@ Buka URL yang dicetak `run.sh`. Script ini juga memperbaiki symlink `public/stor
 | Integrasi | Konfigurasi |
 | --- | --- |
 | SIASN, pemeriksaan Pengawas | `SIASN_BASE_URL`, `SIASN_USERNAME`, `SIASN_PASSWORD` |
-| WhatsApp/Watzap | `WHATSAPP_TOKEN`, `WATZAP_API_KEY`, `WHATSAPP_DEVICE_ID`, serta pengaturan gateway aplikasi |
+| WhatsApp/Watzap | `WHATSAPP_TOKEN`, `WATZAP_API_KEY`, `WHATSAPP_DEVICE_ID`. Bila `WATZAP_API_KEY` kosong, API key dan number key dari **Pengaturan → Whatsapp** (lihat [Kredensial env dan Pengaturan](#kredensial-env-dan-pengaturan)) |
 | Telegram (hanya non-production, lihat [OTP dan verifikasi](#otp-dan-verifikasi)) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
 | reCAPTCHA registrasi | `CAPTCHA_SITEKEY`, `CAPTCHA_SECRET` sesuai domain lingkungan |
-| Email (channel OTP/notifikasi, hanya bila 8 variabel `MAIL_*` terisi) | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, kredensial dan pengirim `MAIL_*` |
+| Email (channel OTP/notifikasi, hanya bila 8 komponen SMTP tersedia setelah resolusi env/Pengaturan) | `MAIL_MAILER`, `MAIL_ENCRYPTION`, dan `MAIL_FROM_*` dari env. `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` dari env; bila `MAIL_HOST` kosong, host/port/user/password dari **Pengaturan → App** |
 | S3, bila disk dikonfigurasi memakai S3 | Variabel `AWS_*` |
 | Redis (mirror OTP, lihat [OTP dan verifikasi](#otp-dan-verifikasi)) | `REDIS_HOST_FROM_URL` (Upstash) atau `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`; client `REDIS_CLIENT=predis` |
 | Reverse proxy (IP asli pengunjung) | `TRUSTED_PROXIES` (IP/CIDR dipisah koma). Default: loopback dan jaringan privat (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`); persempit ke IP proxy di produksi. Hanya `X-Forwarded-For` yang dipercaya; port aplikasi wajib hanya bisa diakses lewat proxy |
@@ -160,6 +160,32 @@ Buka URL yang dicetak `run.sh`. Script ini juga memperbaiki symlink `public/stor
 | Batas tombol "Cek" registrasi (per IP per menit) | `RATE_LIMIT_SIASN_LOOKUP_PER_MINUTE`, `RATE_LIMIT_WHATSAPP_CHECK_PER_MINUTE`, `RATE_LIMIT_TELEGRAM_CHECK_PER_MINUTE` (default 10). Naikkan bila banyak peserta mendaftar dari satu jaringan kantor |
 
 Nilai contoh bukan kredensial operasional. Gunakan akun layanan untuk lingkungan pengujian agar validasi OTP/notifikasi tidak mengirim ke pengguna sebenarnya.
+
+### Hak akses Admin dan Super Admin
+
+| Menu | Super Admin | Admin | Peserta |
+| --- | --- | --- | --- |
+| Pengaturan → App, Pengaturan → Whatsapp | Ya | Tidak (menu disembunyikan, URL langsung → 403) | Tidak |
+| Pengguna (Manajemen User) | Ya, termasuk melihat, memfilter, dan mengekspor akun Super Admin | Ya, tanpa akun Super Admin di daftar/filter/export; hanya mengelola akun Peserta (lihat `UserRolePolicy`) | Tidak |
+| Logs (Log Aktivitas) | Ya, semua log | Ya, kecuali log akun Super Admin dan log "login sebagai" yang dilakukan Super Admin (termasuk lewat pencarian nama). Log Admin lain, Peserta, dan log tanpa akun tetap tampil | Tidak |
+| Pemantauan, Master, Informasi SMKPO | Ya | Ya | Tidak |
+
+Pemeriksaan dilakukan di server (`isSuperAdmin()` di `SettingController`); menu hanya mengikuti. Filter Log Aktivitas memakai role akun **saat ini** (tabel log tidak menyimpan role saat aksi terjadi): Admin yang dipromosikan menjadi Super Admin ikut tersembunyi beserta log lamanya, dan sebaliknya.
+
+### Kredensial env dan Pengaturan
+
+WatZap dan SMTP bisa diisi lewat environment **atau** lewat Pengaturan (khusus Super Admin). Aturannya, tanpa variabel env baru:
+
+1. **Env terisi → env dipakai.** `WATZAP_API_KEY` atau `MAIL_HOST` yang terisi (setelah trim) selalu menang. Isian di Pengaturan diabaikan, dan halaman Pengaturan menampilkan sumber yang sedang dipakai.
+2. **Env kosong → nilai dari Pengaturan (tabel `apps`).**
+   - WatZap: API key dan number key selalu sepasang dari sumber yang sama. **Nomor pengirim:** dengan API key dari env, nomor **pertama** di respons `checking_key` untuk key itu; dengan API key dari Pengaturan, nomor yang `key`-nya sama dengan number key tersimpan. Nomor yang sama dipakai untuk kirim OTP, cek nomor saat registrasi, indikator di header, dan status di Pengaturan → Whatsapp. Bila number key tersimpan tidak ada di akun tersebut, WhatsApp dianggap tidak terhubung (tidak jatuh ke nomor pertama), dan Pengaturan → Whatsapp menampilkan "Number key tidak ditemukan pada akun WatZap ini".
+   - Mengganti API key di Pengaturan → Whatsapp **wajib** disertai number key baru. Mengganti number key saja (akun sama, nomor lain) boleh.
+   - API key dan number key WatZap dari Pengaturan dinormalisasi dengan menghapus whitespace di awal/akhir sebelum dipakai; nilai yang kosong setelah normalisasi dianggap belum dikonfigurasi. Normalisasi ini hanya pada nilai yang dipakai saat runtime dan tidak menulis ulang nilai di database (nilai bersih tersimpan saat Super Admin menyimpan ulang Pengaturan).
+   - SMTP: host, port, user, dan password dari Pengaturan → App. `MAIL_MAILER`, `MAIL_ENCRYPTION`, dan `MAIL_FROM_*` tetap dari env, jadi channel email tetap butuh delapan komponen SMTP tersedia setelah resolusi env/Pengaturan.
+3. **Terenkripsi.** `password_mail`, `api_key_watzap`, dan `number_key_watzap` disimpan terenkripsi dengan `APP_KEY` (cast `App\Casts\EncryptedOrNull`). Form tidak pernah menampilkan nilainya kembali; mengosongkan field saat menyimpan berarti tidak diubah. Saat dibaca ada tiga kemungkinan: (a) dekripsi berhasil → nilai dipakai; (b) nilainya ciphertext Laravel yang tidak bisa didekripsi (mis. `APP_KEY` berganti) → dianggap kosong, bukan error; (c) nilainya bukan ciphertext (plaintext lama yang belum dimigrasi, atau diisi langsung lewat SQL/tinker) → **tetap dipakai apa adanya** agar OTP tidak berhenti (untuk WatZap tetap melalui normalisasi whitespace di atas), dicatat di log (nama kolom saja), dan halaman Pengaturan menampilkan peringatan. Plaintext tidak dienkripsi ulang saat dibaca; enkripsi terjadi lewat migration atau saat Super Admin menyimpan ulang isian tersebut.
+4. **Cache Redis.** Nilai dari database disalin ke Redis yang sama dengan OTP (Upstash → lokal), seluruh isinya terenkripsi, TTL 60 menit, key `...:settings:{apps|watzap_number_key}:v1`. Menyimpan Pengaturan menghapus key itu di **semua** Redis yang terkonfigurasi, sehingga nilai baru langsung berlaku; bila penghapusan gagal, Super Admin mendapat peringatan dan nilai lama bertahan paling lama 60 menit. Redis mati atau isi cache rusak → dibaca langsung dari database. Perubahan langsung di database (SQL/tinker) baru berlaku setelah TTL habis.
+
+Hanya kekosongan env yang memicu fallback. Respons gagal dari gateway/SMTP **tidak** memicu pindah sumber, agar OTP tidak terkirim dua kali.
 
 ## Privasi dan data pribadi
 
@@ -219,7 +245,7 @@ Kode OTP dipakai untuk verifikasi nomor HP saat registrasi, verifikasi email, re
 | non-production tanpa kredensial Telegram | ditolak dengan pesan "Channel pengiriman OTP belum dikonfigurasi" - tidak jatuh ke WhatsApp |
 | nilai lain (mis. `prod`) | diperlakukan sebagai production |
 
-Telegram hanya untuk lingkungan non-production: di production OTP tidak akan pernah masuk ke grup Telegram apa pun isinya `TELEGRAM_*`. Semua nilai dibaca lewat `config()`, aman terhadap `php artisan config:cache`. Email dipakai hanya bila mailer `smtp`, 8 variabel `MAIL_*` terisi semua, dan SMTP check berhasil (di-cache 5 menit) - mailer `log`/`array` tidak pernah dihitung tersedia karena akan menulis kode OTP ke file log. Email dipakai untuk langkah verifikasi email saat registrasi, pengingat verifikasi email user lama, notifikasi ganti nomor, dan opsi kirim kode reset password ke email yang sudah terverifikasi.
+Telegram hanya untuk lingkungan non-production: di production OTP tidak akan pernah masuk ke grup Telegram apa pun isinya `TELEGRAM_*`. Semua nilai dibaca lewat `config()`, aman terhadap `php artisan config:cache`. Email dipakai hanya bila mailer `smtp`, delapan komponen SMTP tersedia setelah resolusi env/Pengaturan (`MAIL_MAILER`, `MAIL_ENCRYPTION`, dan `MAIL_FROM_*` dari env; bila `MAIL_HOST` kosong, host/port/username/password dari Pengaturan → App), dan SMTP check berhasil (di-cache 5 menit) - mailer `log`/`array` tidak pernah dihitung tersedia karena akan menulis kode OTP ke file log. Email dipakai untuk langkah verifikasi email saat registrasi, pengingat verifikasi email user lama, notifikasi ganti nomor, dan opsi kirim kode reset password ke email yang sudah terverifikasi.
 
 **Pembatasan.** Maksimal 5 kirim/jam per peserta/nomor dan 30/jam per IP, 10 verifikasi/menit per IP, cooldown kirim ulang 60 detik per user+purpose di server, dan 5 kali salah per kode. Limit per IP juga berlaku untuk submit form registrasi; naikkan menjelang event registrasi massal dari satu jaringan kantor.
 
@@ -242,7 +268,7 @@ Telegram hanya untuk lingkungan non-production: di production OTP tidak akan per
 | `REDIS_CLIENT` | `predis` | Client Redis untuk semua koneksi |
 | `REDIS_HOST_FROM_URL` | kosong | URL Upstash (`tls://...`; `rediss://` dinormalisasi otomatis). Terisi = dicoba lebih dulu |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | kosong, `6379`, kosong | Redis lokal untuk OTP. Hanya dipakai bila **host dan port** terisi. `REDIS_HOST` kosong berarti Redis lokal tidak dipakai untuk OTP. Password boleh kosong bila Redis memang tanpa autentikasi. Tulis password polos atau dalam kutip, tanpa komentar inline |
-| `MAIL_*` (8 variabel) | lihat `.env.example` | Semua wajib terisi dan `MAIL_MAILER=smtp` agar channel email aktif. Bila ada yang kosong, channel email nonaktif dan langkah email di registrasi dilewati |
+| `MAIL_*` (8 komponen SMTP) | lihat `.env.example` | `MAIL_MAILER=smtp` dan kedelapan komponen wajib tersedia setelah resolusi env/Pengaturan agar channel email aktif. `MAIL_MAILER`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` selalu dari env; `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` dari env, atau dari Pengaturan → App bila `MAIL_HOST` kosong. Bila ada yang kosong, channel email nonaktif dan langkah email di registrasi dilewati |
 | `QUEUE_CONNECTION` | `sync` | `database`/`redis` untuk pengiriman asinkron (butuh worker) |
 | `APP_NAME` | `PINTeR SMKPO` | Tampil di pesan OTP/email; pakai nama yang mudah dibaca (jangan `pinter_smkpo_app`) |
 
@@ -330,6 +356,8 @@ Cakupan tes saat ini:
 | Hapus + Anonimkan peserta beserta data pribadinya (log aktivitas tetap dipertahankan), hard-delete registrasi yang belum pernah aktif tanpa menghapus tiket/dokumen yang terkait, registrasi kedaluwarsa 30 hari (purge harian dan saat diakses), log kunjungan tanpa isi request/header dan anonimisasi IP/user agent setelah 30 hari | `Feature/UserDataRetentionTest` |
 | Aksi yang mengubah data menolak GET (405) | `Feature/MutatingActionMethodTest` |
 | Kebijakan role Manajemen User, log admin pelaku saat "login sebagai", Hapus + Anonimkan | `Feature/UserRolePolicyTest` |
+| Pengaturan App/Whatsapp khusus Super Admin (menu dan URL langsung), akun Super Admin di daftar/filter/export dan log aktivitas Super Admin hanya untuk Super Admin (pencarian nama log hanya di PostgreSQL) | `Feature/AdminPrivilegeTest` |
+| Kredensial env → Pengaturan, enkripsi di database dan migrasinya, form tanpa nilai rahasia, cache Redis terenkripsi dan pembersihannya | `Feature/AppCredentialsTest` |
 | Filter pencarian aman dari SQL injection (input berisi tanda kutip/SQL diperlakukan sebagai teks) | `Feature/SqlInjectionFilterTest` |
 | Pencarian: wildcard `%`/`_` dan tanda kutip dicari apa adanya, input array tidak menyebabkan error, jumlah data per halaman dibatasi pilihan yang tersedia, katalog berhalaman, pencarian log aktivitas, batas request pencarian | `Feature/SearchHardeningTest` |
 | Soal ujian per pengerjaan (unik, tidak berubah saat dimuat ulang, soal baru didahulukan, soal dengan teks dan opsi sama dihitung satu), kepemilikan halaman ujian dan jawaban, halaman hasil tanpa perubahan data, syarat Post Test ulang/Pelatihan Ulang, validasi opsi jawaban, validasi `total_soal`, syarat bank soal saat Publish, tolak upload soal kembar | `Feature/ExamQuestionDrawTest` |
@@ -385,7 +413,7 @@ Konfigurasi `.env` server:
 
 - [ ] `OTP_HMAC_KEY` berisi nilai acak minimal 32 byte (mis. `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'`).
 - [ ] `APP_NAME` berisi nama yang mudah dibaca, karena tampil di pesan OTP dan email.
-- [ ] 8 variabel `MAIL_*` terisi dengan `MAIL_MAILER=smtp`, dan domain pengirim memiliki SPF, DKIM, serta DMARC. Bila tidak, langkah verifikasi email dilewati otomatis.
+- [ ] Delapan komponen SMTP tersedia dengan `MAIL_MAILER=smtp`: `MAIL_MAILER`, `MAIL_ENCRYPTION`, `MAIL_FROM_*` wajib di env; host/port/username/password dari `MAIL_*` di env, atau dari Pengaturan → App bila `MAIL_HOST` kosong. Domain pengirim memiliki SPF, DKIM, serta DMARC. Bila tidak, langkah verifikasi email dilewati otomatis.
 - [ ] Redis: `REDIS_HOST_FROM_URL` (Upstash, `rediss://`/`tls://`) dan/atau `REDIS_HOST` + `REDIS_PORT` (+ `REDIS_PASSWORD` bila dipakai).
 - [ ] `QUEUE_CONNECTION` (`sync`, atau `database`/`redis` dengan worker `php artisan queue:work`).
 - [ ] Container staging menerima `.env` saat runtime. Tanpa `.env`, aplikasi menganggap dirinya production dan memakai WhatsApp.
@@ -399,12 +427,16 @@ Build dan rilis:
 - [ ] Deskripsi pelatihan/submateri/konten/event, label soal, tiket (`description`, `respond`), dan komentar pelatihan kini ditampilkan sebagai teks (HTML di-escape). Pastikan data lama tidak berisi tag HTML, misalnya `select count(*) from courses where description ~ '<[a-zA-Z/]';` (ulangi untuk `tickets.description`, `tickets.respond`, `course_user_comments.comment`). Bila hasilnya 0, tidak ada perubahan tampilan.
 - [ ] Pastikan `SESSION_SECURE_COOKIE=true` di staging/production (HTTPS), lalu `php artisan config:cache` dan `php artisan view:cache` bila server memakai cache.
 - [ ] Backup database, lalu jalankan migrasi: `./migrate.sh` (menampilkan SQL dan meminta konfirmasi) atau manual `php artisan migrate --pretend` lalu `php artisan migrate --force`. Setelah itu `php artisan config:cache` dan `php artisan view:cache`.
+- [ ] (PIC server) `WATZAP_API_KEY` di `.env`: pastikan **valid**, atau **kosongkan** bila key dikelola dari Pengaturan → Whatsapp. Bila terisi, key env yang dipakai dan nomor pengirimnya adalah nomor **pertama** di akun WatZap tersebut (sebelumnya OTP selalu memakai key dari database).
+- [ ] (PIC server) SMTP: biarkan `MAIL_HOST` terisi bila SMTP dikelola di env; kosongkan bila ingin memakai isian Pengaturan → App. `MAIL_MAILER`, `MAIL_ENCRYPTION`, dan `MAIL_FROM_*` tetap wajib di env.
+- [ ] Migrasi `2026_11_09_000000_encrypt_credentials_in_apps_table` mengenkripsi kredensial di tabel `apps` dengan `APP_KEY`. Jalankan dengan `APP_KEY` yang sama dengan aplikasi; jangan mengganti `APP_KEY` sesudahnya tanpa mengisi ulang API key WatZap dan password SMTP di Pengaturan.
 - [ ] Di runtime tujuan: `php -v` minimal 8.4.27 dan `php -i | grep session.upload_progress.enabled` bernilai `Off`.
 
 Uji setelah deploy:
 
 - [ ] Uji end-to-end di staging: registrasi WA → Email → Aktif, reset password (WA dan email), ganti nomor, verifikasi email user lama, dan unduh sertifikat.
 - [ ] Uji privasi di staging (UAT): halaman S&K/Kebijakan Privasi, checkbox registrasi, persetujuan ulang setelah login, banner cookie; Manajemen User dengan akun Admin dan Super Admin (aturan role, log "Admin X sebagai Peserta Y"); Hapus + Anonimkan lalu daftar ulang dengan email/NIK/No WA yang sama; ukur durasi purge pertama setelah deploy.
+- [ ] Uji hak akses (UAT): Admin tidak melihat menu **Pengaturan → App/Whatsapp** (submenu Pengaturan di bawah Informasi SMKPO tetap ada) dan mendapat 403 di `setting/app/index` serta `setting/watzap/index`; Super Admin melihat akun Super Admin lain di Pengguna; sumber kredensial (env/Pengaturan) yang tampil di Pengaturan sesuai `.env` server; OTP WhatsApp dan email terkirim setelah migrasi enkripsi.
 - [ ] Uji pembukaan Pre Test yang sama di dua tab bersamaan di PostgreSQL staging: peserta tetap mendapat satu set soal bernomor 1..n.
 - [ ] Uji verifikasi OTP paralel (dua submit kode yang sama bersamaan) di PostgreSQL staging. Hanya satu yang boleh berhasil.
 

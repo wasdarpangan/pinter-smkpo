@@ -12,6 +12,9 @@ use App\Models\User;
 use App\Models\Roles;
 use App\Models\Apps;
 use App\Models\LogActivity;
+use App\Services\Settings\AppCredentials;
+use App\Support\UserRolePolicy;
+use Illuminate\Validation\Rule;
 use DB, Storage, Log;
 
 class SettingController extends Controller
@@ -64,6 +67,14 @@ class SettingController extends Controller
                 if ($param['url']) { $q .= " and url ilike ?"; $qb[] = getLikePattern($param['url']); }
                 if ($param['date_from']) { $q .= " and created_at >= ?"; $qb[] = $param['date_from'].' 00:00:00'; }
                 if ($param['date_to']) { $q .= " and created_at < ?"; $qb[] = date('Y-m-d', strtotime($param['date_to'].' +1 day')).' 00:00:00'; }
+                // Admin tidak melihat aktivitas Super Admin, termasuk yang dilakukan lewat "login sebagai".
+                // Role yang dipakai adalah role akun saat ini; log tanpa akun tetap tampil.
+                if (!isSuperAdmin()) {
+                    $q .= " and (user_id is null or user_id not in (select id from users where role=?))";
+                    $q .= " and (admin_id is null or admin_id not in (select id from users where role=?))";
+                    $qb[] = UserRolePolicy::SUPER_ADMIN;
+                    $qb[] = UserRolePolicy::SUPER_ADMIN;
+                }
 
                 try {
                     $users = LogActivity::with(['user', 'admin'])->whereRaw("id is not null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
@@ -76,18 +87,22 @@ class SettingController extends Controller
         }
     }
 
+    // Pengaturan App dan Whatsapp memuat kredensial gateway/SMTP: khusus Super Admin.
     public function app(Request $request, $action=null)
     {
-        if (!isAdmin()) abort(403);
+        if (!isSuperAdmin()) abort(403);
         $this->requirePost($request, $action, ['update']);
         switch ($action) {
             case 'index':                                
                 $data = Apps::first();
-                return view('modules.setting.app.'.$action, compact('data'));            
+                $mailSource = app(AppCredentials::class)->mailSource();
+                $plaintextColumns = $data ? $data->plaintextCredentials(['password_mail']) : [];
+                return view('modules.setting.app.'.$action, compact('data', 'mailSource', 'plaintextColumns'));
                 break;
             case 'update':
                 $request->validate([                    
                     'name' => 'required|max:255',                    
+                    'password_mail' => 'nullable|max:255',
                     'manual_book' => 'mimes:PDF,Pdf,pdf|max:2048',
                     'logo' => 'mimes:png,jpg,jpeg|max:500'
                 ], [
@@ -102,7 +117,10 @@ class SettingController extends Controller
                 $data->name = $request->name;
                 $data->host_mail = $request->host_mail;
                 $data->user_mail = $request->user_mail;
-                $data->password_mail = $request->password_mail;
+                // Password tidak pernah ditampilkan kembali: kosong = tidak diubah.
+                if ($request->filled('password_mail')) {
+                    $data->password_mail = $request->password_mail;
+                }
                 $data->port_mail = $request->port_mail;
 
                 $destinationPath = null;
@@ -129,7 +147,7 @@ class SettingController extends Controller
                 addToLog('Merubah data konfigurasi aplikasi');
                 $data->save();
 
-                return redirect('setting/app/index')->with('success', 'Config berhasil di perbarui.');
+                return $this->savedSettings('setting/app/index', 'Config berhasil di perbarui.');
                 break;
                 
             default:
@@ -139,67 +157,81 @@ class SettingController extends Controller
     }
 
     public function watzap(Request $request, $action=null){
-        if (!isAdmin()) abort(403);
+        if (!isSuperAdmin()) abort(403);
         $this->requirePost($request, $action, ['update']);
         switch ($action) {
             case 'index':                                
                 $data = Apps::first();
-                return view('modules.setting.watzap.'.$action, compact('data'));            
+                $watzapSource = app(AppCredentials::class)->watzapSource();
+                $plaintextColumns = $data ? $data->plaintextCredentials(['api_key_watzap', 'number_key_watzap']) : [];
+                return view('modules.setting.watzap.'.$action, compact('data', 'watzapSource', 'plaintextColumns'));
                 break;
             case 'update':
-                $request->validate([                    
-                    'api_key_watzap' => 'required|max:255',
-                    'number_key_watzap' => 'required|max:255',                                        
+                $data = Apps::uuid($request->id);
+
+                // Key tidak pernah ditampilkan kembali: kosong = tidak diubah (wajib bila belum tersimpan).
+                // API key baru selalu disertai number key baru, supaya pasangannya dari akun yang sama.
+                $request->validate([
+                    'api_key_watzap' => [Rule::requiredIf(empty($data->api_key_watzap)), 'nullable', 'max:255'],
+                    'number_key_watzap' => [Rule::requiredIf(empty($data->number_key_watzap)), 'required_with:api_key_watzap', 'nullable', 'max:255'],
                 ], [
                     'required' => 'Wajib diisi!',
+                    'number_key_watzap.required_with' => 'Number key wajib diisi ulang saat API key diganti.',
                 ]);
 
-                $data = Apps::uuid($request->id);
-                $data->api_key_watzap = $request->api_key_watzap;
-                $data->number_key_watzap = $request->number_key_watzap;
+                if ($request->filled('api_key_watzap')) {
+                    $data->api_key_watzap = $request->api_key_watzap;
+                }
+                if ($request->filled('number_key_watzap')) {
+                    $data->number_key_watzap = $request->number_key_watzap;
+                }
 
                 addToLog('Merubah data konfigurasi whatsapp');
                 $data->save();
 
-                return redirect('setting/watzap/index')->with('success', 'Whatsapp berhasil di perbarui.');
+                return $this->savedSettings('setting/watzap/index', 'Whatsapp berhasil di perbarui.');
                 break;
             case 'info':
-                    $curl = curl_init();            
-                    $url = getUrlEndPointWhatsapp().'/checking_key';
-                    $datas = array(
-                        'api_key' => $request->token
-                    );
-            
-                    $payload = json_encode($datas);
-            
-                    curl_setopt_array($curl, array(
-                        CURLOPT_URL => $url,
-                        CURLOPT_RETURNTRANSFER => true,
-                        CURLOPT_ENCODING => '',
-                        CURLOPT_MAXREDIRS => 10,
-                        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
-                        CURLOPT_TIMEOUT => config('services.http.timeout'),
-                        CURLOPT_FOLLOWLOCATION => true,
-                        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                        CURLOPT_CUSTOMREQUEST => 'POST',
-                        CURLOPT_POSTFIELDS => $payload,
-                        CURLOPT_HTTPHEADER => array(
-                            'Content-Type: application/json'
-                        ),
-                    ));
-            
-                    $response = curl_exec($curl);
-            
-                    curl_close($curl);
-            
-                    $result = json_decode($response, true);
-            
-                    return $result;
+                // Status key yang sedang aktif (env atau tersimpan). Hanya data tampilan
+                // yang dikirim ke browser; key akun dan key nomor tetap di server.
+                $credentials = app(AppCredentials::class);
+                $active = $credentials->watzap(false);
+                if ($active === null) {
+                    return response()->json(['status' => 'ERROR', 'source' => null]);
+                }
+
+                $result = $credentials->checkingKey($active['api_key']);
+                $license = $credentials->activeLicense($result, $active);
+                // Akun WatZap menjawab, tapi number key tersimpan bukan salah satu nomornya.
+                $missing = $license === null && $active['source'] === AppCredentials::SOURCE_DATABASE
+                    && !empty($result['data']['licenses_key']);
+
+                return response()->json([
+                    'status' => is_array($result) && !empty($result['data']) ? 'OK' : 'ERROR',
+                    'source' => $active['source'],
+                    'message' => $missing ? 'Number key tidak ditemukan pada akun WatZap ini' : null,
+                    'wa_number' => $license['wa_number'] ?? null,
+                    'expires_on' => $result['data']['expires_on'] ?? null,
+                    'is_connected' => ($license['is_connected'] ?? false) === true,
+                ]);
                 break;
             default:
                 abort(404);
                 break;
         }
+    }
+
+    // After saving App/Whatsapp settings: drop cached credentials so the next request uses the new values.
+    private function savedSettings(string $redirect, string $message)
+    {
+        $response = redirect($redirect)->with('success', $message);
+
+        if (!app(AppCredentials::class)->forget()) {
+            Log::warning('Cache pengaturan di Redis gagal dibersihkan setelah pengaturan disimpan.');
+            $response->with('warning', 'Cache pengaturan gagal dibersihkan, perubahan berlaku paling lambat 60 menit.');
+        }
+
+        return $response;
     }
 
     // Log filter date as Y-m-d, or null when missing or not a real date.

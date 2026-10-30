@@ -226,6 +226,7 @@
                                 </li> --}}
                             </ul>
                         </li>
+                        @if (isSuperAdmin())
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['setting']) }}">
                             <label class="menu--link {{ Active::check('setting', true) }}" title="Setting">
                                 <i class='uil uil-cog menu--icon'></i>
@@ -243,6 +244,7 @@
                                 </li> -->
                             </ul>
                         </li>
+                        @endif
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing', 'sharing/document', 'file-sharing-pinter-smpko']) }}">
                             <label class="menu--link {{ Active::check('sharing|sharing/document|file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
                                 <i class='uil uil-file menu--icon'></i>

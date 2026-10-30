@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Apps;
 use Illuminate\Http\Request;
 
 class ApiController extends Controller
@@ -83,16 +82,17 @@ class ApiController extends Controller
     public function getDeviceStatus()
     {
         $result = self::fetchWatzapKeyStatus();
-        $isConnected = ($result['data']['licenses_key'][0]['is_connected'] ?? false) === true;
+        $license = app(\App\Services\Settings\AppCredentials::class)->activeLicense($result);
+        $isConnected = ($license['is_connected'] ?? false) === true;
 
         return response()->json(['connected' => $isConnected]);
     }
 
-    // Raw Watzap "checking_key" response for the API key configured in Setting > Watzap.
+    // Raw Watzap "checking_key" response for the active API key (env, else Setting > Whatsapp).
     private static function fetchWatzapKeyStatus()
     {
-        $conf = Apps::first();
-        if (!$conf || empty($conf->api_key_watzap)) {
+        $apiKey = getWatzapApiKey();
+        if (empty($apiKey)) {
             return null;
         }
 
@@ -100,7 +100,7 @@ class ApiController extends Controller
         $curl = curl_init();
 
         $datas = array(
-            'api_key' => $conf->api_key_watzap
+            'api_key' => $apiKey
         );
 
         $payload = json_encode($datas);

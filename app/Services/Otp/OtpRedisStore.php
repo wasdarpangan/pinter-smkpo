@@ -154,7 +154,11 @@ class OtpRedisStore
         return $this->connectionName;
     }
 
-    private function candidates(): array
+    /**
+     * Configured connections in the agreed order. Also used by the settings cache
+     * (App\Services\Settings\AppSettingCache), which shares the same Redis.
+     */
+    public static function candidates(): array
     {
         $candidates = [];
 

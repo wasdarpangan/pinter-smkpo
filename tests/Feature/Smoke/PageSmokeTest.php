@@ -159,6 +159,16 @@ class PageSmokeTest extends TestCase
         $this->assertPages('Super Admin', self::ADMIN_PAGES);
     }
 
+    // Admin: same pages as Super Admin, except Pengaturan App/Whatsapp (Super Admin only).
+    public function test_admin_role_pages_keep_their_baseline_responses()
+    {
+        $this->assertPages('Admin', array_merge(self::ADMIN_PAGES, [
+            'setting/app/index' => [403, ''],
+            'setting/app/info' => [403, ''],
+            'setting/watzap/index' => [403, ''],
+        ]));
+    }
+
     public function test_participant_pages_keep_their_baseline_responses()
     {
         $this->assertPages('Peserta', self::PARTICIPANT_PAGES);

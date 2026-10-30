@@ -120,12 +120,17 @@ function maskPhoneNumber($phoneNumber) {
     return str_repeat('*', $phoneLength - $visibleDigits).substr($phoneNumber, -$visibleDigits);
 }
 
-function getStatusDevice() {
+// WatZap API key yang aktif: WATZAP_API_KEY, atau dari Pengaturan Whatsapp bila env kosong.
+function getWatzapApiKey() {
+    return app(\App\Services\Settings\AppCredentials::class)->watzap(false)['api_key'] ?? null;
+}
+
+function getStatusDevice($apiKey = null) {
     $url = getUrlEndPointWhatsapp().'/checking_key?token='.getTokenWhatsapp();
 
     $curl = curl_init();
     $datas = array(
-        'api_key' => config('whatsapp.api_key')
+        'api_key' => $apiKey ?? getWatzapApiKey()
     );
 
     $payload = json_encode($datas);
@@ -157,15 +162,20 @@ function getStatusDevice() {
 
 function getWhatsapp($phone_number) {
     try {
-        $connect_wa = getStatusDevice();
-        if(!empty($connect_wa['data']['licenses_key'][0])){
-            if($connect_wa['data']['licenses_key'][0]['is_connected'] == true){
+        // Nomor yang dicek sama dengan nomor pengirim OTP (lihat AppCredentials::activeLicense).
+        $credentials = app(\App\Services\Settings\AppCredentials::class);
+        $active = $credentials->watzap(false);
+        $apiKey = $active['api_key'] ?? null;
+        $connect_wa = $credentials->checkingKey($apiKey);
+        $license = $credentials->activeLicense($connect_wa, $active);
+        if(!empty($license)){
+            if(($license['is_connected'] ?? false) == true){
                 $url = getUrlEndPointWhatsapp().'/validate_number';
                 $curl = curl_init();
                 
                 $datas = array(
-                    'api_key' => config('whatsapp.api_key'),
-                    'number_key'=>$connect_wa['data']['licenses_key'][0]['key'],
+                    'api_key' => $apiKey,
+                    'number_key'=>$license['key'],
                     'phone_no'=>$phone_number
                 );
         
@@ -222,20 +232,24 @@ function getWhatsapp($phone_number) {
     }
 }
 
-function sendMessageWa($token, $phone_number, $message) {
-    $curl = curl_init();    
-    $url = getUrlEndPointWhatsapp().'/send_message';
-    $apps = getConfApps();
+// Body of WatZap send_message: api_key dan number_key selalu dari sumber yang sama (env atau Pengaturan Whatsapp).
+function getWatzapSendMessagePayload($phone_number, $message) {
+    $credentials = app(\App\Services\Settings\AppCredentials::class)->watzap();
 
-    $datas = array(
-        'api_key'=>$apps->api_key_watzap,
-        'number_key'=>$apps->number_key_watzap,
+    return array(
+        'api_key'=>$credentials['api_key'] ?? null,
+        'number_key'=>$credentials['number_key'] ?? null,
         'wait_until_send'=>1,
         'phone_no' => $phone_number,
         'message' => $message
     );
+}
 
-    $payload = json_encode($datas);
+function sendMessageWa($token, $phone_number, $message) {
+    $curl = curl_init();
+    $url = getUrlEndPointWhatsapp().'/send_message';
+
+    $payload = json_encode(getWatzapSendMessagePayload($phone_number, $message));
 
     curl_setopt_array($curl, array(
         CURLOPT_URL => $url,

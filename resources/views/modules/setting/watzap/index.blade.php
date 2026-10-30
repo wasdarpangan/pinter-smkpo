@@ -28,13 +28,35 @@
                             <div class="statement_content">
                                 {{ html()->modelForm($data, 'POST', url('setting/watzap/update'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}
                                 {{ html()->hidden('id', $data->id) }}
+                                @if (!empty($plaintextColumns))
+                                <div class="row mb-4">
+                                    <div class="col-sm-12">
+                                        <div class="alert alert-warning mb-0">
+                                            Kredensial masih tersimpan sebagai plaintext ({{ implode(', ', $plaintextColumns) }}). Jalankan migration atau simpan ulang isian tersebut di halaman ini agar tersimpan terenkripsi.
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
+                                <div class="row mb-4">
+                                    <div class="col-sm-12">
+                                        <div class="alert alert-info mb-0">
+                                            @if ($watzapSource === \App\Services\Settings\AppCredentials::SOURCE_ENV)
+                                                API key yang dipakai: <b>environment</b> (<code>WATZAP_API_KEY</code> terisi). Isian di bawah tidak dipakai selama <code>WATZAP_API_KEY</code> terisi.
+                                            @elseif ($watzapSource === \App\Services\Settings\AppCredentials::SOURCE_DATABASE)
+                                                API key yang dipakai: <b>isian di halaman ini</b> (<code>WATZAP_API_KEY</code> kosong).
+                                            @else
+                                                Whatsapp belum dikonfigurasi: <code>WATZAP_API_KEY</code> kosong dan API key di bawah belum diisi.
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="row mb-4">
                                     <label for="horizontal-email-input" class="col-sm-3 col-form-label">Api Key <span
                                             class="text-danger">*</span></label>
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {{ html()->text('api_key_watzap', null)->attributes(['class' => $errors->has('api_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'id' => 'code_token', 'placeholder' => 'Api Key']) }}
+                                                {{ html()->password('api_key_watzap')->attributes(['class' => $errors->has('api_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => !empty($data->api_key_watzap) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Api Key', 'autocomplete' => 'new-password']) }}
                                             </div>
                                             {!! $errors->first('api_key_watzap', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -47,7 +69,7 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {{ html()->text('number_key_watzap', null)->attributes(['class' => $errors->has('number_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Number Key']) }}
+                                                {{ html()->password('number_key_watzap')->attributes(['class' => $errors->has('number_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => !empty($data->number_key_watzap) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Number Key', 'autocomplete' => 'new-password']) }}
                                             </div>
                                             {!! $errors->first('number_key_watzap', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
@@ -55,7 +77,7 @@
                                 </div>
 
                                 <div class="row mb-4">
-                                    @if (!empty($data->api_key_watzap))
+                                    @if ($watzapSource)
                                         <div class="col-sm-3"></div>
                                         <div class="col-sm-9">
                                             <table class="table table-bordered footable table-hover dataTable no-footer"
@@ -103,16 +125,17 @@
 @section('js')
     <script type="text/javascript">
         $(document).ready(function() {
+            if (!$('#table_device').length) {
+                return;
+            }
+            // Status key yang sedang aktif; key tidak pernah dikirim dari/ke browser.
             $.ajax({
                 url: '{{ url('setting/watzap/info') }}',
                 type: 'get',
-                data: {
-                    token: $('#code_token').val()
-                },
                 success: function(data) {
-                    $('#sender_wa').append(data.data.licenses_key[0].wa_number);
-                    $('#expired_wa').append(data.data.expires_on);
-                    $('#status_wa').append(data.data.licenses_key[0].is_connected);
+                    $('#sender_wa').text(data.wa_number || '-');
+                    $('#expired_wa').text(data.expires_on || '-');
+                    $('#status_wa').text(data.message ? data.message : (data.is_connected ? 'true' : 'false'));
                 },
                 error: function(exception) {
                     console.log(exception.statusText);

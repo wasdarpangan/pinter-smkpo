@@ -23,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
         // (Upstash -> lokal -> DB saja) cukup dilakukan sekali.
         $this->app->singleton(\App\Services\Otp\OtpRedisStore::class);
 
+        // Kredensial env -> database (dan cache Redis-nya) dibaca sekali per request/job.
+        $this->app->scoped(\App\Services\Settings\AppSettingCache::class);
+        $this->app->scoped(\App\Services\Settings\AppCredentials::class);
+
         // html() renders form markup identical to the removed laravelcollective/html.
         $this->app->singleton(\Spatie\Html\Html::class, \App\Support\Html\Html::class);
     }
