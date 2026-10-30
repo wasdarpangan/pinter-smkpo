@@ -89,9 +89,9 @@ class SharingController extends Controller
                     ]);
                     DB::commit();
                     if(!empty($request->id)){
-                        return redirect('sharing/document/view?id='.$request->id)->with('success', 'Kategori Dokumen <b>'.$data->title.'</b> berhasil disimpan.');
+                        return redirect('sharing/document/view?id='.$request->id)->with('success', 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.');
                     }else{
-                        return redirect('sharing/document/index')->with('success', 'Kategori Dokumen <b>'.$data->title.'</b> berhasil disimpan.');
+                        return redirect('sharing/document/index')->with('success', 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.');
                     }
                 } catch (\Exception $e) {
                     DB::rollBack();
@@ -117,9 +117,9 @@ class SharingController extends Controller
                     DB::commit();
 
                     if(!empty($data->parent_id)){
-                        return redirect('sharing/document/view?id='.$data->parent_id)->with('success', 'Kategori Dokumen <b>'.$data->title.'</b> berhasil disimpan.');
+                        return redirect('sharing/document/view?id='.$data->parent_id)->with('success', 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.');
                     }else{
-                        return redirect('sharing/document/index')->with('success', 'Kategori Dokumen <b>'.$data->title.'</b> berhasil disimpan.');
+                        return redirect('sharing/document/index')->with('success', 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.');
                     }
                 } catch (\Exception $e) {
                     DB::rollBack();

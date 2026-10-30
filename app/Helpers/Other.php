@@ -15,6 +15,19 @@ function getDecryptId($encode_uuid) {
     return $exp[1];
 }
 
+// Seperti getDecryptId, tetapi mengembalikan null untuk id yang rusak/bukan hasil getEncryptId.
+function getDecryptIdOrNull($encode_uuid) {
+    if (!is_string($encode_uuid)) {
+        return null;
+    }
+    $decode = base64_decode($encode_uuid, true);
+    if ($decode === false) {
+        return null;
+    }
+    $exp = explode('-2qjCSYbvf53W-', $decode);
+    return (count($exp) === 3) ? $exp[1] : null;
+}
+
 function getProfilePhotoPath($data = null) {
     if($data){
         if (is_null($data->profile_photo_path)) {

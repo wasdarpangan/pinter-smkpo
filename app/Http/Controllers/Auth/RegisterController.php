@@ -295,7 +295,7 @@ class RegisterController extends Controller
 
             $employeeSiasn = $this->getEmployeeSiasnByNip($nip);
             if (($employeeSiasn['status'] ?? 'ERROR') !== 'OK') {
-                return back()->with('failed', $employeeSiasn['message'] ?? 'Data Pengawas pada SIASN tidak valid.')->withInput(getSafeInput($request));
+                return back()->with('failed', e($employeeSiasn['message'] ?? 'Data Pengawas pada SIASN tidak valid.'))->withInput(getSafeInput($request));
             }
 
             $employeeData = $employeeSiasn['data'] ?? [];
@@ -487,7 +487,7 @@ class RegisterController extends Controller
 
         return $channel === 'telegram'
             ? 'Kode OTP kamu berhasil dikirim ke Bot Telegram.'
-            : 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.$phoneNumber.').';
+            : 'Kode OTP kamu berhasil dikirim ke Nomor WhatsApp ('.e($phoneNumber).').';
     }
 
     public function verificationRegistration(Request $request)

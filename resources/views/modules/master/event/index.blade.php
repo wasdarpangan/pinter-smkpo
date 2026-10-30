@@ -52,7 +52,7 @@
                                 </th>
                                 <th class="text-center align-middle">
                                     <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Tanggal Kegiatan" name="title" id="date" value="{{ $param['date'] }}" onchange="updateFilter()">															
+                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Tanggal Kegiatan" name="date" id="date" value="{{ $param['date'] }}" onchange="updateFilter()">
                                     </div>
                                 </th>
                                 <th class="text-center align-middle">

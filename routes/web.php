@@ -55,7 +55,7 @@ Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard'
 Route::any('course/{action}', [App\Http\Controllers\CourseController::class, 'manage'])->middleware('throttle:search');
 Route::any('mycourse/{action}', [App\Http\Controllers\MyCourseController::class, 'manage'])->middleware('throttle:search');
 Route::any('mycertificate/{action}', [App\Http\Controllers\MyCertificateController::class, 'manage']);
-// Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
+Route::any('event/{action}', [App\Http\Controllers\EventController::class, 'manage']);
 Route::any('ticket/{action}', [App\Http\Controllers\TicketController::class, 'manage'])->middleware('throttle:search');
 Route::any('profile/{action}', [App\Http\Controllers\HomeController::class, 'profile']);
 // Changing the phone number requires password re-auth + OTP to the new number.
@@ -80,7 +80,7 @@ Route::any('master/course/{course_id}/content/{action}', [App\Http\Controllers\M
 Route::any('master/course/{course_id}/question/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuestion'])->middleware('throttle:search');
 Route::any('master/course/{course_id}/quiz/{action}', [App\Http\Controllers\MasterDataController::class, 'courseQuiz'])->middleware('throttle:search');
 Route::any('master/course/{course_id}/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'courseSurvey'])->middleware('throttle:search');
-// Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event']);
+Route::any('master/event/{action}', [App\Http\Controllers\MasterDataController::class, 'event'])->middleware('throttle:search');
 Route::any('master/survey/{action}', [App\Http\Controllers\MasterDataController::class, 'survey'])->middleware('throttle:search');
 Route::any('monitoring/course/{action}', [App\Http\Controllers\MonitoringController::class, 'course'])->middleware('throttle:search');
 Route::any('monitoring/ulasan/{action}', [App\Http\Controllers\MonitoringUlasanController::class, 'manage'])->middleware('throttle:search');

@@ -130,12 +130,12 @@
                             <span class="menu--label">Dashboard</span>
                         </a>
                     </li>
-                    <!-- <li class="menu--item">
-                        <a href="{{ url('event/index') }}" class="menu--link {{ Active::check('event', true) }}" title="Calendar Event">
+                    <li class="menu--item">
+                        <a href="{{ url('event/index') }}" class="menu--link {{ Active::check('event', true) }}" title="Kalender Acara">
                             <i class='uil uil-calendar-alt menu--icon'></i>
-                            <span class="menu--label">Calendar Event</span>
+                            <span class="menu--label">Kalender Acara</span>
                         </a>
-                    </li> -->
+                    </li>
                     <li class="menu--item">
                         <a href="{{ url('course/list') }}" class="menu--link {{ Active::check('course', true) }}" title="Course">
                           <i class='uil uil-book-alt menu--icon'></i>
@@ -218,9 +218,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('master/course/index') }}" class="sub_menu--link {{ Active::check('master/course', true) }}">Pelatihan</a>
                                 </li>
-                                <!-- <li class="sub_menu--item">
-                                    <a href="{{ url('master/event/index') }}" class="sub_menu--link {{ Active::check('master/event', true) }}">Calendar Event</a>
-                                </li> -->
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('master/event/index') }}" class="sub_menu--link {{ Active::check('master/event', true) }}">Kalender Kegiatan</a>
+                                </li>
                                 {{-- <li class="sub_menu--item">
                                     <a href="{{ url('master/survey/index') }}" class="sub_menu--link {{ Active::check('master/survey', true) }}">Kuesioner</a>
                                 </li> --}}

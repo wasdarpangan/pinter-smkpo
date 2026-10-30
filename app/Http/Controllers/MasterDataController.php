@@ -116,7 +116,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/index')->with('success', 'Pembelajaran <b>'.$data->title.'</b> berhasil disimpan.');
+                    return redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -196,7 +196,7 @@ class MasterDataController extends Controller
 
                     Course::where('course_id', $data->id)->update(['category_id' => $data->category_id]);
                     DB::commit();
-                    return redirect('master/course/index')->with('success', 'Pembelajaran <b>'.$data->title.'</b> berhasil diperbarui.');
+                    return redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -296,7 +296,7 @@ class MasterDataController extends Controller
                 $data->certificate_signer_name = getTextSanitation($request->certificate_signer_name);
                 $data->updated_by = session('id');
                 $data->save();
-                return redirect('master/course/certificate?id='.$data->id)->with('success', 'Template sertifikat <b>'.$data->title.'</b> berhasil diperbarui.');
+                return redirect('master/course/certificate?id='.$data->id)->with('success', 'Template sertifikat <b>'.e($data->title).'</b> berhasil diperbarui.');
                 break;
 
             case 'certificate_preview':
@@ -474,7 +474,7 @@ class MasterDataController extends Controller
                     'order' => $request->order,
                     'created_by' => session('id'),
                 ]);
-                return redirect('master/course/category/index')->with('success', 'Kategori Pembelajaran <b>'.$data->label.'</b> berhasil disimpan.');
+                return redirect('master/course/category/index')->with('success', 'Kategori Pembelajaran <b>'.e($data->label).'</b> berhasil disimpan.');
                 break;
 
             case 'edit':
@@ -497,7 +497,7 @@ class MasterDataController extends Controller
                 $data->order = $request->order;
                 $data->updated_by = session('id');
                 $data->save();
-                return redirect('master/course/category/index')->with('success', 'Kegiatan <b>'.$data->label.'</b> berhasil diperbarui.');
+                return redirect('master/course/category/index')->with('success', 'Kategori Pembelajaran <b>'.e($data->label).'</b> berhasil diperbarui.');
                 break;
 
             case 'inactive':
@@ -623,7 +623,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.$data->title.'</b> berhasil disimpan.');
+                    return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.e($data->title).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -696,7 +696,7 @@ class MasterDataController extends Controller
                     CourseUser::where('course_id', $data->id)->update(['course_order' => $request->order, 'lesson_hours' => $request->lesson_hours]);
                     CourseUser::where('course_id', $data->id)->whereNull('time_quiz')->update(['has_quiz' => $has_quiz]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.$data->title.'</b> berhasil diperbarui.');
+                    return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -833,7 +833,7 @@ class MasterDataController extends Controller
                         }
 
                         if ($validator->fails()) {
-                            $input_error = $validator->errors()->first();
+                            $input_error = e($validator->errors()->first());
                             return back()->with('failed', $input_error)->withInput();
                         }
 
@@ -877,7 +877,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.$data->title.'</b> berhasil disimpan.');
+                    return redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -979,7 +979,7 @@ class MasterDataController extends Controller
                             }
 
                             if ($validator->fails()) {
-                                $input_error = $validator->errors()->first();
+                                $input_error = e($validator->errors()->first());
                                 return back()->with('failed', $input_error)->withInput();
                             }
 
@@ -1039,7 +1039,7 @@ class MasterDataController extends Controller
                         'updated_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.$data->title.'</b> berhasil diperbarui.');
+                    return redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1181,7 +1181,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Materi <b>'.$data->title.'</b> berhasil disimpan.');
+                    return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1285,7 +1285,7 @@ class MasterDataController extends Controller
                     $data->updated_by = session('id');
                     $data->save();
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Materi <b>'.$data->title.'</b> berhasil diperbarui.');
+                    return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1366,7 +1366,7 @@ class MasterDataController extends Controller
                             ]);
 
                             if ($validator->fails()) {
-                                $input_error = $validator->errors()->first();
+                                $input_error = e($validator->errors()->first());
                                 return back()->with('failed', $input_error);
                             }
 
@@ -1422,7 +1422,9 @@ class MasterDataController extends Controller
                         return back()->with('failed', 'Tidak ada data yang diperbarui.');
                     }
                 } catch (\Exception $e) {
-                    return back()->with('failed', 'ERROR : '.$e->getMessage());
+                    // Detail exception (bisa berisi query/isi file) hanya masuk log server.
+                    report($e);
+                    return back()->with('failed', 'Upload soal gagal. Periksa kembali format dan isi file.');
                 }
                 break;
 
@@ -1478,19 +1480,20 @@ class MasterDataController extends Controller
             case 'store':
                 $request->validate([
                     'title' => 'required|max:500',
-                    'category' => 'required',
+                    'category' => ['required', \Illuminate\Validation\Rule::in($course->course_id ? ['Quiz'] : ['Pre Test', 'Post Test'])],
                     'duration' => 'required|numeric',
                     'score_min' => 'required|numeric',
                     'total_soal' => 'required|integer|min:1',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'category.in' => 'Kategori tidak valid.',
                     'total_soal.integer' => 'Jumlah soal harus bilangan bulat!',
                     'total_soal.min' => 'Jumlah soal minimal 1!',
                 ]);
 
                 $exist = Quiz::where('course_id', $course->id)->where('category', $request->category)->exists();
                 if ($exist) {
-                    return back()->with('failed', 'Kategori '.$request->category.' sudah ditambahkan sebelumnya!')->withInput();
+                    return back()->with('failed', 'Kategori '.e($request->category).' sudah ditambahkan sebelumnya!')->withInput();
                 }
 
                 DB::beginTransaction();
@@ -1505,7 +1508,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    $redirect = redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.$data->title.'</b> berhasil disimpan.');
+                    $redirect = redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.e($data->title).'</b> berhasil disimpan.');
                     $warning = $this->questionPoolShortage($course);
                     return $warning ? $redirect->with('warning', $warning.' Pelatihan belum dapat di-publish sebelum bank soal mencukupi.') : $redirect;
                 } catch (\Exception $e) {
@@ -1530,19 +1533,20 @@ class MasterDataController extends Controller
                 $data = Quiz::uuid($request->id);
                 $request->validate([
                     'title' => 'required|max:500',
-                    'category' => 'required',
+                    'category' => ['required', \Illuminate\Validation\Rule::in($course->course_id ? ['Quiz'] : ['Pre Test', 'Post Test'])],
                     'duration' => 'required|numeric',
                     'score_min' => 'required|numeric',
                     'total_soal' => 'required|integer|min:1',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'category.in' => 'Kategori tidak valid.',
                     'total_soal.integer' => 'Jumlah soal harus bilangan bulat!',
                     'total_soal.min' => 'Jumlah soal minimal 1!',
                 ]);
 
                 $exist = Quiz::where('course_id', $course->id)->where('category', $request->category)->where('id', '!=', $data->id)->exists();
                 if ($exist) {
-                    return back()->with('failed', 'Kategori '.$request->category.' sudah ditambahkan sebelumnya!')->withInput();
+                    return back()->with('failed', 'Kategori '.e($request->category).' sudah ditambahkan sebelumnya!')->withInput();
                 }
                 
                 DB::beginTransaction();
@@ -1555,7 +1559,7 @@ class MasterDataController extends Controller
                     $data->updated_by = session('id');
                     $data->save();
                     DB::commit();
-                    $redirect = redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.$data->title.'</b> berhasil diperbarui.');
+                    $redirect = redirect('master/course/'.$course->id.'/quiz/index')->with('success', 'Kuis <b>'.e($data->title).'</b> berhasil diperbarui.');
                     $warning = $this->questionPoolShortage($course);
                     return $warning ? $redirect->with('warning', $warning.' Pelatihan belum dapat di-publish sebelum bank soal mencukupi.') : $redirect;
                 } catch (\Exception $e) {
@@ -1647,7 +1651,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/survey/index')->with('success', 'Survey <b>'.$data->label.'</b> berhasil disimpan.');
+                    return redirect('master/course/'.$course->id.'/survey/index')->with('success', 'Survey <b>'.e($data->label).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1677,7 +1681,7 @@ class MasterDataController extends Controller
                     $data->updated_by = session('id');
                     $data->save();
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/survey/index')->with('success', 'Survey <b>'.$data->label.'</b> berhasil diperbarui.');
+                    return redirect('master/course/'.$course->id.'/survey/index')->with('success', 'Survey <b>'.e($data->label).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1715,7 +1719,7 @@ class MasterDataController extends Controller
         switch ($action) {
             case 'index':
                 $param['title'] = getSearchText($request->title);
-                $param['date'] = $request->date ?? null;
+                $param['date'] = $this->eventMonthFilter($request->date);
                 $param['description'] = getSearchText($request->description);
                 $param['category'] = getSearchText($request->category);
                 $param['limit'] = $request->limit ?? 10;
@@ -1726,12 +1730,10 @@ class MasterDataController extends Controller
                 $q = ""; $qb = [];
                 if ($param['title']) { $q .= " and title ilike ?"; $qb[] = getLikePattern($param['title']); }
                 if ($param['date']) {
-                    $exp = explode('-', $param['date']);
-                    $start_date = $param['date'].'-01';
-                    $date_end_count = cal_days_in_month(CAL_GREGORIAN, (int) $exp[1], $exp[0]);
-                    $end_date = $param['date'].'-'.$date_end_count;
-                    $q .= " and ((start_date>=? and start_date<=?) or (end_date>=? and end_date<=?))";
-                    array_push($qb, $start_date, $end_date, $start_date, $end_date);
+                    // Kegiatan tampil bila rentang tanggalnya beririsan dengan bulan yang dipilih.
+                    $month = \Carbon\Carbon::createFromFormat('!Y-m', $param['date']);
+                    $q .= " and start_date<=? and end_date>=?";
+                    array_push($qb, $month->copy()->endOfMonth()->format('Y-m-d'), $month->format('Y-m-d'));
                 }
                 if ($param['description']) { $q .= " and description ilike ?"; $qb[] = getLikePattern($param['description']); }
                 if ($param['category']) { $q .= " and category ilike ?"; $qb[] = getLikePattern($param['category']); }
@@ -1739,7 +1741,7 @@ class MasterDataController extends Controller
                 try {
                     $items = Event::whereRaw("deleted_at is null".$q, $qb)->orderBy('created_at', 'desc')->paginate($param['limit']);
                     return view('modules.master.event.'.$action, compact('items', 'param', 'list'));
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     return redirect('master/event/index');
                 }
                 break;
@@ -1751,29 +1753,21 @@ class MasterDataController extends Controller
                 break;
 
             case 'store':
-                $request->validate([
-                    'title' => 'required|max:500',
-                    'description' => 'required',
-                    'daterange' => 'required',
-                    'category' => 'required',
-                ], [
-                    'required' => 'Wajib diisi!',
-                ]);
+                $range = $this->validateEvent($request);
 
                 DB::beginTransaction();
                 try {
-                    $exp = explode(' - ', $request->daterange);
                     $data = Event::create([
                         'title' => getTextSanitation($request->title),
                         'description' => getTextSanitation($request->description),
-                        'start_date' => $exp[0],
-                        'end_date' => $exp[1],
+                        'start_date' => $range[0],
+                        'end_date' => $range[1],
                         'category' => getTextSanitation($request->category),
                         'created_by' => session('id'),
                     ]);
                     addToLog('Menambah data Event '.$data->title);
                     DB::commit();
-                    return redirect('master/event/index')->with('success', 'Kegiatan <b>'.$data->title.'</b> berhasil disimpan.');
+                    return redirect('master/event/index')->with('success', 'Kegiatan <b>'.e($data->title).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1781,36 +1775,28 @@ class MasterDataController extends Controller
                 break;
 
             case 'edit':
-                $data = Event::uuid($request->id);
+                $data = Event::whereNull('deleted_at')->uuid($request->id);
                 $daterange = $data->start_date.' - '.$data->end_date;
                 $title = 'Ubah';
                 return view('modules.master.event.create', compact('data', 'action', 'title', 'daterange'));
                 break;
 
             case 'update':
-                $data = Event::uuid($request->id);
-                $request->validate([
-                    'title' => 'required|max:500',
-                    'description' => 'required',
-                    'daterange' => 'required',
-                    'category' => 'required',
-                ], [
-                    'required' => 'Wajib diisi!',
-                ]);
+                $data = Event::whereNull('deleted_at')->uuid($request->id);
+                $range = $this->validateEvent($request);
 
                 DB::beginTransaction();
                 try {
-                    $exp = explode(' - ', $request->daterange);
                     $data->title = getTextSanitation($request->title);
                     $data->description = getTextSanitation($request->description);
-                    $data->start_date = $exp[0];
-                    $data->end_date = $exp[1];
+                    $data->start_date = $range[0];
+                    $data->end_date = $range[1];
                     $data->category = getTextSanitation($request->category);
                     $data->updated_by = session('id');
                     $data->save();
                     addToLog('Mengubah data Event '.$data->title);
                     DB::commit();
-                    return redirect('master/event/index')->with('success', 'Kegiatan <b>'.$data->title.'</b> berhasil diperbarui.');
+                    return redirect('master/event/index')->with('success', 'Kegiatan <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1818,17 +1804,27 @@ class MasterDataController extends Controller
                 break;
 
             case 'detail':
-                $data = Event::with(['userCreated', 'userUpdated'])->uuid($request->id);
+                $data = Event::with(['userCreated', 'userUpdated'])->whereNull('deleted_at')->uuid($request->id);
                 return view('modules.master.event.'.$action, compact('data'));
                 break;
 
             case 'delete':
-                $id = getDecryptId($request->id);
-                $data = Event::uuid($id);
-                $data->updated_by = session('id');
-                $data->deleted_at = date('Y-m-d H:i:s');
-                $data->save();
-                addToLog('Menghapus data Event '.$data->title);
+                $id = getDecryptIdOrNull($request->id);
+                $data = Event::whereNull('deleted_at')->uuid($id);
+
+                // Penghapusan dan Log Aktivitas berhasil bersama atau batal bersama.
+                DB::beginTransaction();
+                try {
+                    $data->updated_by = session('id');
+                    $data->deleted_at = date('Y-m-d H:i:s');
+                    $data->save();
+                    addToLog('Menghapus data Event '.$data->title);
+                    DB::commit();
+                } catch (\Exception $e) {
+                    DB::rollBack();
+                    report($e);
+                    return response()->json(['status' => 'FAILED', 'message' => 'Kegiatan gagal dihapus.'], 500);
+                }
                 return response()->json(['status' => 'OK']);
                 break;
 
@@ -1836,6 +1832,60 @@ class MasterDataController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    // Filter bulan daftar kegiatan: hanya "YYYY-MM" dengan bulan 01-12, selain itu diabaikan.
+    private function eventMonthFilter($value)
+    {
+        if (!is_string($value) || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) !== 1) {
+            return null;
+        }
+        return $value;
+    }
+
+    // Validasi form kegiatan; mengembalikan [tanggal_mulai, tanggal_selesai] dari field daterange.
+    private function validateEvent(Request $request)
+    {
+        $range = null;
+        // Nilai disimpan setelah getTextSanitation (tag HTML dibuang), jadi isian yang
+        // hanya berisi markup dianggap kosong.
+        $notBlank = function ($attribute, $value, $fail) {
+            if (trim((string) getTextSanitation($value)) === '') {
+                $fail('Wajib diisi!');
+            }
+        };
+        $request->validate([
+            'title' => ['bail', 'required', 'string', 'max:500', $notBlank],
+            'description' => ['bail', 'required', 'string', $notBlank],
+            'category' => ['bail', 'required', 'string', 'max:50', $notBlank],
+            'daterange' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use (&$range) {
+                $range = $this->parseEventDateRange($value);
+                if ($range === false) {
+                    $fail('Format tanggal harus YYYY-MM-DD - YYYY-MM-DD dengan tanggal yang valid.');
+                } elseif ($range[1] < $range[0]) {
+                    $fail('Tanggal selesai harus sama dengan atau setelah tanggal mulai.');
+                }
+            }],
+        ], [
+            'required' => 'Wajib diisi!',
+            'string' => 'Format isian tidak valid.',
+            'max' => 'Maksimal :max karakter.',
+        ]);
+        return $range;
+    }
+
+    private function parseEventDateRange($value)
+    {
+        if (!is_string($value) || preg_match('/^\s*(\d{4}-\d{2}-\d{2})\s+-\s+(\d{4}-\d{2}-\d{2})\s*$/', $value, $m) !== 1) {
+            return false;
+        }
+        foreach ([$m[1], $m[2]] as $date) {
+            [$y, $mo, $d] = array_map('intval', explode('-', $date));
+            if (!checkdate($mo, $d, $y)) {
+                return false;
+            }
+        }
+        return [$m[1], $m[2]];
     }
 
     public function survey(Request $request, $action=null)
@@ -1896,7 +1946,7 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/survey/index')->with('success', 'Survey <b>'.$data->label.'</b> berhasil disimpan.');
+                    return redirect('master/survey/index')->with('success', 'Survey <b>'.e($data->label).'</b> berhasil disimpan.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -1928,7 +1978,7 @@ class MasterDataController extends Controller
                     $data->updated_by = session('id');
                     $data->save();
                     DB::commit();
-                    return redirect('master/survey/index')->with('success', 'Survey <b>'.$data->label.'</b> berhasil diperbarui.');
+                    return redirect('master/survey/index')->with('success', 'Survey <b>'.e($data->label).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();

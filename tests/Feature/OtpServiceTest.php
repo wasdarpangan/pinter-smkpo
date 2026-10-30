@@ -67,6 +67,16 @@ class OtpServiceTest extends TestCase
         $this->assertNull($user->otp);
     }
 
+    public function test_expiry_never_exceeds_the_ttl_when_issued_late_in_a_second()
+    {
+        $this->travelTo(now()->startOfSecond()->addMilliseconds(700));
+        $user = $this->user();
+        $this->service()->issue($user, OtpService::PURPOSE_REGISTER_PHONE);
+
+        $this->assertTrue($user->fresh()->otp_expires_at->lessThanOrEqualTo(now()->addSeconds(300)));
+        $this->assertTrue($user->fresh()->otp_expires_at->greaterThan(now()->addSeconds(299)));
+    }
+
     public function test_correct_code_verifies_once()
     {
         $user = $this->user();

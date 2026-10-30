@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Event;
+use Carbon\Carbon;
 
 class EventController extends Controller
 {
@@ -18,11 +19,22 @@ class EventController extends Controller
             case 'index':
                 $data = [];
                 $items = Event::whereNull('deleted_at')->orderBy('start_date', 'desc')->get()->toArray();
-                foreach ($items as $key => $item) {
-                    $data[$key]['title'] = $item['title'];
-                    $data[$key]['start'] = $item['start_date'].'T00:01:00';
-                    $data[$key]['end'] = $item['end_date'].'T23:59:00';
-                    $data[$key]['extendedProps']['description'] = $item['description'];
+                foreach ($items as $item) {
+                    if (!$item['start_date']) continue;
+                    $end_date = $item['end_date'] ?: $item['start_date'];
+                    $data[] = [
+                        'title' => $item['title'],
+                        'start' => $item['start_date'],
+                        // Kegiatan sehari penuh: FullCalendar membaca "end" secara eksklusif.
+                        'end' => Carbon::parse($end_date)->addDay()->format('Y-m-d'),
+                        'allDay' => true,
+                        'extendedProps' => [
+                            'description' => $item['description'],
+                            'category' => $item['category'],
+                            'start_date' => $item['start_date'],
+                            'end_date' => $end_date,
+                        ],
+                    ];
                 }
                 return view('modules.event.'.$action, compact('data'));
                 break;

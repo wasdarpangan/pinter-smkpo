@@ -96,7 +96,7 @@ class TicketController extends Controller
                         'status' => 'OPEN',
                     ]);
                     DB::commit();
-                    return redirect('ticket/index')->with('success', 'Tiket Pelaporan <b>'.$data->subject.'</b> berhasil dibuat.');
+                    return redirect('ticket/index')->with('success', 'Tiket Pelaporan <b>'.e($data->subject).'</b> berhasil dibuat.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -164,7 +164,7 @@ class TicketController extends Controller
                     $data->description = getTextSanitation($request->description);
                     $data->save();
                     DB::commit();
-                    return redirect('ticket/index')->with('success', 'Tiket Pelaporan <b>'.$data->subject.'</b> berhasil diperbarui.');
+                    return redirect('ticket/index')->with('success', 'Tiket Pelaporan <b>'.e($data->subject).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -239,7 +239,7 @@ class TicketController extends Controller
                     }
                     $data->save();
                     DB::commit();
-                    return redirect('ticket/list')->with('success', 'Tiket Pelaporan <b>'.$data->subject.'</b> berhasil ubah statusnya.');
+                    return redirect('ticket/list')->with('success', 'Tiket Pelaporan <b>'.e($data->subject).'</b> berhasil ubah statusnya.');
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();

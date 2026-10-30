@@ -593,7 +593,7 @@ class MyCourseController extends Controller
                 if (!$exist) {
                     $surveys = Survey::whereNull('deleted_at')->where('course_id', $cu->course_id)->orderBy('order')->get();
                     if (count($surveys) == 0) {
-                        return back()->with('failed', 'Belum ada master data survey di pelatihan <b>'.$cu->course->title.'</b>. Harap hubungi Admin!');
+                        return back()->with('failed', 'Belum ada master data survey di pelatihan <b>'.e($cu->course->title).'</b>. Harap hubungi Admin!');
                     }
                     foreach ($surveys as $key => $survey) {
                         CourseUserSurvey::updateOrCreate([
@@ -622,7 +622,7 @@ class MyCourseController extends Controller
                         $divider++;
                     } else {
                         $cus = CourseUserSurvey::with(['survey'])->where('course_user_id', $cu->id)->uuid($id);
-                        return back()->with('failed', 'Rating pada <b>'.$cus->survey->label.'</b> wajib diisi!')->withInput();
+                        return back()->with('failed', 'Rating pada <b>'.e($cus->survey->label).'</b> wajib diisi!')->withInput();
                     }
                 }
 

@@ -41,16 +41,18 @@
             buttonsStyling: false
         });
 
+        function formatDate(value) {
+            var p = String(value).split('-');
+            return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             var calendarEl = document.getElementById('calendar');
             var todayDate = moment().startOf("day");
-            var YM = todayDate.format("YYYY-MM");
-            var YESTERDAY = todayDate.clone().subtract(1, "day").format("YYYY-MM-DD");
             var TODAY = todayDate.format("YYYY-MM-DD");
-            var TOMORROW = todayDate.clone().add(1, "day").format("YYYY-MM-DD");
 
             var calendar = new FullCalendar.Calendar(calendarEl, {
-                
+                locale: "id",
                 headerToolbar: {
                     left: "prev,next today",
                     center: "title",
@@ -62,36 +64,37 @@
                 aspectRatio: 3,  // see: https://fullcalendar.io/docs/aspectRatio
 
                 nowIndicator: true,
-                now: TODAY + "T09:25:00", // just for demo
 
                 views: {
-                    dayGridMonth: { buttonText: "month" },
-                    timeGridWeek: { buttonText: "week" },
-                    timeGridDay: { buttonText: "day" }
+                    dayGridMonth: { buttonText: "Bulan" },
+                    timeGridWeek: { buttonText: "Minggu" },
+                    timeGridDay: { buttonText: "Hari" },
+                    listMonth: { buttonText: "Daftar" }
                 },
 
                 initialView: "dayGridMonth",
                 initialDate: TODAY,
 
-                editable: true,
+                editable: false,
                 dayMaxEvents: true, // allow "more" link when too many events
                 navLinks: true,
-                eventLimit: true,
-                events: <?php echo json_encode($data) ?>,
+                events: @json($data),
 
                 eventClick: function(info) {
+                    var props = info.event.extendedProps;
+                    var period = formatDate(props.start_date);
+                    if (props.end_date && props.end_date !== props.start_date) {
+                        period += ' s.d. ' + formatDate(props.end_date);
+                    }
+                    // Judul dan deskripsi ditampilkan sebagai teks, bukan HTML.
+                    var content = document.createElement('div');
+                    content.style.whiteSpace = 'pre-line';
+                    content.textContent = (props.description || '') + '\n\n' + period;
                     swalWithBootstrapButtons.fire({
-                        title: info.event.title,
-                        html: info.event.extendedProps.description+'<br><br>'+moment(info.event.start).format('DD MMM YYYY')+' - '+moment(info.event.end).format('DD MMM YYYY'),
+                        titleText: info.event.title,
+                        html: content,
                         icon: "info",
                     });
-                    // alert('Title: ' + info.event.title);
-                    // alert('Description: ' + info.event.extendedProps.description);
-                    // alert('Coordinates: ' + info.jsEvent.pageX + ',' + info.jsEvent.pageY);
-                    // alert('View: ' + info.view.type);
-
-                    // change the border color just for fun
-                    info.el.style.borderColor = 'red';
                 }
             });
 

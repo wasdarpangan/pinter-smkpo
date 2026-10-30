@@ -148,7 +148,7 @@ class ManagementController extends Controller
                     'status' => 'Aktif',
                 ]);
                 addToLog('Menambah pengguna '.$user->id.' dengan role '.$user->role);
-                return redirect('management/user/index')->with('success', 'Pengguna '.$user->name.' berhasil ditambahkan.');
+                return redirect('management/user/index')->with('success', 'Pengguna '.e($user->name).' berhasil ditambahkan.');
                 break;
 
             case 'edit':
@@ -223,7 +223,7 @@ class ManagementController extends Controller
                 if ($oldRole !== $user->role) {
                     addToLog('Mengubah role pengguna '.$user->id.': '.($oldRole ?? '-').' → '.$user->role);
                 }
-                return redirect('management/user/index')->with('success', 'Pengguna '.$user->name.' berhasil diperbarui.');
+                return redirect('management/user/index')->with('success', 'Pengguna '.e($user->name).' berhasil diperbarui.');
                 break;
 
             case 'detail':
@@ -314,7 +314,7 @@ class ManagementController extends Controller
                 }
                 $user->save();
                 
-                return redirect('management/user/index')->with('success', 'Pendaftaran '.$user->name.' berhasil diverifikasi.');
+                return redirect('management/user/index')->with('success', 'Pendaftaran '.e($user->name).' berhasil diverifikasi.');
                 break;
 
             case 'loginAss':

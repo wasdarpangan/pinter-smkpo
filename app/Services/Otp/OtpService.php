@@ -45,7 +45,10 @@ class OtpService
 
         $user->otp_hash = $this->hash($user, $purpose, $otp);
         $user->otp_purpose = $purpose;
-        $user->otp_expires_at = now()->addSeconds((int) config('otp.ttl'));
+        // Whole seconds: the column has no fractional part, and PostgreSQL rounds
+        // (rather than truncates) fractions, which could push the stored expiry
+        // past the TTL by up to a second.
+        $user->otp_expires_at = now()->addSeconds((int) config('otp.ttl'))->startOfSecond();
         $user->otp_attempts = 0;
         // Legacy plaintext column: no longer written to, kept only for old rows.
         $user->otp = null;
