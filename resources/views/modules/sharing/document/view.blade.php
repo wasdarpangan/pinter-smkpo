@@ -36,7 +36,7 @@
                     </div>
                     <p>
                     <div class="needsclick dropzone" id="document-dropzone" style="display:none">
-            <div class="dz-message" data-dz-message><span>Tarik dan letakkan dokumen di sini untuk mengunggah<br>Ukuran maksimal dokumen: 150 MB</span></div>
+            <div class="dz-message" data-dz-message><span>Tarik dan letakkan dokumen di sini untuk mengunggah<br>{{ uploadPolicy()->hint('sharing') }}</span></div>
                     </div>
                     </p>
                     <div class="mt-10"></div>
@@ -557,11 +557,31 @@
         var i = 0;
         Dropzone.options.documentDropzone = {
             url: '{{ url('sharing/document/upload?id=' . $category->id) }}',
-            maxFilesize: 150, // MB
+            // Batas efektif dari Pengaturan -> Batas Upload, sama dengan validasi server.
+            maxFilesize: {{ uploadPolicy()->maxKb('sharing') }} / 1024, // MB
             addRemoveLinks: true,
-            acceptedFiles: ".jpeg,.jpg,.png,.gif,.pdf,.docx,.doc,.xls,.ppt,.xlsx,.pptx,.mp4,.webm,.ogg,.mov,.avi",
+            acceptedFiles: @json(uploadPolicy()->attributes('sharing')['accept']),
+            dictFileTooBig: @json('Ukuran file {'.'{filesize}} MB melebihi batas '.\App\Services\Upload\UploadPolicy::formatKb(uploadPolicy()->maxKb('sharing')).'. Silakan perkecil file.'),
+            dictInvalidFileType: @json('Format file tidak didukung. Format yang diizinkan: '.implode(', ', uploadPolicy()->extensions('sharing')).'.'),
             headers: {
                 'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
+            error: function(file, message, xhr) {
+                if (xhr && xhr.status === 413) {
+                    message = @json(uploadPolicy()->tooLargeMessage('sharing'));
+                } else if (message && typeof message === 'object') {
+                    message = (message.errors && message.errors.file && message.errors.file[0]) || message.message || 'Upload gagal.';
+                } else if (xhr && xhr.status >= 400 && typeof message === 'string' && message.indexOf('<') !== -1) {
+                    message = 'Upload gagal (HTTP ' + xhr.status + ').';
+                }
+                file.previewElement.classList.add('dz-error');
+                var nodes = file.previewElement.querySelectorAll('[data-dz-errormessage]');
+                for (var n = 0; n < nodes.length; n++) {
+                    nodes[n].textContent = message;
+                }
+                if (window.UploadLimit) {
+                    window.UploadLimit.notify(file.name + ': ' + message);
+                }
             },
             success: function(file, response) {
                 //$('form').append('<input type="hidden" name="document[]" value="' + response.name + '">')

@@ -20,9 +20,9 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">File Format Upload <span class="text-danger">*</span></label>
                             <div class="ui left icon input swdh19">
-                                {{ html()->file('excel')->attributes(['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'required']) }}
+                                {{ html()->file('excel')->attributes(array_merge(['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'required'], uploadPolicy()->attributes('question_excel'))) }}
                             </div>
-                            <small class="text-muted">Upload file dalam bentuk excel!</small>
+                            <small class="text-muted">Upload file dalam bentuk excel! {{ uploadPolicy()->hint('question_excel') }}</small>
                             {!! $errors->first('excel', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>

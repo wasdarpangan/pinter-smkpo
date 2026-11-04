@@ -115,9 +115,9 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {{ html()->file('logo')->attributes(['class' => $errors->has('logo') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) }}
+                                                {{ html()->file('logo')->attributes(array_merge(['class' => $errors->has('logo') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('app_logo'))) }}
                                             </div>
-                                            <small class="text-primary">Format: jpg/jpeg/png | Max: 500 KB</small>
+                                            @include('partials.upload-hint', ['point' => 'app_logo'])
                                             @if ($data->logo)
                                             <br>
                                             <small class="text-primary"><a href="{{ url('storage/'.$data->logo) }}" target="_blank"><i class="fa fa-link"></i> File</a></small>
@@ -132,9 +132,9 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {{ html()->file('manual_book')->attributes(['class' => $errors->has('manual_book') ? 'form-control is-invalid' : 'form-control', 'accept' => 'application/pdf']) }}
+                                                {{ html()->file('manual_book')->attributes(array_merge(['class' => $errors->has('manual_book') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('manual_book'))) }}
                                             </div>
-                                            <small class="text-primary">Format: pdf | Max: 2MB</small>
+                                            @include('partials.upload-hint', ['point' => 'manual_book'])
                                             @if ($data->manual_book)
                                             <br>
                                             <small class="text-primary"><a href="{{ url('storage/'.$data->manual_book) }}" target="_blank"><i class="fa fa-link"></i> File</a></small>

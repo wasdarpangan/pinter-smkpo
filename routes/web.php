@@ -48,6 +48,12 @@ Route::middleware(['auth', 'auth-session'])->group(function () {
     Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
     Route::get('file-sharing-pinter-smpko/preview/{id}', [App\Http\Controllers\FileSmkpoController::class, 'preview'])->name('file.preview');
 });
+// Viewer PDF (wai/flipbook): route /pdf/remote mengambil URL apa pun dari sisi server
+// (celah SSRF) dan tidak dipakai aplikasi, jadi selalu 404. Nama route dipertahankan
+// karena dipakai paket. Login dan batas host untuk /pdf diatur di config/flipbook.php.
+Route::any('pdf/remote', fn () => abort(404))->name('flipbook.remote');
+// Materi ppt/doc untuk Office Online viewer: URL bertanda tangan yang berlaku sementara (dibuat di halaman belajar).
+Route::get('materi/office/{content}/{filename}', [App\Http\Controllers\MaterialFileController::class, 'office'])->name('material.office')->middleware('signed:relative');
 Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram'])->middleware('throttle:telegram-check');
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
@@ -70,6 +76,7 @@ Route::any('management/user/{action}', [App\Http\Controllers\ManagementControlle
 // Route::any('setting/role/{action}', [App\Http\Controllers\SettingController::class, 'role']);
 Route::any('setting/app/{action}', [App\Http\Controllers\SettingController::class, 'app']);
 Route::any('setting/watzap/{action}', [App\Http\Controllers\SettingController::class, 'watzap']);
+Route::any('setting/upload/{action}', [App\Http\Controllers\SettingController::class, 'upload']);
 Route::any('sharing/dashboard/{action}', [App\Http\Controllers\SharingController::class, 'dashboard']);
 Route::any('sharing/document/{action}', [App\Http\Controllers\SharingController::class, 'document']);
 Route::any('logs/{action}', [App\Http\Controllers\SettingController::class, 'log'])->middleware('throttle:search');

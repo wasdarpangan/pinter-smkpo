@@ -55,9 +55,9 @@
                             @endif
                             <div class="ui search focus">
                                 <div class="ui left icon input swdh19">
-                                    {{ html()->file('file_support')->attributes(['class' => $errors->has('file_support') ? 'form-control is-invalid' : 'form-control', 'accept' => 'application/pdf,image/jpeg,image/jpg,image/png']) }}
+                                    {{ html()->file('file_support')->attributes(array_merge(['class' => $errors->has('file_support') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('ticket'))) }}
                                 </div>
-                                <small class="text-muted">Upload file dalam bentuk <span id="filetype-label">pdf/jpg/jpeg/png</span>, max 5 MB!</small>
+                                @include('partials.upload-hint', ['point' => 'ticket'])
                                 {!! $errors->first('file_support', '<div class="invalid-feedback">:message</div>') !!}
                             </div>
                         </div>

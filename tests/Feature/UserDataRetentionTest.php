@@ -337,7 +337,7 @@ class UserDataRetentionTest extends TestCase
             'phone_number' => '081234567890',
             'address' => 'Jl. Uji No. 1',
             'company_name' => 'PT Uji',
-            'file_letter_assignment' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
+            'file_letter_assignment' => UploadedFile::fake()->createWithContent('surat.pdf', "%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n"),
             'g-recaptcha-response' => 'stub',
             'type' => 'Pelaku Usaha',
             'type_detail' => 'Grosir',

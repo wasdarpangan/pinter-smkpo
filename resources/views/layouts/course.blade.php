@@ -44,8 +44,8 @@
 			<div class="row">
 				<div class="col-12">
 					<div class="back_link">
-						<a href="{{url('mycourse/index')}}" class="hde151">Kembali</a>
-						<a href="{{url('mycourse/index')}}" class="hde152">Kembali</a>
+						<a href="{{url('mycourse/index')}}" class="hde151" title="Kembali ke Pelatihan Saya">Kembali ke Pelatihan Saya</a>
+						<a href="{{url('mycourse/index')}}" class="hde152" title="Kembali ke Pelatihan Saya">Pelatihan Saya</a>
 					</div>
 					<div class="ml_item">
 						<div class="main_logo_course main_logo15" id="logo">

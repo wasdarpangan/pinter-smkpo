@@ -258,7 +258,7 @@ class RegisterController extends Controller
             'phone_number' => 'required|min:10|max:14|unique:users,phone_number',
             'address' => 'required|max:255',
             'company_name' => 'required|max:255',
-            'file_letter_assignment' => 'required|mimes:PDF,Pdf,pdf|max:2048',
+            'file_letter_assignment' => uploadPolicy()->rules('register_letter'),
             'g-recaptcha-response' => 'required|captcha',
             'type' => 'required|in:Pelaku Usaha,Pengawas',
             'type_detail' => 'required_if:type,Pelaku Usaha',
@@ -272,15 +272,13 @@ class RegisterController extends Controller
             'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
             'nik.unique' => 'NIK sudah terdaftar didatabase!',
             'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
-            'file_letter_assignment.mimes' => 'Format file wajib PDF!',
-            'file_letter_assignment.max' => 'Ukuran file maksimal 2MB!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
             'g-recaptcha-response.captcha' => 'Konfirmasi reCAPTCHA gagal atau kedaluwarsa. Mohon coba lagi.',
             'type.in' => 'Jenis pendaftaran tidak valid!',
             'type_detail.required_if' => 'Jenis Pelaku Usaha wajib dipilih!',
             'nip.max' => 'NIP maksimal 18 karakter!',
             'terms.accepted' => 'Anda wajib menyetujui Syarat & Ketentuan dan Kebijakan Privasi!',
-        ]);
+        ] + uploadPolicy()->messages('file_letter_assignment', 'register_letter'));
 
         $name = getTextSanitation($request->name);
         $email = getTextSanitation($request->email);
@@ -347,7 +345,7 @@ class RegisterController extends Controller
 
             $scanFile = scanFileForBackdoors($request->file('file_letter_assignment')->getRealPath());
             if(!empty($scanFile)){
-                return redirect('/register')->with('failed', 'File contains malicious content, mohon menggunakan File (Surat Penugasan) yang benar!');
+                return redirect('/register')->with('failed', 'File Surat Penugasan ditolak karena berisi konten yang tidak diizinkan.');
             }
 
             Storage::put($destinationPath, file_get_contents($request->file('file_letter_assignment')->getRealPath()));

@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -13,7 +14,7 @@ class Handler extends ExceptionHandler
      * @var array<int, class-string<Throwable>>
      */
     protected $dontReport = [
-        //
+        PostTooLargeException::class,
     ];
 
     /**
@@ -37,6 +38,17 @@ class Handler extends ExceptionHandler
     {
         $this->reportable(function (Throwable $e) {
             //
+        });
+
+        // Request body above post_max_size: rejected before the session starts, so
+        // answer with an explicit message instead of a bare 413 page.
+        $this->renderable(function (PostTooLargeException $e, $request) {
+            $message = uploadPolicy()->tooLargeMessage();
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $message], 413);
+            }
+
+            return response()->view('errors.413', ['exception' => new PostTooLargeException($message)], 413);
         });
     }
 }

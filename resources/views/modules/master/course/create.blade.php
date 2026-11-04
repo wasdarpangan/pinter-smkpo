@@ -76,9 +76,9 @@
                         @endif
                         <div class="ui search focus">
                             <div class="ui left icon input swdh19">
-                                {{ html()->file('image')->attributes(['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) }}
+                                {{ html()->file('image')->attributes(array_merge(['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('course_image'))) }}
                             </div>
-                            <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 300 KB,ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Download Default Image</a></small>
+                            <small class="text-muted">{{ uploadPolicy()->hint('course_image') }} Ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Download Default Image</a></small>
                             {!! $errors->first('image', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>

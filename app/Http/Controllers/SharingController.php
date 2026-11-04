@@ -127,28 +127,44 @@ class SharingController extends Controller
                 }
                 break;
             case 'upload':
-                $title = "Upload Dokumen";
-                $id = $request->id;
-                $categori = Sharing::uuid($id);
-                $file_exist = false;
-                
-                $uploaded = $request->file('file');                
-                $extension = $uploaded->getClientOriginalExtension();
-                $filename = pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME);
-                $filename = Str::slug($filename).'.'.$extension;
-                $destinationPath = 'sharing/'.$id."/".$filename;
+                $categori = Sharing::uuid($request->id);
+                // Files go into a folder entry, never into another file.
+                if (!empty($categori->file) || !is_null($categori->deleted_at)) {
+                    abort(404);
+                }
 
-                Storage::put($destinationPath, file_get_contents($request->file('file')->getRealPath()));
+                // Same limit as Pengaturan -> Batas Upload; Dropzone checks it in the browser too.
+                $policy = uploadPolicy();
+                $validator = Validator::make($request->all(), ['file' => $policy->rules('sharing')], $policy->messages('file', 'sharing'));
+                if ($validator->fails()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $validator->errors()->first('file'),
+                        'errors' => $validator->errors(),
+                    ], 422);
+                }
+
+                $uploaded = $request->file('file');
+                $extension = strtolower($uploaded->getClientOriginalExtension());
+                $original = (string) pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME);
+                $slug = Str::slug($original) ?: 'dokumen';
+                // A random prefix keeps files with the same name from overwriting each other.
+                $filename = Str::lower(Str::random(8)).'-'.Str::limit($slug, 150, '').'.'.$extension;
+                $directory = 'sharing/'.$categori->id;
+                $uploaded->storeAs($directory, $filename, 'public');
+
+                // The title keeps the original file name; it is also the download name.
+                $title = getTextSanitation(Str::limit($original, 200, '')) ?: $slug;
 
                 $save = Sharing::create([
-                    'title'=>$filename,
-                    'format'=>$extension,
-                    'size'=>$uploaded->getSize(),
-                    'file'=>$destinationPath,
-                    'created_by'=>session('id'),
-                    'user_id'=>session('id'),
-                    'category'=>$categori->category,
-                    'parent_id'=>$categori->id
+                    'title' => $title.'.'.$extension,
+                    'format' => $extension,
+                    'size' => $uploaded->getSize(),
+                    'file' => $directory.'/'.$filename,
+                    'created_by' => session('id'),
+                    'user_id' => session('id'),
+                    'category' => $categori->category,
+                    'parent_id' => $categori->id
                 ]);
 
                 return response()->json(['success'=>true,'id'=>$save->id,'title'=>$save->title,'path'=>$save->file]);

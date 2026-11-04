@@ -12,6 +12,7 @@
         "barryvdh/laravel-dompdf": "3.1.2",
         "buzz/laravel-google-captcha": "2.3.8",
         "guzzlehttp/guzzle": "7.15.5",
+        "james-heinrich/getid3": "1.9.28",
         "laravel/framework": "13.38.0",
         "laravel/sanctum": "4.3.3",
         "laravel/tinker": "3.0.2",

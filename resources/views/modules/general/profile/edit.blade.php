@@ -167,9 +167,9 @@
                                     <div class="col-sm-9">
                                         <div class="ui search focus">
                                             <div class="ui left icon input swdh19">
-                                                {{ html()->file('profile_photo_path')->attributes(['class' => $errors->has('profile_photo_path') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/png, image/jpg, image/jpeg']) }}
+                                                {{ html()->file('profile_photo_path')->attributes(array_merge(['class' => $errors->has('profile_photo_path') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('profile_photo'))) }}
                                             </div>
-                                            <small class="text-primary">Format: jpg/jpeg/png | Max: 300 KB</small>
+                                            @include('partials.upload-hint', ['point' => 'profile_photo'])
                                             {!! $errors->first('profile_photo_path', '<div class="invalid-feedback">:message</div>') !!}
                                         </div>
                                     </div>

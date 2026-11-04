@@ -74,6 +74,7 @@
         <script src="{{ asset('asse/js/custom.js') }}"></script>    
         <script src="{{ asset('asse/js/night-mode.js') }}"></script>
         <script src="{{ asset('asse/js/plugins/sweetalert/sweetalert.min.js') }}"></script>
+        <script src="{{ asset('js/upload-limit.js') }}"></script>
 
         <script type="text/javascript">
             window.Laravel = <?php echo json_encode([

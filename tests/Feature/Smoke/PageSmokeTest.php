@@ -71,6 +71,7 @@ class PageSmokeTest extends TestCase
         'profile/password' => [200, 'text/html'],
         'setting/app/index' => [200, 'text/html'],
         'setting/app/info' => [404, ''],
+        'setting/upload/index' => [200, 'text/html'],
         'setting/watzap/index' => [200, 'text/html'],
         'sharing/dashboard/index' => [200, 'text/html'],
         'sharing/document/category' => [200, 'text/html'],
@@ -128,6 +129,7 @@ class PageSmokeTest extends TestCase
         'profile/password' => [200, 'text/html'],
         'setting/app/index' => [403, ''],
         'setting/app/info' => [403, ''],
+        'setting/upload/index' => [403, ''],
         'setting/watzap/index' => [403, ''],
         'sharing/dashboard/index' => [403, ''],
         'sharing/document/category' => [403, ''],
@@ -165,6 +167,7 @@ class PageSmokeTest extends TestCase
         $this->assertPages('Admin', array_merge(self::ADMIN_PAGES, [
             'setting/app/index' => [403, ''],
             'setting/app/info' => [403, ''],
+            'setting/upload/index' => [403, ''],
             'setting/watzap/index' => [403, ''],
         ]));
     }

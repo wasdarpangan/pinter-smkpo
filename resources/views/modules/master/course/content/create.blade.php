@@ -85,14 +85,14 @@
                             @else
                                 <label class="form-label font-weight-bold">Dokumen Materi</label> <small>(Kosongkan jika tidak memperbarui)</small>
                                 @if ($data->file)
-                                    <a href="{{ url('storage/'.$data->file) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
+                                    <a href="{{ url('master/course/'.$course->id.'/content/file?id='.$data->id) }}" class="btn btn-sm btn-success" target="_blank" rel="noopener"><i class="fa fa-download"></i></a>
                                 @endif
                             @endif
                             <div class="ui search focus">
                                 <div class="ui left icon input swdh19">
                                     {{ html()->file('file')->attributes(['class' => $errors->has('file') ? 'form-control is-invalid' : 'form-control', 'id' => 'input-file-prop']) }}
                                 </div>
-                                <small class="text-muted">Upload file dalam bentuk <span id="filetype-label">video/pdf/ppt/pptx/doc/docx</span>, max 50 MB!</small>
+                                <small class="text-muted" id="filetype-label">Pilih jenis materi terlebih dahulu.</small>
                                 {!! $errors->first('file', '<div class="invalid-feedback">:message</div>') !!}
                             </div>
                         </div>
@@ -170,26 +170,20 @@
                 $('#input-duration-iframe-prop').prop('required', false);
             }
 
-            var flabel = 'video/pdf/ppt/pptx/doc/docx';
-            var faccept = 'video/*,.pdf,.ppt,.pptx,.doc,.docx';
-            if (ftype == 'video') {
-                flabel = 'mp4/mkv/avi';
-                faccept = 'video/*';
+            // Format dan ukuran mengikuti Pengaturan -> Batas Upload (sama dengan validasi server).
+            var uploadLimits = {!! json_encode(['video' => uploadPolicy()->attributes('content_video'), 'pdf' => uploadPolicy()->attributes('content_pdf'), 'ppt' => uploadPolicy()->attributes('content_ppt'), 'word' => uploadPolicy()->attributes('content_word')], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+            var limit = uploadLimits[ftype];
+            var $file = $('#input-file-prop');
+            if (limit) {
+                $('#filetype-label').text(limit['data-upload-hint']);
+                $file.attr('accept', limit['accept'])
+                    .attr('data-upload-max-kb', limit['data-upload-max-kb'])
+                    .attr('data-upload-extensions', limit['data-upload-extensions'])
+                    .attr('data-upload-hint', limit['data-upload-hint']);
+            } else {
+                $('#filetype-label').text('Pilih jenis materi terlebih dahulu.');
+                $file.removeAttr('accept').removeAttr('data-upload-max-kb').removeAttr('data-upload-extensions').removeAttr('data-upload-hint');
             }
-            if (ftype == 'pdf') {
-                flabel = 'pdf';
-                faccept = 'application/pdf';
-            }
-            if (ftype == 'ppt') {
-                flabel = 'ppt/pptx';
-                faccept = 'application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
-            }
-            if (ftype == 'word') {
-                flabel = 'doc/docx';
-                faccept = 'application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-            }
-            $('#filetype-label').html(flabel);
-            $('#input-file-prop').attr('accept', faccept);
 
             var fact = '{{ $action }}';
             if (fact == 'edit') {

@@ -83,7 +83,7 @@
                                     <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
                                     <td class="text-center align-middle">
                                         @if ($item->file)
-                                            <a href="{{ url('storage/'.$item->file) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
+                                            <a href="{{ url('master/course/'.$course->id.'/content/file?id='.$item->id) }}" class="btn btn-sm btn-success" target="_blank" rel="noopener"><i class="fa fa-download"></i></a>
                                         @endif
                                     </td>
                                     <td class="text-center align-middle">

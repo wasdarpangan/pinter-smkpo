@@ -13,6 +13,8 @@ use App\Models\CourseUserContent;
 use App\Models\CourseUserHistory;
 use App\Models\GeneratorCertificate;
 use App\Services\Exam\QuestionDraw;
+use App\Services\Learning\ContentFile;
+use App\Services\Learning\LearningGate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DB;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -29,6 +31,8 @@ class MyCourseController extends Controller
         'Quiz' => ['ongoing' => 'Kuis', 'finished' => 'Selesai Kuis'],
     ];
 
+    private const LOCKED_MESSAGE = 'Selesaikan materi sebelumnya terlebih dahulu.';
+
     public function __construct()
     {
         $this->middleware('auth-session');
@@ -36,7 +40,7 @@ class MyCourseController extends Controller
 
     public function manage(Request $request, $action=null)
     {
-        $this->requirePost($request, $action, ['answer_save', 'remaining_time_update', 'auto_submit', 'survey_submit']);
+        $this->requirePost($request, $action, ['answer_save', 'remaining_time_update', 'auto_submit', 'survey_submit', 'content_done', 'process']);
         switch ($action) {
             case 'index':
                 $q = getSearchText($request->q);
@@ -140,7 +144,7 @@ class MyCourseController extends Controller
                 if (!in_array($cu->status, ['Selesai Pre Test', 'Pembelajaran', 'Selesai Kuis'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
-                $lectures = [];
+                $gate = app(LearningGate::class);
                 if ($cu->course->type == 'One') {
                     $lecture = $cu;
                 } else {
@@ -148,6 +152,10 @@ class MyCourseController extends Controller
                         $lecture = CourseUser::with(['course.contents'])->uuid($request->lecture_id);
                         $this->authorizeCourseUser($lecture);
                         $this->abortUnlessPartOf($lecture, $cu);
+                        // Only the sub-course being learned and the finished ones (review).
+                        if (!in_array($lecture->status, array_merge(['Pembelajaran'], LearningGate::FINISHED_LECTURE), true)) {
+                            return redirect('mycourse/learn?id='.$cu->id)->with('failed', self::LOCKED_MESSAGE);
+                        }
                     } else {
                         $lecture = CourseUser::with(['course.contents'])->where('course_user_id', $cu->id)->whereNull('deleted_at')->where('status', 'Pembelajaran')->orderBy('course_order')->orderBy('created_at')->first();
                         if (!$lecture) {
@@ -173,6 +181,7 @@ class MyCourseController extends Controller
                             'file_size' => $content['file_size'],
                             'file_type' => $content['file_type'],
                             'duration_iframe' => $content['duration_iframe'],
+                            'duration_video' => $content['duration_video'] ?? null,
                             'link' => $content['link'],
                             'created_by' => session('id'),
                             'deleted_at' => $content['deleted_at']
@@ -180,77 +189,96 @@ class MyCourseController extends Controller
                     }
                 }
 
-                $contents = CourseUserContent::where('course_user_id', $lecture->id)->orderBy('order')->orderBy('created_at')->get();
+                $contents = $gate->contents($lecture);
                 $item = null;
                 if ($request->has('cuc_id')) {
                     $item = CourseUserContent::uuid($request->cuc_id);
                     if ((string) $item->course_user_id !== (string) $lecture->id) {
                         abort(404);
                     }
-                } else {
-                    foreach ($contents as $key => $content) {
-                        if (!$item) {
-                            $item = $content;
-                        }
+                    // Opening a later content (e.g. by editing the URL) leads back to the first open one.
+                    if (!$gate->canOpen($contents, $item)) {
+                        $open = $gate->firstOpen($contents);
+                        return redirect($this->learnUrl($cu, $lecture, $open))->with('failed', self::LOCKED_MESSAGE);
                     }
+                } else {
+                    $item = $gate->firstOpen($contents) ?? $contents->first();
                 }
 
-                if (!$item->is_view) {
+                if ($item && !$item->is_view) {
                     $item->is_view = true;
                     $item->is_view_at = date('Y-m-d H:i:s');
                     $item->save();
-                }
-
-                $last_item_id = null;
-                $index = null;
-                $temps = $contents->toArray();
-                foreach ($temps as $key => $temp) {
-                    if ($temp['id'] == $item->id) {
-                        $index = $key;
-                    }
-                    $last_item_id = $temp['id'];
-                }
-
-                if ($cu->course->type == 'One') {
-                    if ($item->id == $last_item_id) {
-                        $btn['url'] = url('mycourse/post?id='.$cu->id);
-                        $btn['label'] = 'Selesai';
-                        $btn['color'] = 'primary';
-                    } else {
-                        $btn['url'] = url('mycourse/learn?id='.$cu->id.'&lecture_id='.$lecture->id.'&cuc_id='.$temps[($index+1)]['id']);
-                        $btn['label'] = 'Materi Selanjutnya';
-                        $btn['color'] = 'success';
-                    }
-                } else {
-                    if ($item->id == $last_item_id) {
-                        if ($lecture->has_quiz) {
-                            $btn['url'] = url('mycourse/quiz?id='.$lecture->id);
-                            $btn['label'] = 'Kuis';
-                            $btn['color'] = 'warning';
-                        } else {
-                            $next_lecture = CourseUser::where('course_user_id', $cu->id)->where('status', 'Belum Aktif')->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->first();
-                            if ($next_lecture) {
-                                $btn['url'] = url('mycourse/process?key='.getEncryptId('next_learn').'&lecture_id='.$lecture->id.'&next_lecture_id='.$next_lecture->id);
-                                $btn['label'] = 'Pembelajaran Selanjutnya';
-                                $btn['color'] = 'primary';
-                            } else {
-                                $btn['url'] = url('mycourse/process?key='.getEncryptId('from_learn_to_post').'&lecture_id='.$lecture->id);
-                                $btn['label'] = 'Lanjut Post Test';
-                                $btn['color'] = 'primary';
-                            }
-                        }
-                    } else {
-                        $btn['url'] = url('mycourse/learn?id='.$cu->id.'&lecture_id='.$lecture->id.'&cuc_id='.$temps[($index+1)]['id']);
-                        $btn['label'] = 'Materi Selanjutnya';
-                        $btn['color'] = 'success';
-                    }
                 }
 
                 if ($cu->status == 'Selesai Pre Test' || $cu->status == 'Selesai Kuis') {
                     $cu->status = 'Pembelajaran';
                     $cu->save();
                 }
-                return view('modules.mycourse.'.$action, compact('cu', 'lecture', 'contents', 'item', 'btn'));
+
+                $nav = $this->learnNavigation($cu, $lecture, $contents, $item);
+                $btn = $nav['next'];
+                $prev = $nav['prev'];
+                $progress = $gate->progress($cu);
+                $completion = [
+                    'done' => $item ? (bool) $item->is_done : true,
+                    'remaining' => $item ? $gate->remainingSeconds($item) : 0,
+                    'video_ratio' => LearningGate::VIDEO_DONE_RATIO,
+                ];
+                return view('modules.mycourse.'.$action, compact('cu', 'lecture', 'contents', 'item', 'btn', 'prev', 'progress', 'completion'));
+                break;
+
+            case 'content_done':
+                $item = CourseUserContent::uuid($request->cuc_id);
+                $lecture = CourseUser::with(['course'])->findOrFail($item->course_user_id);
+                $this->authorizeCourseUser($lecture);
+                $cu = $lecture->course_user_id ? CourseUser::with(['course'])->findOrFail($lecture->course_user_id) : $lecture;
+                $gate = app(LearningGate::class);
+                $contents = $gate->contents($lecture);
+
+                $error = null;
+                if (!in_array($cu->status, ['Selesai Pre Test', 'Pembelajaran', 'Selesai Kuis'], true)
+                    || ($lecture->course_user_id && !in_array($lecture->status, array_merge(['Pembelajaran'], LearningGate::FINISHED_LECTURE), true))) {
+                    $error = 'Anda tidak dapat mengakses halaman ini!';
+                    $check = ['remaining' => 0];
+                } elseif (!$gate->canOpen($contents, $item)) {
+                    $error = self::LOCKED_MESSAGE;
+                    $check = ['remaining' => 0];
+                } else {
+                    $check = $gate->completionCheck($item);
+                    $error = $check['ok'] ? null : $check['message'];
+                }
+
+                if ($error !== null) {
+                    if ($request->expectsJson()) {
+                        return response()->json(['done' => false, 'message' => $error, 'remaining' => $check['remaining']], 422);
+                    }
+                    return redirect($this->learnUrl($cu, $lecture, $item))->with('failed', $error);
+                }
+
+                $gate->markDone($item);
+                if ($request->expectsJson()) {
+                    return response()->json(['done' => true]);
+                }
+
+                // "Tandai selesai & lanjut": straight to the next content, or to the next
+                // step when it is a page (Kuis/Post Test); otherwise back to this content.
+                $nav = $this->learnNavigation($cu, $lecture, $gate->contents($lecture), $item->fresh());
+                $next = $nav['next'];
+                $target = ($next['url'] && $next['method'] === 'get') ? $next['url'] : $this->learnUrl($cu, $lecture, $item);
+                return redirect($target)->with('success', 'Materi <b>'.e($item->title).'</b> selesai.');
+                break;
+
+            case 'file':
+                // Training materials are private: only the participant who opened the
+                // content (and admins, for Preview Materi) can load the file.
+                $item = CourseUserContent::uuid($request->cuc_id);
+                $lecture = CourseUser::findOrFail($item->course_user_id);
+                $this->authorizeCourseUser($lecture, true);
+                if (!isAdmin() && !$item->is_view) {
+                    abort(403);
+                }
+                return app(ContentFile::class)->response($item->file);
                 break;
 
             case 'quiz':
@@ -262,6 +290,10 @@ class MyCourseController extends Controller
                 }
                 if (!in_array($lecture->status, ['Pembelajaran', 'Kuis'])) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
+                }
+                // The quiz opens after every content of the sub-course is done.
+                if ($lecture->status == 'Pembelajaran' && !app(LearningGate::class)->lectureDone($lecture)) {
+                    return redirect('mycourse/learn?id='.$cu->id.'&lecture_id='.$lecture->id)->with('failed', self::LOCKED_MESSAGE);
                 }
                 $quiz = Quiz::where('course_id', $lecture->course_id)->where('category', 'Quiz')->whereNull('deleted_at')->first();
                 if (!$quiz) {
@@ -301,6 +333,14 @@ class MyCourseController extends Controller
                     } else {
                         return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                     }                    
+                }
+                // The Post Test opens after every content (One) or every sub-course (Many).
+                if ($cu->status == 'Pembelajaran') {
+                    $gate = app(LearningGate::class);
+                    $ready = $cu->course->type == 'One' ? $gate->lectureDone($cu) : $gate->otherLecturesFinished($cu);
+                    if (!$ready) {
+                        return redirect('mycourse/learn?id='.$cu->id)->with('failed', 'Selesaikan semua materi terlebih dahulu sebelum Post Test.');
+                    }
                 }
                 $quiz = Quiz::where('course_id', $cu->course_id)->where('category', 'Post Test')->whereNull('deleted_at')->first();
                 if (!$quiz) {
@@ -743,25 +783,44 @@ class MyCourseController extends Controller
                 break;
 
             case 'process':
-                $key = getDecryptId($request->key);
+                $key = getDecryptIdOrNull($request->key);
+                if (!in_array($key, ['next_learn', 'from_learn_to_post'], true)) {
+                    abort(404);
+                }
+                $lecture = CourseUser::with(['course_user'])->uuid($request->lecture_id);
+                $this->authorizeCourseUser($lecture);
+                $cu = $lecture->course_user;
+                if (!$cu) {
+                    abort(404);
+                }
+                // Only the sub-course being learned, without a quiz (a quiz has its own flow),
+                // and only after all of its contents are done.
+                $gate = app(LearningGate::class);
+                if ($lecture->status !== 'Pembelajaran' || $lecture->has_quiz || !in_array($cu->status, ['Pembelajaran', 'Selesai Kuis'], true)) {
+                    return redirect('mycourse/learn?id='.$cu->id)->with('failed', 'Anda tidak dapat mengakses halaman ini!');
+                }
+                if (!$gate->lectureDone($lecture)) {
+                    return redirect('mycourse/learn?id='.$cu->id.'&lecture_id='.$lecture->id)->with('failed', self::LOCKED_MESSAGE);
+                }
+                // The next sub-course is always the first one not started yet, whatever the request says.
+                $next_lecture = CourseUser::where('course_user_id', $cu->id)->where('status', 'Belum Aktif')->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->first();
+                if ($key == 'next_learn' && !$next_lecture) {
+                    return redirect('mycourse/learn?id='.$cu->id);
+                }
+                if ($key == 'from_learn_to_post' && ($next_lecture || !$gate->otherLecturesFinished($cu, $lecture))) {
+                    return redirect('mycourse/learn?id='.$cu->id)->with('failed', 'Selesaikan semua materi terlebih dahulu sebelum Post Test.');
+                }
+
                 DB::beginTransaction();
                 try {
                     switch ($key) {
                         case 'next_learn':
-                            $lecture = CourseUser::uuid($request->lecture_id);
-                            $this->authorizeCourseUser($lecture);
                             $lecture->status = 'Pembelajaran Selesai';
                             $lecture->save();
 
-                            $next_lecture = CourseUser::uuid($request->next_lecture_id);
-                            $this->authorizeCourseUser($next_lecture);
-                            if ((string) $next_lecture->course_user_id !== (string) $lecture->course_user_id) {
-                                abort(404);
-                            }
                             $next_lecture->status = 'Pembelajaran';
                             $next_lecture->save();
 
-                            $cu = CourseUser::where('id', $lecture->course_user_id)->first();
                             $cu->status = 'Pembelajaran';
                             $cu->save();
 
@@ -770,21 +829,14 @@ class MyCourseController extends Controller
                             break;
 
                         case 'from_learn_to_post':
-                            $lecture = CourseUser::uuid($request->lecture_id);
-                            $this->authorizeCourseUser($lecture);
                             $lecture->status = 'Pembelajaran Selesai';
                             $lecture->save();
 
-                            $cu = CourseUser::where('id', $lecture->course_user_id)->first();
                             $cu->status = 'Post Test';
                             $cu->save();
 
                             DB::commit();
                             return redirect('mycourse/post?id='.$cu->id);
-                            break;
-                        
-                        default:
-                            abort(404);
                             break;
                     }
                 } catch (\Exception $e) {
@@ -1022,6 +1074,81 @@ class MyCourseController extends Controller
         if ((string) $lecture->course_user_id !== (string) $cu->id) {
             abort(404);
         }
+    }
+
+    private function learnUrl(CourseUser $cu, CourseUser $lecture, ?CourseUserContent $item = null): string
+    {
+        $url = 'mycourse/learn?id='.$cu->id;
+        if ((string) $lecture->id !== (string) $cu->id) {
+            $url .= '&lecture_id='.$lecture->id;
+        }
+        if ($item) {
+            $url .= '&cuc_id='.$item->id;
+        }
+
+        return url($url);
+    }
+
+    /**
+     * Buttons of the learning page: "Materi Sebelumnya" and the next step
+     * (next content, Kuis, next sub-course or Post Test). The next step is only
+     * enabled once the current content (or, for the last step, every content) is done.
+     */
+    private function learnNavigation(CourseUser $cu, CourseUser $lecture, $contents, ?CourseUserContent $item): array
+    {
+        $gate = app(LearningGate::class);
+        $index = $item ? $contents->search(fn ($content) => (string) $content->id === (string) $item->id) : false;
+        $nextContent = $index === false ? null : $contents->get($index + 1);
+        $prevContent = ($index === false || $index === 0) ? null : $contents->get($index - 1);
+        $many = (string) $lecture->id !== (string) $cu->id;
+
+        $prev = null;
+        if ($prevContent) {
+            $prev = ['url' => $this->learnUrl($cu, $lecture, $prevContent), 'label' => 'Materi Sebelumnya'];
+        } elseif ($many) {
+            $prevLecture = CourseUser::where('course_user_id', $cu->id)->whereNull('deleted_at')
+                ->whereIn('status', LearningGate::FINISHED_LECTURE)
+                ->where('course_order', '<', $lecture->course_order)
+                ->orderBy('course_order', 'desc')->orderBy('created_at', 'desc')->first();
+            if ($prevLecture) {
+                $prev = ['url' => $this->learnUrl($cu, $prevLecture), 'label' => 'Pembelajaran Sebelumnya'];
+            }
+        }
+
+        $next = ['url' => null, 'label' => null, 'color' => 'primary', 'method' => 'get', 'fields' => [], 'enabled' => false, 'final' => true];
+        if ($nextContent) {
+            $next = array_merge($next, [
+                'url' => $this->learnUrl($cu, $lecture, $nextContent),
+                'label' => 'Materi Selanjutnya',
+                'color' => 'success',
+                'enabled' => (bool) $item->is_done,
+                'final' => false,
+            ]);
+        } elseif (!$many) {
+            $next = array_merge($next, ['url' => url('mycourse/post?id='.$cu->id), 'label' => 'Selesai']);
+        } elseif (in_array($lecture->status, LearningGate::FINISHED_LECTURE, true)) {
+            // Reviewing a finished sub-course.
+            $next = array_merge($next, ['url' => url('mycourse/learn?id='.$cu->id), 'label' => 'Lanjut ke Materi Saat Ini']);
+        } elseif ($lecture->has_quiz) {
+            $next = array_merge($next, ['url' => url('mycourse/quiz?id='.$lecture->id), 'label' => 'Kuis', 'color' => 'warning']);
+        } else {
+            $next_lecture = CourseUser::where('course_user_id', $cu->id)->where('status', 'Belum Aktif')->whereNull('deleted_at')->orderBy('course_order')->orderBy('created_at')->first();
+            $next = array_merge($next, [
+                'url' => url('mycourse/process'),
+                'method' => 'post',
+                'label' => $next_lecture ? 'Pembelajaran Selanjutnya' : 'Lanjut Post Test',
+                'fields' => array_filter([
+                    'key' => getEncryptId($next_lecture ? 'next_learn' : 'from_learn_to_post'),
+                    'lecture_id' => $lecture->id,
+                    'next_lecture_id' => $next_lecture ? $next_lecture->id : null,
+                ]),
+            ]);
+        }
+        if ($next['final']) {
+            $next['enabled'] = in_array($lecture->status, LearningGate::FINISHED_LECTURE, true) || $gate->allDone($contents);
+        }
+
+        return ['prev' => $prev, 'next' => $next];
     }
 
     // The question shown on an exam page: ?order=N, otherwise the first one.

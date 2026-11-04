@@ -40,9 +40,9 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">File Background Sertifikat @if(!$data->certificate_bg) <span class="text-danger">*</span> @endif</label>
                             <div class="ui left icon input swdh19">
-                                {{ html()->file('certificate_bg')->attributes(['class' => $errors->has('certificate_bg') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) }}
+                                {{ html()->file('certificate_bg')->attributes(array_merge(['class' => $errors->has('certificate_bg') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('certificate_bg'))) }}
                             </div>
-                            <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 5120 KB, ukuran dimensi 3508×2480 pixel!</small>
+                            <small class="text-muted">{{ uploadPolicy()->hint('certificate_bg') }} Ukuran dimensi 3508×2480 pixel.</small>
                             {!! $errors->first('certificate_bg', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>
@@ -50,9 +50,9 @@
                         <div class="ui search focus">
                             <label class="form-label font-weight-bold">File Spesimen TTD @if(!$data->certificate_bg) <span class="text-danger">*</span> @endif</label>
                             <div class="ui left icon input swdh19">
-                                {{ html()->file('certificate_sign')->attributes(['class' => $errors->has('certificate_sign') ? 'form-control is-invalid' : 'form-control', 'accept' => 'image/jpeg, image/jpg, image/png']) }}
+                                {{ html()->file('certificate_sign')->attributes(array_merge(['class' => $errors->has('certificate_sign') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('certificate_sign'))) }}
                             </div>
-                            <small class="text-muted">Upload file dalam bentuk jpg/jpeg/png, max 512 KB!</small>
+                            @include('partials.upload-hint', ['point' => 'certificate_sign'])
                             {!! $errors->first('certificate_sign', '<div class="invalid-feedback">:message</div>') !!}
                         </div>
                     </div>

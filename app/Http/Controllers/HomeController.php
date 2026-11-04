@@ -146,14 +146,14 @@ class HomeController extends Controller
                     'phone_number' => 'required|min:10|max:14|unique:users,phone_number,'.$user->id,
                     'address' => 'required|max:255',
                     'company_name' => 'required|max:255',
-                    'profile_photo_path'=>'mimes:jpg,jpeg,png|max:300',
+                    'profile_photo_path' => uploadPolicy()->rules('profile_photo', false),
                     'position' => 'required|max:350',
                 ],[
                     'required'=>'Wajib diisi!',
                     'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
                     'nik.unique' => 'NIK sudah terdaftar didatabase!',
                     'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
-                ]);
+                ] + uploadPolicy()->messages('profile_photo_path', 'profile_photo'));
 
                 $phoneNumberChangeRequested = false;
                 if ($user->phone_number != getTextSanitation($request->phone_number)) {
@@ -173,13 +173,7 @@ class HomeController extends Controller
                 $user->position = getTextSanitation($request->position);
 
                 if ($request->hasFile('profile_photo_path')) {
-                    // check byte
-                    $byte = magicBytes($request->file('profile_photo_path')->getRealPath());
-
-                    if(empty($byte)){
-                        return redirect('profile/index')->with('warning','Mohon menggunakan file yang benar!');
-                        break;
-                    }
+                    // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
                     if ($user->profile_photo_path) {
                         $filepath = 'profile/'.$user->profile_photo_path;

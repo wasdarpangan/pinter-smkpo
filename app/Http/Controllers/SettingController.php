@@ -103,15 +103,11 @@ class SettingController extends Controller
                 $request->validate([                    
                     'name' => 'required|max:255',                    
                     'password_mail' => 'nullable|max:255',
-                    'manual_book' => 'mimes:PDF,Pdf,pdf|max:2048',
-                    'logo' => 'mimes:png,jpg,jpeg|max:500'
-                ], [
-                    'required' => 'Wajib diisi!',                    
-                    'manual_book.mimes' => 'Format file wajib PDF!',
-                    'manual_book.max' => 'Ukuran file maksimal 2MB!',
-                    'logo.mimes' => 'Format file wajib PDF!',
-                    'logo.max' => 'Ukuran file maksimal 500KB!'
-                ]);
+                    'manual_book' => uploadPolicy()->rules('manual_book', false),
+                    'logo' => uploadPolicy()->rules('app_logo', false),
+                ], array_merge([
+                    'required' => 'Wajib diisi!',
+                ], uploadPolicy()->messages('manual_book', 'manual_book'), uploadPolicy()->messages('logo', 'app_logo')));
 
                 $data = Apps::uuid($request->id);
                 $data->name = $request->name;
@@ -150,6 +146,74 @@ class SettingController extends Controller
                 return $this->savedSettings('setting/app/index', 'Config berhasil di perbarui.');
                 break;
                 
+            default:
+                abort(404);
+                break;
+        }
+    }
+
+    // Batas upload global (ukuran + tipe file dari daftar tetap): khusus Super Admin, seperti Pengaturan App.
+    public function upload(Request $request, $action=null)
+    {
+        if (!isSuperAdmin()) abort(403);
+        $this->requirePost($request, $action, ['update']);
+        $policy = uploadPolicy();
+        switch ($action) {
+            case 'index':
+                $global = $policy->global();
+                $catalog = $policy->catalog();
+                $points = $policy->points();
+                $serverLimitMb = $policy->serverLimitMb();
+                return view('modules.setting.upload.'.$action, compact('policy', 'global', 'catalog', 'points', 'serverLimitMb'));
+                break;
+
+            case 'update':
+                $serverLimitMb = $policy->serverLimitMb();
+                $catalogKeys = array_keys($policy->catalog());
+                $request->validate([
+                    'upload_max_size_mb' => array_filter(['required', 'integer', 'min:1', $serverLimitMb ? 'max:'.$serverLimitMb : null]),
+                    'upload_allowed_types' => 'required|array|min:1',
+                    'upload_allowed_types.*' => ['string', Rule::in($catalogKeys)],
+                ], [
+                    'required' => 'Wajib diisi!',
+                    'upload_max_size_mb.integer' => 'Ukuran maksimum harus bilangan bulat (MB).',
+                    'upload_max_size_mb.min' => 'Ukuran maksimum minimal 1 MB.',
+                    'upload_max_size_mb.max' => 'Ukuran maksimum tidak boleh melebihi batas server ('.$serverLimitMb.' MB). Naikkan dulu batas upload PHP dan web server bila butuh file lebih besar.',
+                    'upload_allowed_types.required' => 'Pilih minimal satu tipe file.',
+                    'upload_allowed_types.min' => 'Pilih minimal satu tipe file.',
+                    'upload_allowed_types.*.in' => 'Tipe file tidak tersedia pada daftar.',
+                ]);
+
+                // Keep the order of the fixed list; unknown values were rejected above.
+                $types = array_values(array_intersect($catalogKeys, (array) $request->upload_allowed_types));
+                $closed = $policy->pointsClosedBy($types);
+                if ($closed) {
+                    return back()->withInput()->withErrors([
+                        'upload_allowed_types' => 'Pengaturan ini menutup upload berikut karena tidak ada tipe file yang tersisa: '.implode(', ', $closed).'. Centang minimal satu tipe yang dipakai upload tersebut.',
+                    ]);
+                }
+
+                $data = Apps::firstOrFail();
+                $before = $policy->global();
+                $data->upload_max_size_mb = (int) $request->upload_max_size_mb;
+                $data->upload_allowed_types = json_encode($types);
+                $data->save();
+                $policy->refresh();
+
+                $added = array_diff($types, $before['types']);
+                $removed = array_diff($before['types'], $types);
+                $subject = 'Merubah batas upload: ukuran maksimum '.$before['max_mb'].' MB -> '.$data->upload_max_size_mb.' MB';
+                if ($added) {
+                    $subject .= '; tipe ditambah: '.implode(', ', $added);
+                }
+                if ($removed) {
+                    $subject .= '; tipe dihapus: '.implode(', ', $removed);
+                }
+                addToLog($subject);
+
+                return redirect('setting/upload/index')->with('success', 'Batas upload berhasil diperbarui.');
+                break;
+
             default:
                 abort(404);
                 break;

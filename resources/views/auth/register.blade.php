@@ -180,10 +180,10 @@
             </div>
             <div class="ui search focus mt-15">
                 <div class="ui left icon input swdh95">
-                    <input type="file" title="Surat Penugasan" class="prompt srch_explore @error('file_letter_assignment') is-invalid @enderror" name="file_letter_assignment" accept="application/pdf">
+                    <input type="file" title="Surat Penugasan" class="prompt srch_explore @error('file_letter_assignment') is-invalid @enderror" name="file_letter_assignment" {!! uploadPolicy()->attributesHtml('register_letter') !!}>
                     <i class="uil uil-link-h icon icon2"></i>                    
                 </div>
-                <small class="text-muted">Upload <b>Surat Penugasan</b> dalam bentuk PDF, max 2 MB!</small>
+                <small class="text-muted">Upload <b>Surat Penugasan</b>. {{ uploadPolicy()->hint('register_letter') }}</small>
                 {!! $errors->first('file_letter_assignment', '<div class="invalid-feedback">:message</div>') !!}
             </div>
             <div class="ui search focus mt-15">

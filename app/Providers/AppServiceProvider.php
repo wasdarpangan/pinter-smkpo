@@ -27,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(\App\Services\Settings\AppSettingCache::class);
         $this->app->scoped(\App\Services\Settings\AppCredentials::class);
 
+        // Batas upload (Pengaturan -> Batas Upload) dibaca sekali per request.
+        $this->app->scoped(\App\Services\Upload\UploadPolicy::class);
+
         // html() renders form markup identical to the removed laravelcollective/html.
         $this->app->singleton(\Spatie\Html\Html::class, \App\Support\Html\Html::class);
     }

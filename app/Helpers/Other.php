@@ -392,3 +392,7 @@ function getTelegramUser() {
         ];
     }
 }
+// Batas upload efektif per titik upload (lihat App\Services\Upload\UploadPolicy).
+function uploadPolicy(): \App\Services\Upload\UploadPolicy {
+    return app(\App\Services\Upload\UploadPolicy::class);
+}

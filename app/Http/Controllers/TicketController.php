@@ -46,12 +46,10 @@ class TicketController extends Controller
                 $request->validate([
                     'subject' => 'required|max:255',
                     'description' => 'required',
-                    'file_support' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG,pdf,PDF|max:5120',
-                ], [
+                    'file_support' => uploadPolicy()->rules('ticket'),
+                ], array_merge([
                     'required' => 'Wajib diisi!',
-                    'file_support.mimes' => 'Format file wajib pdf/jpg/jpeg/png!',
-                    'file_support.max' => 'Ukuran file maksimal 5 MB!',
-                ]);
+                ], uploadPolicy()->messages('file_support', 'ticket')));
 
                 DB::beginTransaction();
                 try {
@@ -59,15 +57,10 @@ class TicketController extends Controller
                     if ($request->hasFile('file_support')) {
                         $scanFile = scanFileForBackdoors($request->file('file_support')->getRealPath());
                         if (!empty($scanFile)) {
-                            return back()->with('failed', 'File contains malicious content, mohon menggunakan File Pendukung yang benar!')->withInput();
+                            return back()->with('failed', 'File ditolak karena berisi konten yang tidak diizinkan.')->withInput();
                         }
 
-                        // check byte
-                        $byte = magicBytes($request->file('file_support')->getRealPath());
-                        if(empty($byte)){
-                            return back()->with('failed', 'Mohon menggunakan file yang benar!')->withInput();
-                            break;
-                        }
+                        // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
                         $uploaded = $request->file('file_support');
                         $extension = $uploaded->getClientOriginalExtension();
@@ -122,24 +115,15 @@ class TicketController extends Controller
                 try {
                     if ($request->hasFile('file_support')) {
                         $request->validate([
-                            'file_support' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG,pdf,PDF|max:5120',
-                        ], [
-                            'required' => 'Wajib diisi!',
-                            'file_support.mimes' => 'Format file wajib pdf/jpg/jpeg/png!',
-                            'file_support.max' => 'Ukuran file maksimal 5 MB!',
-                        ]);
+                            'file_support' => uploadPolicy()->rules('ticket'),
+                        ], uploadPolicy()->messages('file_support', 'ticket'));
 
                         $scanFile = scanFileForBackdoors($request->file('file_support')->getRealPath());
                         if (!empty($scanFile)) {
-                            return back()->with('failed', 'File contains malicious content, mohon menggunakan File Pendukung yang benar!')->withInput();
+                            return back()->with('failed', 'File ditolak karena berisi konten yang tidak diizinkan.')->withInput();
                         }
 
-                        // check byte
-                        $byte = magicBytes($request->file('file_support')->getRealPath());
-                        if(empty($byte)){
-                            return back()->with('failed', 'Mohon menggunakan file yang benar!')->withInput();
-                            break;
-                        }
+                        // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
                         if ($data->file_support) {
                             $filepath = $data->file_support;

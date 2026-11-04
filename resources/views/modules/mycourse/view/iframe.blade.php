@@ -1,1 +1,1 @@
-<iframe style="width: 100%; height: 70vh;" src="{{ $item->link }}?controls=0" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+<iframe style="width: 100%; height: 70vh;" src="{{ $item->link }}{{ str_contains((string) $item->link, '?') ? '&' : '?' }}controls=0" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>

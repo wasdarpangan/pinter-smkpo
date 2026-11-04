@@ -15,11 +15,23 @@ use App\Models\Quiz;
 use App\Models\Survey;
 use App\Models\CourseUser;
 use App\Models\CourseUserContent;
+use App\Services\Learning\ContentFile;
+use App\Services\Learning\VideoDuration;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DB, Storage;
 
 class MasterDataController extends Controller
 {
+    // Type of material => upload point in config/upload.php.
+    private const CONTENT_UPLOAD_POINTS = [
+        'video' => 'content_video',
+        'pdf' => 'content_pdf',
+        'ppt' => 'content_ppt',
+        'word' => 'content_word',
+    ];
+
+    private const VIDEO_DURATION_WARNING = 'Durasi video tidak dapat dibaca dari file, sehingga batas waktu minimal di server tidak berlaku untuk materi ini (peserta tetap harus memutar video hingga 90%). Gunakan file video yang valid lalu upload ulang.';
+
     public function __construct()
     {
         $this->middleware('auth-session');
@@ -72,27 +84,19 @@ class MasterDataController extends Controller
                     'title' => 'required|max:500',
                     'description' => 'required',
                     'type' => 'required',
-                    'image' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:300',
+                    'image' => uploadPolicy()->rules('course_image'),
                     'category_id' => 'required',
                     'lesson_hours' => 'nullable|numeric',
                 ], [
                     'required' => 'Wajib diisi!',
-                    'image.mimes' => 'Format file wajib jpg/jpeg/png!',
-                    'image.max' => 'Ukuran file maksimal 300 KB!',
-                ]);
+                ] + uploadPolicy()->messages('image', 'course_image'));
 
                 DB::beginTransaction();
                 try {
                     $destinationPath = null;
                     if ($request->hasFile('image')) {
 
-                        // check byte
-                        $byte = magicBytes($request->file('image')->getRealPath());
-
-                        if(empty($byte)){
-                            return back()->with('warning', 'Mohon menggunakan file yang benar!')->withInput();
-                            break;
-                        }
+                        // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
                         $uploaded = $request->file('image');
                         $extension = $uploaded->getClientOriginalExtension();
@@ -148,22 +152,14 @@ class MasterDataController extends Controller
                 try {
                     if ($request->has('image')) {
                         $request->validate([
-                            'image' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:300',
+                            'image' => uploadPolicy()->rules('course_image'),
                         ], [
                             'required' => 'Wajib diisi!',
-                            'image.mimes' => 'Format file wajib jpg/jpeg/png!',
-                            'image.max' => 'Ukuran file maksimal 300 KB!',
-                        ]);
+                        ] + uploadPolicy()->messages('image', 'course_image'));
 
                         if ($request->hasFile('image')) {
                             
-                            // check byte
-                            $byte = magicBytes($request->file('image')->getRealPath());
-
-                            if(empty($byte)){
-                                return back()->with('warning', 'Mohon menggunakan file yang benar!')->withInput();
-                                break;
-                            }
+                            // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
                             if ($data->image) {
                                 $filepath = $data->image;
@@ -226,28 +222,22 @@ class MasterDataController extends Controller
                 $data = Course::uuid($request->id);
                 if ($data->certificate_bg) {
                     $request->validate([
-                        'certificate_bg' => 'mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:5120',
-                        'certificate_sign' => 'mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:512',
+                        'certificate_bg' => uploadPolicy()->rules('certificate_bg', false),
+                        'certificate_sign' => uploadPolicy()->rules('certificate_sign', false),
                         'certificate_signer_position' => 'required',
                         'certificate_signer_name' => 'required',
                     ], [
                         'required' => 'Wajib diisi!',
-                        'mimes' => 'Format file wajib jpg/jpeg/png!',
-                        'certificate_bg.max' => 'Ukuran file maksimal 5120 KB!',
-                        'certificate_sign.max' => 'Ukuran file maksimal 512 KB!',
-                    ]);
+                    ] + uploadPolicy()->messages('certificate_bg', 'certificate_bg') + uploadPolicy()->messages('certificate_sign', 'certificate_sign'));
                 } else {
                     $request->validate([
-                        'certificate_bg' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:5120',
-                        'certificate_sign' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:512',
+                        'certificate_bg' => uploadPolicy()->rules('certificate_bg'),
+                        'certificate_sign' => uploadPolicy()->rules('certificate_sign'),
                         'certificate_signer_position' => 'required',
                         'certificate_signer_name' => 'required',
                     ], [
                         'required' => 'Wajib diisi!',
-                        'mimes' => 'Format file wajib jpg/jpeg/png!',
-                        'certificate_bg.max' => 'Ukuran file maksimal 5120 KB!',
-                        'certificate_sign.max' => 'Ukuran file maksimal 512 KB!',
-                    ]);
+                    ] + uploadPolicy()->messages('certificate_bg', 'certificate_bg') + uploadPolicy()->messages('certificate_sign', 'certificate_sign'));
                 }
 
                 if ($request->hasFile('certificate_bg')) {
@@ -587,13 +577,11 @@ class MasterDataController extends Controller
                     'title' => 'required|max:500',
                     'description' => 'required',
                     'has_quiz' => 'required',
-                    'image' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:300',
+                    'image' => uploadPolicy()->rules('sub_image'),
                     'lesson_hours' => 'nullable|numeric',
                 ], [
                     'required' => 'Wajib diisi!',
-                    'image.mimes' => 'Format file wajib jpg/jpeg/png!',
-                    'image.max' => 'Ukuran file maksimal 300 KB!',
-                ]);
+                ] + uploadPolicy()->messages('image', 'sub_image'));
 
                 DB::beginTransaction();
                 try {
@@ -654,12 +642,10 @@ class MasterDataController extends Controller
                 try {
                     if ($request->has('image')) {
                         $request->validate([
-                            'image' => 'required|mimes:jpg,JPG,jpeg,JPEG,png,PNG|max:300',
+                            'image' => uploadPolicy()->rules('sub_image'),
                         ], [
                             'required' => 'Wajib diisi!',
-                            'image.mimes' => 'Format file wajib jpg/jpeg/png!',
-                            'image.max' => 'Ukuran file maksimal 300 KB!',
-                        ]);
+                        ] + uploadPolicy()->messages('image', 'sub_image'));
 
                         if ($request->hasFile('image')) {
                             if ($data->image) {
@@ -776,6 +762,7 @@ class MasterDataController extends Controller
                     $file_size = null;
                     $file_type = null;
                     $duration_iframe = null;
+                    $duration_video = null;
                     $link = null;
 
                     if ($request->type == 'iframe') {
@@ -789,77 +776,24 @@ class MasterDataController extends Controller
                         $duration_iframe = ($request->duration_iframe * 60);
                         $link = $request->link;
                     } else {
-                        $request->validate([
-                            'file' => 'required|max:50000',
-                        ], [
-                            'file.required' => 'Wajib diisi!',
-                            'file.max' => 'Ukuran file maksimal 50 MB!',
-                        ]);
-
-                        switch ($request->type) {
-                            case 'video':
-                                $validator = Validator::make($request->all(), [
-                                    'file' => 'required|mimes:mp4,mkv,avi',
-                                ], [
-                                    'file.mimes' => 'Format file wajib mp4/mkv/avi!',
-                                ]);
-                                break;
-
-                            case 'pdf':
-                                $validator = Validator::make($request->all(), [
-                                    'file' => 'mimes:pdf,PDF',
-                                ], [
-                                    'file.mimes' => 'Format file wajib pdf!',
-                                ]);
-                                break;
-
-                            case 'ppt':
-                                $validator = Validator::make($request->all(), [
-                                    'file' => 'mimes:pptx,ppt',
-                                ], [
-                                    'file.mimes' => 'Format file wajib ppt/pptx!',
-                                ]);
-                                break;
-
-                            case 'word':
-                                $validator = Validator::make($request->all(), [
-                                    'file' => 'mimes:docx,doc',
-                                ], [
-                                    'file.mimes' => 'Format file wajib doc/docx!',
-                                ]);
-                                break;
-                            
-                            default: abort(404); break;
-                        }
-
+                        // Format and size follow Pengaturan -> Batas Upload per type of material.
+                        $point = self::CONTENT_UPLOAD_POINTS[$request->type] ?? abort(404);
+                        $validator = Validator::make($request->all(), [
+                            'file' => uploadPolicy()->rules($point),
+                        ], uploadPolicy()->messages('file', $point));
                         if ($validator->fails()) {
+                            DB::rollBack();
                             $input_error = e($validator->errors()->first());
                             return back()->with('failed', $input_error)->withInput();
                         }
 
-                        if ($request->hasFile('file')) {
-
-                            // check byte
-                            $byte = magicBytes($request->file('file')->getRealPath());
-
-                            if(empty($byte)){
-                                return back()->with('warning', 'Mohon menggunakan file yang benar!')->withInput();
-                                break;
-                            }
-
-                            $uploaded = $request->file('file');
-                            $extension = $uploaded->getClientOriginalExtension();
-
-                            $exp = explode('-', Str::uuid()->toString());
-                            $filename = pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME);
-                            $filename = $exp[0].'-'.Str::slug($filename).'.'.$extension;
-                            $destinationPath = 'course/content/'.$filename;
-                            $file_size = $uploaded->getSize();
-                            $file_type = $uploaded->extension();
-
-                            Storage::put($destinationPath, file_get_contents($request->file('file')->getRealPath()));
-                        } else {
-                            return back()->with('failed', 'Tidak ada file yang diunggah!')->withInput();
+                        // The file signature is checked by the validation above.
+                        $uploaded = $request->file('file');
+                        $destinationPath = app(ContentFile::class)->store($uploaded);
+                        $file_size = $uploaded->getSize();
+                        $file_type = $uploaded->extension();
+                        if ($request->type == 'video') {
+                            $duration_video = app(VideoDuration::class)->ofMaterial($destinationPath);
                         }
                     }
 
@@ -873,11 +807,16 @@ class MasterDataController extends Controller
                         'file_size' => $file_size,
                         'file_type' => $file_type,
                         'duration_iframe' => $duration_iframe,
+                        'duration_video' => $duration_video,
                         'link' => $link,
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil disimpan.');
+                    $response = redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil disimpan.');
+                    if ($request->type == 'video' && !$duration_video) {
+                        $response->with('warning', self::VIDEO_DURATION_WARNING);
+                    }
+                    return $response;
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -910,6 +849,7 @@ class MasterDataController extends Controller
                     $file_size = null;
                     $file_type = null;
                     $duration_iframe = null;
+                    $duration_video = null;
                     $link = null;
 
                     if ($request->type == 'iframe') {
@@ -920,13 +860,7 @@ class MasterDataController extends Controller
                             'required' => 'Wajib diisi!',
                         ]);
 
-                        if ($data->file) {
-                            $filepath = $data->file;
-                            $file_exist = Storage::exists($filepath);
-                            if ($file_exist) {
-                                Storage::delete($filepath);
-                            }  
-                        }
+                        app(ContentFile::class)->delete($data->file);
 
                         $duration_iframe = ($request->duration_iframe * 60);
                         $link = $request->link;
@@ -934,82 +868,31 @@ class MasterDataController extends Controller
                         $destinationPath = $data->file;
                         $file_size = $data->file_size;
                         $file_type = $data->file_type;
+                        $duration_video = $data->duration_video;
 
                         if ($request->hasFile('file')) {
-                            $request->validate([
-                                'file' => 'max:50000',
-                            ], [
-                                'file.max' => 'Ukuran file maksimal 50 MB!',
-                            ]);
-
-                            switch ($request->type) {
-                                case 'video':
-                                    $validator = Validator::make($request->all(), [
-                                        'file' => 'required|mimes:mp4,mkv,avi',
-                                    ], [
-                                        'file.mimes' => 'Format file wajib mp4/mkv/avi!',
-                                    ]);
-                                    break;
-
-                                case 'pdf':
-                                    $validator = Validator::make($request->all(), [
-                                        'file' => 'mimes:pdf,PDF',
-                                    ], [
-                                        'file.mimes' => 'Format file wajib pdf!',
-                                    ]);
-                                    break;
-
-                                case 'ppt':
-                                    $validator = Validator::make($request->all(), [
-                                        'file' => 'mimes:pptx,ppt',
-                                    ], [
-                                        'file.mimes' => 'Format file wajib ppt/pptx!',
-                                    ]);
-                                    break;
-
-                                case 'word':
-                                    $validator = Validator::make($request->all(), [
-                                        'file' => 'mimes:docx,doc',
-                                    ], [
-                                        'file.mimes' => 'Format file wajib doc/docx!',
-                                    ]);
-                                    break;
-                                
-                                default: abort(404); break;
-                            }
-
+                            $point = self::CONTENT_UPLOAD_POINTS[$request->type] ?? abort(404);
+                            $validator = Validator::make($request->all(), [
+                                'file' => uploadPolicy()->rules($point),
+                            ], uploadPolicy()->messages('file', $point));
                             if ($validator->fails()) {
+                                DB::rollBack();
                                 $input_error = e($validator->errors()->first());
                                 return back()->with('failed', $input_error)->withInput();
                             }
 
-                            // check byte
-                            $byte = magicBytes($request->file('file')->getRealPath());
-
-                            if(empty($byte)){
-                                return back()->with('warning', 'Mohon menggunakan file yang benar!')->withInput();
-                                break;
-                            }
-
-                            if ($data->file) {
-                                $filepath = $data->file;
-                                $file_exist = Storage::exists($filepath);
-                                if ($file_exist) {
-                                    Storage::delete($filepath);
-                                }  
-                            }
+                            app(ContentFile::class)->delete($data->file);
 
                             $uploaded = $request->file('file');
-                            $extension = $uploaded->getClientOriginalExtension();
-
-                            $exp = explode('-', Str::uuid()->toString());
-                            $filename = pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME);
-                            $filename = $exp[0].'-'.Str::slug($filename).'.'.$extension;
-                            $destinationPath = 'course/content/'.$filename;
+                            $destinationPath = app(ContentFile::class)->store($uploaded);
                             $file_size = $uploaded->getSize();
                             $file_type = $uploaded->extension();
-
-                            Storage::put($destinationPath, file_get_contents($request->file('file')->getRealPath()));
+                            $duration_video = null;
+                        }
+                        if ($request->type == 'video') {
+                            $duration_video = $duration_video ?: app(VideoDuration::class)->ofMaterial($destinationPath);
+                        } else {
+                            $duration_video = null;
                         }
                     }
 
@@ -1021,6 +904,7 @@ class MasterDataController extends Controller
                     $data->file_size = $file_size;
                     $data->file_type = $file_type;
                     $data->duration_iframe = $duration_iframe;
+                    $data->duration_video = $duration_video;
                     $data->link = $link;
                     $data->updated_by = session('id');
                     $data->save();
@@ -1035,15 +919,29 @@ class MasterDataController extends Controller
                         'file_size' => $file_size,
                         'file_type' => $file_type,
                         'duration_iframe' => $duration_iframe,
+                        'duration_video' => $duration_video,
                         'link' => $link,
                         'updated_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
+                    $response = redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
+                    if ($request->type == 'video' && !$duration_video) {
+                        $response->with('warning', self::VIDEO_DURATION_WARNING);
+                    }
+                    return $response;
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
                 }
+                break;
+
+            case 'file':
+                // Material files are private: admins open them through this route.
+                $data = Content::uuid($request->id);
+                if ((string) $data->course_id !== (string) $course->id) {
+                    abort(404);
+                }
+                return app(ContentFile::class)->response($data->file);
                 break;
 
             case 'detail':
@@ -1145,12 +1043,9 @@ class MasterDataController extends Controller
                         ]);
 
                         if ($request->hasFile('file')) {
-                            // check byte
-                            $byte = magicBytes($request->file('file')->getRealPath());
-
-                            if(empty($byte)){
-                                return back()->with('warning', 'Mohon menggunakan file yang benar!')->withInput();
-                                break;
+                            $questionFile = $request->file('file')->getRealPath();
+                            if (!\App\Rules\AllowedUpload::contentMatchesAny($questionFile, ['mp4', 'mkv', 'avi', 'pdf', 'ppt', 'pptx', 'doc', 'docx']) || \App\Rules\AllowedUpload::containsPhpTag($questionFile)) {
+                                return back()->with('warning', 'File ditolak karena isinya tidak sesuai format yang diizinkan (video/pdf/ppt/pptx/doc/docx).')->withInput();
                             }
                             
                             $uploaded = $request->file('file');
@@ -1245,12 +1140,9 @@ class MasterDataController extends Controller
                                 'file.max' => 'Ukuran file maksimal 20 MB!',
                             ]);
 
-                            // check byte
-                            $byte = magicBytes($request->file('file')->getRealPath());
-
-                            if(empty($byte)){
-                                return back()->with('warning', 'Mohon menggunakan file yang benar!')->withInput();
-                                break;
+                            $questionFile = $request->file('file')->getRealPath();
+                            if (!\App\Rules\AllowedUpload::contentMatchesAny($questionFile, ['mp4', 'mkv', 'avi', 'pdf', 'ppt', 'pptx', 'doc', 'docx']) || \App\Rules\AllowedUpload::containsPhpTag($questionFile)) {
+                                return back()->with('warning', 'File ditolak karena isinya tidak sesuai format yang diizinkan (video/pdf/ppt/pptx/doc/docx).')->withInput();
                             }
 
                             if ($data->file) {
@@ -1315,10 +1207,10 @@ class MasterDataController extends Controller
                 ini_set('max_execution_time', 7200); // 120 menit
 
                 $request->validate([
-                    'excel' => 'required|mimes:xlsx',
+                    'excel' => uploadPolicy()->rules('question_excel'),
                 ], [
                     'excel.required' => 'File excel harus dipilih!',
-                ]);
+                ] + uploadPolicy()->messages('excel', 'question_excel'));
 
                 $file = $request->file('excel');
                 $filename = session('id').'-'.date('YmdHis').'-'. $file->getClientOriginalName();

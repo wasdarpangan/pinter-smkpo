@@ -239,6 +239,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/watzap/index') }}" class="sub_menu--link {{ Active::check('setting/watzap', true) }}">Whatsapp</a>
                                 </li>
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('setting/upload/index') }}" class="sub_menu--link {{ Active::check('setting/upload', true) }}">Batas Upload</a>
+                                </li>
                                 <!-- <li class="sub_menu--item">
                                     <a href="{{ url('setting/role/index') }}" class="sub_menu--link {{ Active::check('setting/role', true) }}">Role</a>
                                 </li> -->
@@ -319,6 +322,7 @@
     <script src="{{ asset('asse/js/plugins/sweetalert/sweetalert.min.js') }}"></script>
     <script src="{{ asset('asse/js/night-mode.js') }}"></script>
     <script src="{{ asset('js/app.js') }}"></script>
+    <script src="{{ asset('js/upload-limit.js') }}"></script>
     <script src="{{ asset('js/jquery.pulsate.min.js') }}"></script>
     <script type="text/javascript">
                 
