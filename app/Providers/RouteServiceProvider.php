@@ -113,6 +113,11 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(config('rate_limit.otp_verify_per_minute'))->by($request->ip());
         });
 
+        // Public landing page: a loose per-IP limit (config/rate_limit.php).
+        RateLimiter::for('landing', function (Request $request) {
+            return Limit::perMinute(config('rate_limit.landing_per_minute'))->by('landing:'.$request->ip());
+        });
+
         // List pages: only GET requests that carry a search/filter value count.
         RateLimiter::for('search', function (Request $request) {
             if (!$request->isMethod('GET')) {

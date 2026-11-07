@@ -84,7 +84,7 @@ class OtpFlowTest extends TestCase
         $user = $this->user(['status' => 'Pengajuan']);
 
         $this->post('/login', ['username' => $user->email, 'password' => 'Salah#123'])
-            ->assertRedirect('/')
+            ->assertRedirect('/login')
             ->assertSessionHas('failed', 'Email/No WA dan Password tidak sesuai!');
         $this->assertNull(session('tmp_id'));
     }
@@ -203,7 +203,7 @@ class OtpFlowTest extends TestCase
                 'password' => 'Baru#1234',
                 'password_confirmation' => 'Baru#1234',
             ]))
-            ->assertRedirect('/');
+            ->assertRedirect('/login');
 
         $this->assertFalse(Hash::check('Baru#1234', $victim->fresh()->password));
         $this->assertTrue(Hash::check('Baru#1234', $requester->fresh()->password));
@@ -333,7 +333,7 @@ class OtpFlowTest extends TestCase
         $this->post('/password/send_otp', $this->payload(['phone_number' => $user->phone_number]));
         $code = $this->otp()->issue($user->fresh(), OtpService::PURPOSE_RESET_PASSWORD);
 
-        $this->resetAttempt($code)->assertRedirect('/');
+        $this->resetAttempt($code)->assertRedirect('/login');
 
         $this->assertNull(session('reset_phone'));
         $this->assertNull(session(ResetPasswordController::SESSION_REQUESTED_AT));
@@ -356,7 +356,7 @@ class OtpFlowTest extends TestCase
     {
         $user = $this->user(['status' => 'Aktif']);
 
-        $this->post('/login', ['username' => $user->email, 'password' => 'Salah#123'])->assertRedirect('/');
+        $this->post('/login', ['username' => $user->email, 'password' => 'Salah#123'])->assertRedirect('/login');
 
         $oldInput = session('_old_input');
         $this->assertIsArray($oldInput);

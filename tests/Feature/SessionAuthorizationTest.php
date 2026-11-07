@@ -71,7 +71,7 @@ class SessionAuthorizationTest extends TestCase
         $user->forceFill(['status' => 'Tidak Aktif'])->save();
 
         $session->get('/profile/index')
-            ->assertRedirect('/')
+            ->assertRedirect('/login')
             ->assertSessionHas('failed', 'Akun Anda sudah tidak aktif. Silakan hubungi administrator.');
         $this->assertFalse(session()->has('id'));
     }
@@ -83,7 +83,7 @@ class SessionAuthorizationTest extends TestCase
 
         $user->forceFill(['deleted_at' => now()])->save();
 
-        $session->get('/management/user/index')->assertRedirect('/');
+        $session->get('/management/user/index')->assertRedirect('/login');
         $this->assertFalse(session()->has('id'));
     }
 
@@ -119,7 +119,7 @@ class SessionAuthorizationTest extends TestCase
         $admin->forceFill($change)->save();
 
         $session->get('/profile/index')
-            ->assertRedirect('/')
+            ->assertRedirect('/login')
             ->assertSessionHas('failed', 'Akun admin tidak aktif. Silakan login kembali.');
         $this->assertFalse(session()->has('id'));
     }

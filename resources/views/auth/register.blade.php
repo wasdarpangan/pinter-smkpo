@@ -250,7 +250,7 @@
                 <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Kirim</button>
             </div>
         {{ html()->closeModelForm() }}
-        <p class="mb-0 mt-30">Sudah memiliki akun? <a href="{{ url('/') }}">Masuk</a></p>
+        <p class="mb-0 mt-30">Sudah memiliki akun? <a href="{{ url('login') }}">Masuk</a></p>
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
 </div>

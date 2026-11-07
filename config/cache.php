@@ -107,4 +107,17 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Landing Page Fallback Store
+    |--------------------------------------------------------------------------
+    |
+    | Local store that keeps the landing page statistics for a few minutes
+    | while Redis is unavailable (App\Services\Landing\LandingStatistics).
+    | Independent of CACHE_DRIVER on purpose: it must not depend on Redis.
+    |
+    */
+
+    'landing_fallback_store' => 'file',
+
 ];

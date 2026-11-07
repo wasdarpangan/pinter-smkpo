@@ -369,7 +369,7 @@ class UserDataRetentionTest extends TestCase
         $user = $this->pending(31, ['password' => bcrypt('Rahasia#1')]);
 
         $this->post('/login', ['username' => $user->email, 'password' => 'Rahasia#1'])
-            ->assertRedirect('/')
+            ->assertRedirect('/login')
             ->assertSessionHas('failed');
 
         $this->assertNull(User::find($user->id));

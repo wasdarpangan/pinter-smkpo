@@ -19,13 +19,13 @@ class AuthSession
     {
         if (!Session::has('id')) {
             Session::flush();
-            return redirect('/');
+            return redirect('login');
         }
 
         $user = User::whereKey(Session::get('id'))->first();
         if (!$user) {
             Session::flush();
-            return redirect('/');
+            return redirect('login');
         }
 
         // After a password reset the user's session_version changes, so every
@@ -37,7 +37,7 @@ class AuthSession
             Session::put('session_version', (int) $user->session_version);
         } elseif ((int) $user->session_version !== (int) $sessionVersion) {
             Session::flush();
-            return redirect('/')->with('failed', 'Sesi Anda sudah berakhir karena perubahan kredensial akun. Silakan login kembali.');
+            return redirect('login')->with('failed', 'Sesi Anda sudah berakhir karena perubahan kredensial akun. Silakan login kembali.');
         }
 
         // Authorisation follows the account as it is now, not as it was at login:
@@ -57,13 +57,13 @@ class AuthSession
 
             if (!$adminStillActive) {
                 Session::flush();
-                return redirect('/')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
+                return redirect('login')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
             }
         }
 
         if (!$impersonating && ($user->status !== 'Aktif' || !is_null($user->deleted_at))) {
             Session::flush();
-            return redirect('/')->with('failed', 'Akun Anda sudah tidak aktif. Silakan hubungi administrator.');
+            return redirect('login')->with('failed', 'Akun Anda sudah tidak aktif. Silakan hubungi administrator.');
         }
 
         if (Session::get('role') !== $user->role) {

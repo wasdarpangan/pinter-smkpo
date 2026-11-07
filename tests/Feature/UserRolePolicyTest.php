@@ -366,7 +366,7 @@ class UserRolePolicyTest extends TestCase
 
         app(\App\Services\Privacy\UserDataEraser::class)->anonymize($participant);
 
-        $session->get('/profile/index')->assertRedirect('/');
+        $session->get('/profile/index')->assertRedirect('/login');
         $this->assertNull(session('id'));
         $this->assertNotNull($superAdmin);
     }

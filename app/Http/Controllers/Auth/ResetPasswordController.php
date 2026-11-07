@@ -120,7 +120,7 @@ class ResetPasswordController extends Controller
                     ->with('success', 'Password Anda berhasil direset. Pendaftaran Anda belum selesai, silakan lanjutkan verifikasi.');
             }
 
-            return redirect('/')->with('success', 'Password Anda berhasil direset, silahkan Login dengan password yang baru.');
+            return redirect('login')->with('success', 'Password Anda berhasil direset, silahkan Login dengan password yang baru.');
         }
 
         return back()->with('failed', $this->failureMessage($phoneNumber))->withInput(getSafeInput($request));

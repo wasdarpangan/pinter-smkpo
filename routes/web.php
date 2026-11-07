@@ -4,7 +4,8 @@ use Illuminate\Support\Facades\Route;
 
 Auth::routes(['verify' => true]);
 
-Route::get('/', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
+// Public landing page; the login form itself lives at /login.
+Route::get('/', [App\Http\Controllers\LandingController::class, 'index'])->name('landing')->middleware('throttle:landing');
 Route::get('login', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
 Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login');
 Route::get('logout', [App\Http\Controllers\Auth\LoginController::class, 'logout']);

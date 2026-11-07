@@ -71,8 +71,8 @@ class EventManagementTest extends TestCase
 
     public function test_guest_is_redirected_to_login()
     {
-        $this->get('/master/event/index')->assertRedirect('/');
-        $this->get('/event/index')->assertRedirect('/');
+        $this->get('/master/event/index')->assertRedirect('/login');
+        $this->get('/event/index')->assertRedirect('/login');
     }
 
     public function test_participant_cannot_manage_events_but_can_view_the_calendar()

@@ -72,7 +72,7 @@ class SessionInvalidationTest extends TestCase
                 'password_confirmation' => 'Baru#1234',
                 'g-recaptcha-response' => 'stub',
             ])
-            ->assertRedirect('/');
+            ->assertRedirect('/login');
 
         $user = $user->fresh();
         $this->assertSame(2, (int) $user->session_version);
@@ -80,7 +80,7 @@ class SessionInvalidationTest extends TestCase
         // The old session no longer matches and is sent back to the login page.
         $this->withSession(['id' => $user->id, 'session_version' => 1])
             ->get('/get/device-wa')
-            ->assertRedirect('/')
+            ->assertRedirect('/login')
             ->assertSessionHas('failed', 'Sesi Anda sudah berakhir karena perubahan kredensial akun. Silakan login kembali.');
 
         // A session with the new version keeps working.
@@ -99,7 +99,7 @@ class SessionInvalidationTest extends TestCase
                 'password_confirmation' => 'Baru#1234',
                 'g-recaptcha-response' => 'stub',
             ])
-            ->assertRedirect('/');
+            ->assertRedirect('/login');
 
         $user = $user->fresh();
         $this->assertNotSame('token-lama', $user->remember_token);
@@ -119,6 +119,6 @@ class SessionInvalidationTest extends TestCase
 
     public function test_request_without_a_session_is_rejected()
     {
-        $this->protectedPage()->assertRedirect('/');
+        $this->protectedPage()->assertRedirect('/login');
     }
 }

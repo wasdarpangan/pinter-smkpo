@@ -177,7 +177,7 @@ class OtpServiceTest extends TestCase
 
         $this->withSession(['reset_phone' => $user->phone_number])
             ->post('/password/update_otp', $payload)
-            ->assertRedirect('/');
+            ->assertRedirect('/login');
         $this->assertTrue(Hash::check('Baru#1234', $user->fresh()->password));
         $this->assertNull($user->fresh()->otp_hash);
     }

@@ -246,12 +246,12 @@ class TermsConsentTest extends TestCase
 
         $this->actingAs($user)->loggedInAs($user)
             ->get('/file-sharing-pinter-smpko')
-            ->assertRedirect('/');
+            ->assertRedirect('/login');
     }
 
     public function test_guests_cannot_open_the_consent_page()
     {
-        $this->get('/persetujuan-syarat-ketentuan')->assertRedirect('/');
-        $this->post('/persetujuan-syarat-ketentuan', ['terms' => '1'])->assertRedirect('/');
+        $this->get('/persetujuan-syarat-ketentuan')->assertRedirect('/login');
+        $this->post('/persetujuan-syarat-ketentuan', ['terms' => '1'])->assertRedirect('/login');
     }
 }

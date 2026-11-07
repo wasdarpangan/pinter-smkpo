@@ -59,17 +59,25 @@ class AppSettingCache
         return is_array($value) ? $value : null;
     }
 
-    public function put(string $name, array $value): void
+    /**
+     * @return bool true only when Redis actually stored the entry; false when no
+     *              Redis answers or the write was refused (e.g. out of memory)
+     */
+    public function put(string $name, array $value): bool
     {
         $connection = $this->connection();
         if ($connection === null) {
-            return;
+            return false;
         }
 
         try {
             Redis::connection($connection)->set($this->key($name), Crypt::encryptString(json_encode($value)), 'EX', self::TTL);
+
+            return true;
         } catch (\Throwable $throwable) {
             $this->logFailure('set', $connection, $throwable);
+
+            return false;
         }
     }
 

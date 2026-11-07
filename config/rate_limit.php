@@ -29,4 +29,8 @@ return [
     // Search/filter requests on list pages, per logged-in account (per IP when
     // there is no session). Opening a page or paging without a filter is not counted.
     'search_per_minute' => (int) env('RATE_LIMIT_SEARCH_PER_MINUTE') ?: 60,
+
+    // Public landing page ("/"), per IP. Kept loose because many visitors can
+    // share one office network; it only stops a single client hammering the page.
+    'landing_per_minute' => (int) env('RATE_LIMIT_LANDING_PER_MINUTE') ?: 120,
 ];

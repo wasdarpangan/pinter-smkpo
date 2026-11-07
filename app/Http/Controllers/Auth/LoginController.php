@@ -67,7 +67,7 @@ class LoginController extends Controller
 
         if ($error) {
             // getSafeInput() keeps the password out of the flashed input.
-            return redirect('/')->with('failed', 'Email/No WA dan Password tidak sesuai!')->withInput(getSafeInput($request));
+            return redirect('login')->with('failed', 'Email/No WA dan Password tidak sesuai!')->withInput(getSafeInput($request));
         } else {
             return static::putSessionLogin($user);
         }
@@ -143,7 +143,7 @@ class LoginController extends Controller
             && hash_equals($expectedToken, (string) $request->token);
 
         if (!$isSameSession) {
-            return redirect('/')->with('failed', 'Permintaan kembali ke akun admin tidak valid.');
+            return redirect('login')->with('failed', 'Permintaan kembali ke akun admin tidak valid.');
         }
 
         // The admin account must still be active and still have an admin role.
@@ -156,7 +156,7 @@ class LoginController extends Controller
         if (!$admin) {
             Session::flush();
             Auth::logout();
-            return redirect('/')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
+            return redirect('login')->with('failed', 'Akun admin tidak aktif. Silakan login kembali.');
         }
 
         $impersonatedId = session('id');
@@ -165,7 +165,7 @@ class LoginController extends Controller
         $this->putSession($admin);
         addToLog('Selesai login sebagai pengguna '.$impersonatedId.', kembali ke akun admin');
 
-        return redirect(url('/'));
+        return redirect('dashboard');
     }
 
     public function logout(Request $request)
@@ -173,6 +173,6 @@ class LoginController extends Controller
         addToLog('Logout Aplikasi');
         Session::flush();
         Auth::logout();
-        return redirect('/');
+        return redirect('login');
     }
 }

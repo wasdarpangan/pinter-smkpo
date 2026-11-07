@@ -120,7 +120,7 @@ class PendingRegistrationPasswordResetTest extends TestCase
         $code = app(OtpService::class)->issue($user, OtpService::PURPOSE_RESET_PASSWORD);
 
         $this->resetWithCode($user, $code)
-            ->assertRedirect('/')
+            ->assertRedirect('/login')
             ->assertSessionHas('success', 'Password Anda berhasil direset, silahkan Login dengan password yang baru.');
 
         $this->assertFalse(session()->has('tmp_id'));
