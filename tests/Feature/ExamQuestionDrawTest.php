@@ -356,6 +356,46 @@ class ExamQuestionDrawTest extends TestCase
         return new \Illuminate\Http\UploadedFile($path, 'format-soal.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
     }
 
+    public function test_question_upload_never_keeps_a_copy_of_the_excel_on_a_disk()
+    {
+        // The question bank holds the answer keys; a copy on the public disk could be
+        // downloaded through /storage without logging in.
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $course = Course::forceCreate(['title' => 'Kursus Upload', 'type' => 'One', 'order' => 1]);
+        $admin = $this->user('Super Admin');
+
+        $this->as($admin)->post('/master/course/'.$course->id.'/question/upload', ['course_id' => $course->id, 'excel' => $this->uploadFile(['Soal satu', 'Soal dua'])])
+            ->assertSessionHas('success');
+
+        $this->assertSame(2, Question::where('course_id', $course->id)->count());
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('public')->allFiles());
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles());
+    }
+
+    public function test_unreadable_question_excel_is_rejected_without_leaving_a_copy()
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $course = Course::forceCreate(['title' => 'Kursus Upload', 'type' => 'One', 'order' => 1]);
+        $admin = $this->user('Super Admin');
+
+        // A ZIP archive with the .xlsx name passes the type check but is not a workbook.
+        $path = tempnam(sys_get_temp_dir(), 'soal').'.xlsx';
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::CREATE);
+        $zip->addFromString('bukan-excel.txt', 'isi');
+        $zip->close();
+        $file = new \Illuminate\Http\UploadedFile($path, 'format-soal.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->as($admin)->post('/master/course/'.$course->id.'/question/upload', ['course_id' => $course->id, 'excel' => $file])
+            ->assertSessionHas('failed', fn ($m) => str_contains($m, 'File Excel tidak dapat dibaca'));
+
+        $this->assertSame(0, Question::where('course_id', $course->id)->count());
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('public')->allFiles());
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles());
+    }
+
     public function test_upload_rejects_questions_with_the_same_text()
     {
         $course = Course::forceCreate(['title' => 'Kursus Upload', 'type' => 'One', 'order' => 1]);
@@ -378,7 +418,12 @@ class ExamQuestionDrawTest extends TestCase
     {
         // Pre Test 10 + 2 x Post Test 10 = 30 unique questions needed.
         $course = $this->course(29);
-        $course->forceFill(['certificate_bg' => 'certificate/bg.png'])->save();
+        // Background and signature specimen must both exist in storage (CertificateAssets).
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('certificate/bg.png', 'bg');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('course/certificate/sign.png', 'ttd');
+        $course->forceFill(['certificate_bg' => 'certificate/bg.png', 'certificate_sign' => 'course/certificate/sign.png'])->save();
         \App\Models\Content::forceCreate(['course_id' => $course->id, 'title' => 'Materi', 'order' => 1]);
         \App\Models\Survey::forceCreate(['course_id' => $course->id, 'label' => 'Survei', 'order' => 1]);
         $admin = $this->user('Super Admin');

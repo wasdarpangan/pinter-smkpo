@@ -1,4 +1,4 @@
-# Application image for PINTER SMKPO (Laravel 13, PHP 8.4).
+# Application image for PINTER SMKPO (Laravel 13, PHP 8.4, PHP-FPM).
 #
 # Never baked into the image (provided at runtime instead):
 #   - .env (secrets): mounted read-only, see docker-compose.yml
@@ -41,7 +41,15 @@ RUN { \
         echo 'memory_limit = 256M'; \
         echo 'expose_php = Off'; \
         echo 'session.upload_progress.enabled = 0'; \
+        echo 'display_errors = Off'; \
+        echo 'log_errors = On'; \
     } > /usr/local/etc/php/conf.d/zz-pinter-smkpo.ini
+
+# PHP-FPM pool (unix socket, process limits) used behind Nginx in docker-compose.yml.
+# /run/php-fpm holds the socket; docker-compose.yml mounts a volume there that is
+# initialised from this directory (writable for the host user the app runs as).
+COPY docker/php-fpm/zz-pinter-smkpo.conf /usr/local/etc/php-fpm.d/zz-pinter-smkpo.conf
+RUN mkdir -p /run/php-fpm && chmod 0777 /run/php-fpm
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 
@@ -78,5 +86,9 @@ LABEL org.opencontainers.image.title="pinter-smkpo"
 
 EXPOSE 80
 
-# server.php routes every non-file request to public/index.php (same as `php artisan serve`).
+# Default command: PHP built-in server on port 80, kept for workflows that run this
+# image on its own (build_stg_image.yml / deploy_stg_image.yml). server.php routes
+# every non-file request to public/index.php (same as `php artisan serve`).
+# docker-compose.yml overrides it with `php-fpm` behind Nginx (service "web"),
+# which is the setup to use for production.
 CMD ["php", "-S", "0.0.0.0:80", "-t", "public", "server.php"]

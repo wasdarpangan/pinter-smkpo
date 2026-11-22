@@ -8,7 +8,7 @@ use Maatwebsite\Excel\Concerns\FromView;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use App\Exports\FormulaSafeValueBinder;
 
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -17,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
 
-class DataCertificateExport extends DefaultValueBinder implements FromView, WithCustomValueBinder, WithStyles, WithEvents
+class DataCertificateExport extends FormulaSafeValueBinder implements FromView, WithCustomValueBinder, WithStyles, WithEvents
 {
     public function __construct($items)
     {

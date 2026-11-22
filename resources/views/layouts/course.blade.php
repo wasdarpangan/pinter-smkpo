@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
     <head>
         <meta charset="utf-8">
@@ -9,6 +9,7 @@
         <meta name="keywords" content="Wasdar, PO, Pangan Olahan, BPOM">
         <meta name="author" content="Direktorat Pengawasan Peredaran Pangan Olahan BPOM">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @include('partials.seo_noindex')
         <title>{{ config('app.name') }} - @yield('title')</title>
         
         <!-- Favicon Icon -->
@@ -32,29 +33,29 @@
         <link href="{{ asset('asse/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
         <link rel="stylesheet" type="text/css" href="{{ asset('asse/vendor/semantic/semantic.min.css') }}">	
         <link href="{{ asset('asse/css/plugins/sweetalert/sweetalert.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/theme.css') }}" rel="stylesheet">
 
         @yield('css')
         
     </head>
 
-<body id="bodyApp">
+{{-- Class "thm" turns on the global theme layer (public/css/theme.css); redesigned pages opt out with @section('redesigned', 'true'). --}}
+<body id="bodyApp" class="{{ $__env->hasSection('redesigned') ? '' : 'thm' }}">
     <!-- Header Start -->
-	<header class="header clearfix">
-		<div class="container">
-			<div class="row">
-				<div class="col-12">
-					<div class="back_link">
-						<a href="{{url('mycourse/index')}}" class="hde151" title="Kembali ke Pelatihan Saya">Kembali ke Pelatihan Saya</a>
-						<a href="{{url('mycourse/index')}}" class="hde152" title="Kembali ke Pelatihan Saya">Pelatihan Saya</a>
-					</div>
-					<div class="ml_item">
-						<div class="main_logo_course main_logo15" id="logo">
-							<a href="{{url('/')}}"><img src="{{ asset('img/smkpo.png') }}" height="40px" alt=""></a>
-							<a href="{{url('/')}}"><img class="logo-inverse" src="{{ asset('img/smkpo.png') }}" height="40px" alt=""></a>
-						</div>				
-					</div>				
-					<div class="header_right pr-0">
-						<ul>				
+	{{-- One row: back to Pelatihan Saya (left), logo (centre), account menu (right). --}}
+	<header class="header clearfix thm-course-header">
+		<div class="container thm-course-header__bar">
+			<a href="{{url('mycourse/index')}}" class="thm-course-header__back">
+				<i class="uil uil-arrow-left" aria-hidden="true"></i>
+				<span class="thm-course-header__back-long">Kembali ke Pelatihan Saya</span>
+				<span class="thm-course-header__back-short">Pelatihan Saya</span>
+			</a>
+			<a href="{{url('/')}}" class="thm-course-header__logo" aria-label="{{ config('app.name') }} - beranda">
+				<img src="{{ asset('img/smkpo.png') }}" height="40" alt="">
+			</a>
+			<div class="header_right thm-course-header__account">
+				<ul>
 							<li class="ui top right pointing dropdown">
 								<a href="#" class="opts_account">
 									<img src="{{ getProfilePhotoPath() }}" alt="">
@@ -84,43 +85,21 @@
                                         </a>
                                     </div>
                                     <a href="{{ url('profile/index') }}" class="item channel_item">Profil Saya</a>
-                                    <a href="{{ url('logout') }}" class="item channel_item">Keluar</a>
+                                    <a href="#" class="item channel_item" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">Keluar</a>
+                                    {{ html()->form('POST', url('logout'))->id('logout-form')->style('display: none')->open() }}{{ html()->form()->close() }}
 								</div>
 							</li>
-						</ul>
-					</div>		
-				</div>		
+				</ul>
 			</div>
 		</div>
 	</header>
 	<!-- Header End -->    
     <!-- Body Start -->
-	<div class="wrapper _bg4586 _new89">	
-        @yield('content')	
-
-        <footer class="footer mt-30">
-            <div class="container-fluid">
-                <div style="padding: 20px 0;">
-                    <div class="row">
-                        <div class="col-md-8">
-                            <ul class="fotb_left">
-                                <li>
-                                    <a href="{{ url('/') }}">
-                                        <div class="footer_logo">
-                                            <img src="{{ asset('asse/images/bpom-white.png') }}" alt="">
-                                        </div>
-                                    </a>
-                                </li>
-                                <li>
-                                    <p>© <script>document.write(new Date().getFullYear())</script> <a href="https://peredaranpangan.pom.go.id/" target="_blank" class="text-white"><strong>Direktorat Pengawasan Peredaran Pangan Olahan BPOM</strong></a>. All Rights Reserved.</p>
-                                    <p class="mt-1"><a href="{{ url('syarat-ketentuan') }}" target="_blank" rel="noopener" class="text-white">Syarat &amp; Ketentuan</a> &middot; <a href="{{ url('kebijakan-privasi') }}" target="_blank" rel="noopener" class="text-white">Kebijakan Privasi</a></p>
-                                </li>
-                            </ul>
-                        </div>                    
-                    </div>
-                </div>
-            </div>
-        </footer>	
+	<div class="wrapper _bg4586 _new89 thm-c app-shell">
+        <div class="app-shell__main">
+            @yield('content')
+        </div>
+        @include('layouts.footer')
 	</div>
 	<!-- Body End -->
     <div class="modal" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">  

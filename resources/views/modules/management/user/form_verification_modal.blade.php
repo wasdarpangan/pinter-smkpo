@@ -1,84 +1,56 @@
 <div class="modal-dialog modal-lg">
     <div class="modal-content">
         <div class="modal-header">
-            <h4 class="modal-title" id="exampleModalLabel">Detail Pengguna</h4>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <h4 class="modal-title" id="exampleModalLabel">Verifikasi Pengguna</h4>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
         {{ html()->form('POST', url('management/user/verification'))->attributes(['id' => 'my-form'])->open() }}
         {{ html()->hidden('id', $user->id) }}
         <div class="modal-body">
-            <div class="new-section-block">
-                <div class="row">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Email</span>
-                        <p>{{ $user->email }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Nama Pengguna</span>
-                        <p>{{ $user->name }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">NIK</span>
-                        <p>{{ $user->nik }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">No WA</span>
-                        <p>{{ $user->phone_number }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Alamat</span>
-                        <p>{{ $user->address }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Perusahaan</span>
-                        <p>{{ $user->company_name }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Peran</span>
-                        <p>{{ $user->role }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Status</span>
-                        <p>{{ $user->status }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Waktu Registrasi</span>
-                        <p>{{ $user->created_at ? IndonesianDateTime($user->created_at).' WIB' : '-' }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Dokumen Surat Penugasan</span>
-                        <p>
-                            @if ($user->file_letter_assignment)
-                                <a href="{{ url('storage/'.$user->file_letter_assignment) }}" class="btn btn-sm btn-success mt-2" target="_blank">Lihat File</a>
-                            @else
-                                <span class="badge badge-danger mt-2">Tidak ada dokumen</span>
-                            @endif
-                        </p>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label font-weight-bold">Hasil Verifikasi <span class="text-danger">*</span></label>
-                        {{ html()->select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null)->attributes(['class' => 'form-control', 'required'])->placeholder('Choose please..') }}
-                    </div>
-                </div>
-                <div class="row mt-4">
-                    <div class="col-md-12">
-                        <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
-                    </div>
-                </div>
+            <div class="thm-detail-grid mb-3">
+                <dl class="thm-kv">
+                    <dt>Email</dt>
+                    <dd>{{ $user->email }}</dd>
+                    <dt>Nama Pengguna</dt>
+                    <dd>{{ $user->name }}</dd>
+                    <dt>NIK</dt>
+                    <dd>{{ $user->nik }}</dd>
+                    <dt>No WA</dt>
+                    <dd>{{ $user->phone_number }}</dd>
+                    <dt>Alamat</dt>
+                    <dd>{{ $user->address }}</dd>
+                </dl>
+                <dl class="thm-kv">
+                    <dt>Perusahaan</dt>
+                    <dd>{{ $user->company_name }}</dd>
+                    <dt>Peran</dt>
+                    <dd>{{ $user->role }}</dd>
+                    <dt>Status</dt>
+                    <dd>{{ $user->status }}</dd>
+                    <dt>Waktu Registrasi</dt>
+                    <dd>{{ $user->created_at ? IndonesianDateTime($user->created_at).' WIB' : '-' }}</dd>
+                    <dt>Surat Penugasan</dt>
+                    <dd>
+                        @if ($user->file_letter_assignment)
+                            <a href="{{ route('file.letter', ['user' => $user->id]) }}" class="btn btn-sm btn-info" target="_blank" rel="noopener">Lihat File</a>
+                        @else
+                            <span class="thm-badge thm-badge--danger">Tidak ada dokumen</span>
+                        @endif
+                    </dd>
+                </dl>
+            </div>
+            <div class="thm-field mb-0">
+                <label class="thm-field__label" for="verification-status">Hasil Verifikasi <span class="thm-field__req">*</span></label>
+                {{ html()->select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null)->attributes(['class' => 'custom-select', 'id' => 'verification-status', 'required'])->placeholder('Pilih hasil verifikasi') }}
             </div>
         </div>
-        {{ html()->closeModelForm() }}
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+            <button class="btn btn-primary" type="submit" id="btn-submit">Simpan</button>
         </div>
+        {{ html()->closeModelForm() }}
     </div>
 </div>
 

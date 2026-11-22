@@ -1,9 +1,10 @@
 {{-- Override view paket wai/flipbook: tombol download dan print dimatikan karena materi pelatihan tidak disediakan untuk diunduh. --}}
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @include('partials.seo_noindex')
     <title>Flipbook</title>
 
     @include('flipbook::pdfs.imports')

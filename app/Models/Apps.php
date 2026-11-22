@@ -22,6 +22,8 @@ class Apps extends Model
         'password_mail' => EncryptedOrNull::class,
         'api_key_watzap' => EncryptedOrNull::class,
         'number_key_watzap' => EncryptedOrNull::class,
+        'siasn_username' => EncryptedOrNull::class,
+        'siasn_password' => EncryptedOrNull::class,
     ];
 
     /** Credential columns still holding plaintext (saved before encryption or edited directly). */

@@ -3,132 +3,109 @@
 @section('title', 'Daftar Kuis')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Daftar Kuis</h2>
+@php($backUrl = !empty($course->course_id) ? url('master/course/'.$course->course_id.'/sub/index') : url('master/course/index'))
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            @if (!empty($course->course_id))
+                <li><a href="{{ $backUrl }}">Sub Pembelajaran</a></li>
+            @endif
+            <li>{{ $course->title }}</li>
+            <li aria-current="page">Kuis</li>
+        </ol>
+        <h2 class="thm-page-header__title">Daftar Kuis</h2>
+        <p class="thm-page-header__subtitle">Pre test, kuis, dan post test pada {{ $course->title }}.</p>
     </div>
-    <div class="col-md-12">
-        <div class="card_dash1">
-            <div class="card_dash_left1">
-                <i class="uil uil-database-alt"></i>
-                <h1>Daftar Kuis</h1>
-            </div>
-            <div class="card_dash_right1">
-                <button class="create_btn_dash" onclick="window.location.href = '{{ url('master/course/'.$course->id.'/quiz/create') }}';">Tambah Kuis</button>
-                @if (!empty($course->course_id))
-                    <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/'.$course->course_id.'/sub/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
-                @else
-                    <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
-                @endif
-
-            </div>
-        </div>
+    <div class="thm-page-header__actions">
+        <a href="{{ $backUrl }}" class="btn btn-secondary"><i class="uil uil-arrow-left" aria-hidden="true"></i> Kembali</a>
+        <a href="{{ url('master/course/'.$course->id.'/quiz/create') }}" class="btn btn-primary"><i class="uil uil-plus" aria-hidden="true"></i> Tambah Kuis</a>
     </div>
 </div>
-<div class="row mt-30">
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 50vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Daftar Kuis > {{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                <div class="row">
-                    <div class="col-md-6 mb-2 form-inline">
-                        <label class="my-1 mr-2">Tampilkan Data</label>
-                        <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
-                            @foreach ($list['limit'] as $limit_val)
-                                <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="table-responsive" style="border: none">
-                    <table class="table table-bordered ucp-table earning__table">
-                        <thead>
-                            <tr>
-                                <th class="text-center align-middle" rowspan="2">Urutan</th>
-                                <th class="text-left align-middle">Judul Kuis</th>
-                                <th class="text-center align-middle">Kategori</th>
-                                <th class="text-center align-middle" rowspan="2">Durasi</th>
-                                <th class="text-center align-middle" rowspan="2">Skor Minimal</th>
-                                <th class="text-center align-middle" rowspan="2">Total Soal</th>
-                                <th class="text-center align-middle">Status</th>
-                                <th class="text-center align-middle" rowspan="2">Aksi</th>
-                            </tr>
-                            <tr>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Kuis" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Kategori" name="category" id="category" value="{{ $param['category'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui search focus">
-                                        <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
-                                            {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
-                                            <i class="dropdown icon"></i>
-                                            <div class="default text">Semua</div>
-                                            <div class="menu" tabindex="-1">
-                                                @foreach ($list['status'] as $key => $item)
-                                                    <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>                            
-                            @forelse ($items as $key => $item)
-                                <tr>
-                                    <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
-                                    <td class="text-left align-middle">{{ $item->title }}</td>
-                                    <td class="text-center align-middle">{{ $item->category }}</td>
-                                    <td class="text-center align-middle">{{ getHourMinuteSecond($item->duration) }}</td>
-                                    <td class="text-center align-middle">{{ $item->score_min }}</td>
-                                    <td class="text-center align-middle">{{ $item->total_soal }}</td>
-                                    <td class="text-center align-middle">
-                                        @if ($item->deleted_at)
-                                            <span class="badge bg-danger text-white">Tidak Aktif</span>
-                                        @else
-                                            <span class="badge bg-success text-white">Aktif</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <div class="btn-group">
-                                            <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
-                                                Opsi
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-right">
-                                                <a class="dropdown-item" href="{{ url('master/course/'.$course->id.'/quiz/edit?id='.$item->id) }}">Ubah</a>
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('master/course/'.$course->id.'/quiz/detail?id='.$item->id) }}')">Detail</a>
-                                                @if ($item->deleted_at)
-                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($item->id) }}')">Aktifkan</a>
-                                                @else
-                                                    <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($item->id) }}')">Non Aktifkan</a>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td class="text-center text-muted" colspan="8">- Data tidak tersedia -</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                {{ $items->appends(request()->query())->links('modules.general.pagination') }}
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-card p-0 thm-table-card thm-table-card--admin">
+    <div class="thm-toolbar">
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="title">Judul</label>
+            <div class="thm-search">
+                <i class="uil uil-search" aria-hidden="true"></i>
+                <input class="form-control" autocomplete="off" type="text" placeholder="Cari judul kuis" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">
             </div>
         </div>
+        <div class="thm-toolbar__field">
+            <label class="thm-toolbar__label" for="category">Kategori</label>
+            <input class="form-control" autocomplete="off" type="text" placeholder="Kategori" name="category" id="category" value="{{ $param['category'] }}" onchange="updateFilter()">
+        </div>
+        <div class="thm-toolbar__field">
+            <label class="thm-toolbar__label" for="status">Status</label>
+            {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'custom-select', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
+        </div>
     </div>
+    <div class="table-responsive">
+        @if ($items->isEmpty())
+            <div class="thm-empty">
+                <i class="uil uil-clipboard-notes thm-empty__icon" aria-hidden="true"></i>
+                <p class="thm-empty__title">Belum ada kuis</p>
+                <p class="thm-empty__text">Tidak ada kuis yang sesuai dengan filter.</p>
+            </div>
+        @else
+            <table class="table ucp-table mb-0 thm-stack-table">
+                <thead>
+                    <tr>
+                        <th class="text-center">No</th>
+                        <th>Kuis</th>
+                        <th class="text-center">Durasi</th>
+                        <th class="text-center">Skor minimal</th>
+                        <th class="text-center">Total soal</th>
+                        <th>Status</th>
+                        <th class="text-right"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($items as $key => $item)
+                        <tr>
+                            <td class="text-center thm-stack-table__hide">{{ $items->firstItem() + $key }}</td>
+                            <td data-label="Kuis">
+                                <span class="thm-cell-main__text">
+                                    <span class="thm-cell-main__title">{{ $item->title }}</span>
+                                    <span class="thm-cell-main__sub">{{ $item->category }}</span>
+                                </span>
+                            </td>
+                            <td class="text-center text-nowrap" data-label="Durasi">{{ getHourMinuteSecond($item->duration) }}</td>
+                            <td class="text-center" data-label="Skor minimal">{{ $item->score_min }}</td>
+                            <td class="text-center" data-label="Total soal">{{ $item->total_soal }}</td>
+                            <td data-label="Status">
+                                @if ($item->deleted_at)
+                                    <span class="thm-badge thm-badge--neutral">Tidak Aktif</span>
+                                @else
+                                    <span class="thm-badge thm-badge--success">Aktif</span>
+                                @endif
+                            </td>
+                            <td class="text-right" data-label="Aksi">
+                                <div class="dropdown">
+                                    <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk {{ $item->title }}">
+                                        <i class="uil uil-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item" href="{{ url('master/course/'.$course->id.'/quiz/edit?id='.$item->id) }}">Ubah</a>
+                                        <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('master/course/'.$course->id.'/quiz/detail?id='.$item->id) }}')">Detail</a>
+                                        @if ($item->deleted_at)
+                                            <a class="dropdown-item" href="javascript:void(0);" onclick="swalActive('{{ getEncryptId($item->id) }}')">Aktifkan</a>
+                                        @else
+                                            <a class="dropdown-item" href="javascript:void(0);" onclick="swalInactive('{{ getEncryptId($item->id) }}')">Non Aktifkan</a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+    @include('modules.general.pagination_table', ['paginator' => $items, 'noun' => 'kuis', 'limits' => $list['limit'], 'limit' => $param['limit']])
 </div>
 @endsection
 

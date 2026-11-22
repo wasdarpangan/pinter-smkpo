@@ -12,9 +12,15 @@ use App\Models\User;
 use App\Models\Roles;
 use App\Models\Apps;
 use App\Models\LogActivity;
+use App\Jobs\SendCredentialChangeNotice;
 use App\Services\Settings\AppCredentials;
+use App\Services\Settings\CredentialChangeGuard;
+use App\Services\Siasn\SiasnBaseUrl;
+use App\Services\Siasn\SiasnGateway;
 use App\Support\UserRolePolicy;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\RateLimiter;
+use Closure;
 use DB, Storage, Log;
 
 class SettingController extends Controller
@@ -87,29 +93,67 @@ class SettingController extends Controller
         }
     }
 
+    // Kolom kredensial per set (Pengaturan -> App untuk SMTP, Pengaturan -> Whatsapp
+    // untuk WatZap) beserta label field yang dipakai di log dan notifikasi (tanpa nilai).
+    private const SMTP_FIELDS = ['host_mail' => 'host', 'port_mail' => 'port', 'user_mail' => 'user', 'password_mail' => 'password'];
+    private const WATZAP_FIELDS = ['api_key_watzap' => 'API key', 'number_key_watzap' => 'number key'];
+    // SIASN memakai nama kolom sebagai label (Log Aktivitas dan notifikasi, tanpa nilai).
+    private const SIASN_FIELDS = ['siasn_base_url' => 'siasn_base_url', 'siasn_username' => 'siasn_username', 'siasn_password' => 'siasn_password'];
+    private const SECRET_INPUTS = ['password_mail', 'api_key_watzap', 'number_key_watzap', 'siasn_username', 'siasn_password', CredentialChangeGuard::PASSWORD_FIELD];
+
     // Pengaturan App dan Whatsapp memuat kredensial gateway/SMTP: khusus Super Admin.
+    // Menyimpan atau menghapus kredensial wajib dikonfirmasi dengan password akun.
     public function app(Request $request, $action=null)
     {
         if (!isSuperAdmin()) abort(403);
-        $this->requirePost($request, $action, ['update']);
+        $this->requirePost($request, $action, ['update', 'clear_credentials']);
         switch ($action) {
             case 'index':                                
                 $data = Apps::first();
                 $mailSource = app(AppCredentials::class)->mailSource();
                 $plaintextColumns = $data ? $data->plaintextCredentials(['password_mail']) : [];
-                return view('modules.setting.app.'.$action, compact('data', 'mailSource', 'plaintextColumns'));
+                $hasStoredCredentials = $data ? $this->filledCredentialFields($data, self::SMTP_FIELDS) !== [] : false;
+                return view('modules.setting.app.'.$action, compact('data', 'mailSource', 'plaintextColumns', 'hasStoredCredentials'));
                 break;
             case 'update':
                 $request->validate([                    
                     'name' => 'required|max:255',                    
+                    'host_mail' => 'nullable|string|max:255',
+                    'user_mail' => 'nullable|string|max:255',
+                    'port_mail' => 'nullable|integer|between:1,65535',
                     'password_mail' => 'nullable|max:255',
                     'manual_book' => uploadPolicy()->rules('manual_book', false),
                     'logo' => uploadPolicy()->rules('app_logo', false),
                 ], array_merge([
                     'required' => 'Wajib diisi!',
+                    'port_mail.integer' => 'Port Mail harus berupa angka.',
+                    'port_mail.between' => 'Port Mail harus antara 1 dan 65535.',
                 ], uploadPolicy()->messages('manual_book', 'manual_book'), uploadPolicy()->messages('logo', 'app_logo')));
 
                 $data = Apps::uuid($request->id);
+
+                // Kredensial SMTP yang berubah (password: diisi = berubah). Pengaturan lain
+                // (nama, logo, manual book) tidak meminta konfirmasi password.
+                $changed = [];
+                foreach (['host_mail', 'port_mail', 'user_mail'] as $column) {
+                    if (trim((string) $data->{$column}) !== trim((string) $request->input($column))) {
+                        $changed[] = self::SMTP_FIELDS[$column];
+                    }
+                }
+                if ($request->filled('password_mail')) {
+                    $changed[] = self::SMTP_FIELDS['password_mail'];
+                }
+
+                $guard = app(CredentialChangeGuard::class);
+                $previousSmtp = null;
+                if ($changed) {
+                    $error = $guard->confirmPassword($request, SendCredentialChangeNotice::SET_SMTP);
+                    if ($error !== null) {
+                        return $this->credentialConfirmationFailed($request, $error);
+                    }
+                    $previousSmtp = app(AppCredentials::class)->activeSmtp();
+                }
+
                 $data->name = $request->name;
                 $data->host_mail = $request->host_mail;
                 $data->user_mail = $request->user_mail;
@@ -143,7 +187,15 @@ class SettingController extends Controller
                 addToLog('Merubah data konfigurasi aplikasi');
                 $data->save();
 
-                return $this->savedSettings('setting/app/index', 'Config berhasil di perbarui.');
+                return $this->savedSettings('setting/app/index', 'Config berhasil di perbarui.', function () use ($guard, $changed, $previousSmtp) {
+                    if ($changed) {
+                        $guard->record(SendCredentialChangeNotice::SET_SMTP, 'mengubah', $changed, $previousSmtp);
+                    }
+                });
+                break;
+
+            case 'clear_credentials':
+                return $this->clearCredentials($request, SendCredentialChangeNotice::SET_SMTP, self::SMTP_FIELDS, 'setting/app/index');
                 break;
                 
             default:
@@ -222,13 +274,14 @@ class SettingController extends Controller
 
     public function watzap(Request $request, $action=null){
         if (!isSuperAdmin()) abort(403);
-        $this->requirePost($request, $action, ['update']);
+        $this->requirePost($request, $action, ['update', 'clear_credentials']);
         switch ($action) {
             case 'index':                                
                 $data = Apps::first();
                 $watzapSource = app(AppCredentials::class)->watzapSource();
                 $plaintextColumns = $data ? $data->plaintextCredentials(['api_key_watzap', 'number_key_watzap']) : [];
-                return view('modules.setting.watzap.'.$action, compact('data', 'watzapSource', 'plaintextColumns'));
+                $hasStoredCredentials = $data ? $this->filledCredentialFields($data, self::WATZAP_FIELDS) !== [] : false;
+                return view('modules.setting.watzap.'.$action, compact('data', 'watzapSource', 'plaintextColumns', 'hasStoredCredentials'));
                 break;
             case 'update':
                 $data = Apps::uuid($request->id);
@@ -243,6 +296,21 @@ class SettingController extends Controller
                     'number_key_watzap.required_with' => 'Number key wajib diisi ulang saat API key diganti.',
                 ]);
 
+                $changed = [];
+                foreach (self::WATZAP_FIELDS as $column => $label) {
+                    if ($request->filled($column)) {
+                        $changed[] = $label;
+                    }
+                }
+
+                $guard = app(CredentialChangeGuard::class);
+                if ($changed) {
+                    $error = $guard->confirmPassword($request, SendCredentialChangeNotice::SET_WATZAP);
+                    if ($error !== null) {
+                        return $this->credentialConfirmationFailed($request, $error);
+                    }
+                }
+
                 if ($request->filled('api_key_watzap')) {
                     $data->api_key_watzap = $request->api_key_watzap;
                 }
@@ -253,7 +321,14 @@ class SettingController extends Controller
                 addToLog('Merubah data konfigurasi whatsapp');
                 $data->save();
 
-                return $this->savedSettings('setting/watzap/index', 'Whatsapp berhasil di perbarui.');
+                return $this->savedSettings('setting/watzap/index', 'Whatsapp berhasil di perbarui.', function () use ($guard, $changed) {
+                    if ($changed) {
+                        $guard->record(SendCredentialChangeNotice::SET_WATZAP, 'mengubah', $changed);
+                    }
+                });
+                break;
+            case 'clear_credentials':
+                return $this->clearCredentials($request, SendCredentialChangeNotice::SET_WATZAP, self::WATZAP_FIELDS, 'setting/watzap/index');
                 break;
             case 'info':
                 // Status key yang sedang aktif (env atau tersimpan). Hanya data tampilan
@@ -285,8 +360,176 @@ class SettingController extends Controller
         }
     }
 
+    // Pengaturan SIASN (base URL, username, password): khusus Super Admin. Username dan
+    // password tersimpan terenkripsi dan tidak pernah ditampilkan kembali. Menyimpan atau
+    // menghapus wajib konfirmasi password; "Tes koneksi" tidak menyimpan apa pun.
+    public function siasn(Request $request, $action=null)
+    {
+        if (!isSuperAdmin()) abort(403);
+        $this->requirePost($request, $action, ['update', 'clear_credentials', 'test_connection']);
+        switch ($action) {
+            case 'index':
+                $data = Apps::firstOrFail();
+                $siasn = app(AppCredentials::class)->siasn();
+                $siasnSource = $siasn['source'];
+                $activeBaseUrl = $siasn['base_url'];
+                $storedFields = $this->filledCredentialFields($data, self::SIASN_FIELDS);
+                $hasStoredCredentials = $storedFields !== [];
+                $plaintextColumns = $data->plaintextCredentials(['siasn_username', 'siasn_password']);
+                return view('modules.setting.siasn.'.$action, compact('data', 'siasnSource', 'activeBaseUrl', 'storedFields', 'hasStoredCredentials', 'plaintextColumns'));
+                break;
+
+            case 'update':
+                $request->validate([
+                    'siasn_base_url' => ['nullable', 'string', 'max:'.SiasnBaseUrl::MAX_LENGTH, $this->siasnBaseUrlRule()],
+                    'siasn_username' => 'nullable|string|max:255',
+                    'siasn_password' => 'nullable|string|max:255',
+                ]);
+
+                $data = Apps::firstOrFail();
+
+                // Base URL tampil di form: berbeda = berubah (kosong = kembali ke env/default).
+                // Username/password tidak pernah ditampilkan: diisi = berubah, kosong = tidak diubah.
+                $baseUrl = trim((string) $request->input('siasn_base_url'));
+                $changed = [];
+                if ($baseUrl !== trim((string) $data->siasn_base_url)) {
+                    $changed[] = self::SIASN_FIELDS['siasn_base_url'];
+                }
+                foreach (['siasn_username', 'siasn_password'] as $column) {
+                    if ($request->filled($column)) {
+                        $changed[] = self::SIASN_FIELDS[$column];
+                    }
+                }
+
+                if ($changed === []) {
+                    return redirect('setting/siasn/index')->with('success', 'Tidak ada perubahan kredensial SIASN.');
+                }
+
+                $guard = app(CredentialChangeGuard::class);
+                $error = $guard->confirmPassword($request, SendCredentialChangeNotice::SET_SIASN);
+                if ($error !== null) {
+                    return $this->credentialConfirmationFailed($request, $error);
+                }
+
+                $data->siasn_base_url = $baseUrl !== '' ? $baseUrl : null;
+                if ($request->filled('siasn_username')) {
+                    $data->siasn_username = trim((string) $request->input('siasn_username'));
+                }
+                if ($request->filled('siasn_password')) {
+                    $data->siasn_password = (string) $request->input('siasn_password');
+                }
+                $data->save();
+
+                return $this->savedSettings('setting/siasn/index', 'Pengaturan SIASN berhasil diperbarui.', function () use ($guard, $changed) {
+                    $guard->record(SendCredentialChangeNotice::SET_SIASN, 'mengubah', $changed);
+                });
+                break;
+
+            case 'clear_credentials':
+                return $this->clearCredentials($request, SendCredentialChangeNotice::SET_SIASN, self::SIASN_FIELDS, 'setting/siasn/index');
+                break;
+
+            case 'test_connection':
+                return $this->testSiasnConnection($request);
+                break;
+
+            default:
+                abort(404);
+                break;
+        }
+    }
+
+    // "Tes koneksi": login ke SIASN dengan nilai di form (belum disimpan), tanpa menyimpan
+    // apa pun. Base URL kosong memakai base URL yang sedang dipakai (tersimpan, atau
+    // SIASN_BASE_URL/default bila kolomnya kosong).
+    // Username/password tersimpan hanya dipakai (bila salah satu field dikosongkan) untuk
+    // base URL yang SAMA dengan base URL yang sedang dipakai, supaya kredensial tersimpan
+    // tidak pernah dapat dikirim ke host lain tanpa diketik ulang. Hanya "Berhasil" atau
+    // "Gagal: <alasan umum>" yang dikirim ke browser, tanpa token maupun respons mentah.
+    private function testSiasnConnection(Request $request)
+    {
+        $rateKey = 'siasn-connection-test:'.session('id');
+        $maxAttempts = max(1, (int) config('rate_limit.siasn_connection_test_per_minute', 5));
+        if (RateLimiter::tooManyAttempts($rateKey, $maxAttempts)) {
+            $seconds = max(1, RateLimiter::availableIn($rateKey));
+            return response()->json(['status' => 'ERROR', 'message' => 'Gagal: terlalu banyak tes koneksi. Coba lagi dalam '.$seconds.' detik.'], 429);
+        }
+        RateLimiter::hit($rateKey, 60);
+
+        foreach (['siasn_base_url', 'siasn_username', 'siasn_password'] as $field) {
+            $value = $request->input($field);
+            if ($value !== null && (!is_string($value) || mb_strlen($value) > 255)) {
+                return $this->siasnTestResult(false, 'isian tidak valid.');
+            }
+        }
+
+        $stored = Apps::firstOrFail();
+        $storedBaseUrl = trim((string) $stored->siasn_base_url);
+        $activeBaseUrl = $storedBaseUrl !== '' ? $storedBaseUrl : trim((string) config('siasn.base_url'));
+        $formBaseUrl = trim((string) $request->input('siasn_base_url'));
+        $baseUrl = $formBaseUrl !== '' ? $formBaseUrl : $activeBaseUrl;
+
+        // Aturan base URL yang sama dengan saat menyimpan, diperiksa sebelum request dikirim.
+        $urlProblem = SiasnBaseUrl::problem($baseUrl);
+        if ($urlProblem !== null) {
+            return $this->siasnTestResult(false, $urlProblem);
+        }
+
+        $usesStoredSecrets = !$request->filled('siasn_username') || !$request->filled('siasn_password');
+        if ($usesStoredSecrets && SiasnBaseUrl::normalize($baseUrl) !== SiasnBaseUrl::normalize($activeBaseUrl)) {
+            return $this->siasnTestResult(false, 'isi username dan password untuk menguji base URL lain.');
+        }
+
+        $credentials = [
+            'base_url' => $baseUrl,
+            'username' => $request->filled('siasn_username') ? trim((string) $request->input('siasn_username')) : $stored->siasn_username,
+            'password' => $request->filled('siasn_password') ? (string) $request->input('siasn_password') : $stored->siasn_password,
+            'source' => AppCredentials::SOURCE_DATABASE,
+        ];
+
+        $reasons = [
+            SiasnGateway::RESULT_NOT_CONFIGURED => 'username dan password SIASN belum diisi.',
+            SiasnGateway::RESULT_INVALID_URL => 'base URL tidak diizinkan.',
+            SiasnGateway::RESULT_UNREACHABLE => 'tidak dapat terhubung ke server SIASN.',
+            SiasnGateway::RESULT_REJECTED => 'autentikasi ditolak oleh SIASN.',
+        ];
+        $result = app(SiasnGateway::class)->login($credentials)['result'];
+
+        return $this->siasnTestResult(
+            $result === SiasnGateway::RESULT_OK,
+            $reasons[$result] ?? 'tidak dapat terhubung ke server SIASN.',
+            SiasnBaseUrl::hostForLog($baseUrl)
+        );
+    }
+
+    // Log Aktivitas mencatat host tujuan (bila tes sampai ke tahap login), tanpa path,
+    // username, password, maupun token.
+    private function siasnTestResult(bool $success, string $reason, ?string $host = null)
+    {
+        addToLog('Tes koneksi SIASN'.($host !== null ? ' ke '.$host : '').': '.($success ? 'berhasil' : 'gagal'));
+
+        return response()->json($success
+            ? ['status' => 'OK', 'message' => 'Berhasil']
+            : ['status' => 'ERROR', 'message' => 'Gagal: '.lcfirst($reason)]);
+    }
+
+    // Validation rule for the SIASN base URL field (see SiasnBaseUrl for the rules).
+    private function siasnBaseUrlRule(): Closure
+    {
+        return function ($attribute, $value, $fail) {
+            if ($value === null || trim((string) $value) === '') {
+                return;
+            }
+            $problem = SiasnBaseUrl::problem($value);
+            if ($problem !== null) {
+                $fail($problem);
+            }
+        };
+    }
+
     // After saving App/Whatsapp settings: drop cached credentials so the next request uses the new values.
-    private function savedSettings(string $redirect, string $message)
+    // $afterForget runs once the cache is cleared (log + notice about the new credentials).
+    private function savedSettings(string $redirect, string $message, ?callable $afterForget = null)
     {
         $response = redirect($redirect)->with('success', $message);
 
@@ -295,7 +538,63 @@ class SettingController extends Controller
             $response->with('warning', 'Cache pengaturan gagal dibersihkan, perubahan berlaku paling lambat 60 menit.');
         }
 
+        if ($afterForget !== null) {
+            $afterForget();
+        }
+
         return $response;
+    }
+
+    // "Hapus isian, gunakan environment": empties every credential column of one set
+    // (SMTP or WatZap) after the password confirmation, so the environment is used again.
+    private function clearCredentials(Request $request, string $set, array $fields, string $redirect)
+    {
+        $guard = app(CredentialChangeGuard::class);
+        $error = $guard->confirmPassword($request, $set);
+        if ($error !== null) {
+            return $this->credentialConfirmationFailed($request, $error, 'clear');
+        }
+
+        $data = Apps::firstOrFail();
+        $cleared = $this->filledCredentialFields($data, $fields);
+        if ($cleared === []) {
+            return redirect($redirect)->with('success', 'Isian kredensial '.$set.' di halaman ini sudah kosong. Tidak ada yang diubah.');
+        }
+
+        $previousSmtp = $set === SendCredentialChangeNotice::SET_SMTP ? app(AppCredentials::class)->activeSmtp() : null;
+        foreach (array_keys($fields) as $column) {
+            $data->{$column} = null;
+        }
+        $data->save();
+
+        return $this->savedSettings($redirect, 'Isian kredensial '.$set.' dihapus. Aplikasi kini memakai kredensial '.$set.' dari environment bila tersedia.', function () use ($guard, $set, $cleared, $previousSmtp) {
+            $guard->record($set, 'menghapus', $cleared, $previousSmtp);
+        });
+    }
+
+    // Labels of the credential columns that hold a value (checked on the raw column,
+    // so an undecryptable or plaintext value also counts as filled).
+    private function filledCredentialFields(Apps $data, array $fields): array
+    {
+        $filled = [];
+        foreach ($fields as $column => $label) {
+            $raw = $data->getRawOriginal($column);
+            if ($raw !== null && trim((string) $raw) !== '') {
+                $filled[] = $label;
+            }
+        }
+
+        return $filled;
+    }
+
+    // Wrong/missing password or too many attempts: nothing is saved. The form comes
+    // back with the non-secret input and the password dialog open again.
+    private function credentialConfirmationFailed(Request $request, string $error, string $dialog = 'save')
+    {
+        return back()
+            ->withInput($request->except(self::SECRET_INPUTS))
+            ->withErrors([CredentialChangeGuard::PASSWORD_FIELD => $error])
+            ->with('credential_dialog', $dialog);
     }
 
     // Log filter date as Y-m-d, or null when missing or not a real date.

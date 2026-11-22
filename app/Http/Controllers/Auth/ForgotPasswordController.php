@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use App\Jobs\SendOtpMessage;
 use App\Models\User;
 use App\Services\Privacy\PendingRegistrationPurger;
@@ -14,71 +13,14 @@ use App\Services\Otp\OtpService;
 
 class ForgotPasswordController extends Controller
 {
+    /**
+     * "Lupa Password" page (GET password/reset). Passwords are reset only with an
+     * OTP (sendOTP / sendOtpEmail, then ResetPasswordController::updatePassword);
+     * the reset-by-email-link routes of laravel/ui are disabled in routes/web.php.
+     */
     public function showLinkRequestForm()
     {
         return view('auth.passwords.email');
-    }
-
-    public function sendResetLinkEmail(Request $request)
-    {
-        $this->validateEmail($request);
-
-        $user = User::where('email', $request->email)->first();
-        if ($user) {
-            if ($user->deleted_at) {
-                return $this->sendResetLinkFailedResponse($request, 'Akun user tidak aktif.');
-            }
-            if (!$user->email_verified_at) {
-                return $this->sendResetLinkFailedResponse($request, 'Email belum terverifikasi.');
-            }
-        } else {
-            return $this->sendResetLinkFailedResponse($request, 'Email tidak ditemukan.');
-        }
-
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $response = $this->broker()->sendResetLink(
-            $this->credentials($request)
-        );
-
-        return $response == Password::RESET_LINK_SENT
-                    ? $this->sendResetLinkResponse($request, $response)
-                    : $this->sendResetLinkFailedResponse($request, $response);
-    }
-
-    protected function validateEmail(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'captcha' => 'required|captcha',
-        ], [
-            'required' => 'Wajib diisi!',
-            'email.email' => 'Format email harus valid!',
-            'captcha.required' => 'Wajib dikonfirmasi!',
-        ]);
-    }
-
-    protected function credentials(Request $request)
-    {
-        return $request->only(['email']);
-    }
-
-    protected function sendResetLinkResponse(Request $request, $response)
-    {
-        return back()->with('status', trans($response));
-    }
-
-    protected function sendResetLinkFailedResponse(Request $request, $response)
-    {
-        return back()
-                ->withInput($request->only(['email']))
-                ->withErrors(['email' => trans($response)]);
-    }
-
-    public function broker()
-    {
-        return Password::broker();
     }
 
     public function sendOTP(Request $request)

@@ -32,7 +32,9 @@
                         @if($closing)
                             <p style="margin:0 0 16px 0; font-size:15px; line-height:22px;">{{ $closing }}</p>
                         @endif
+                        @if($showIgnoreHint ?? true)
                         <p style="margin:0; font-size:13px; line-height:20px; color:#666666;">Abaikan email ini jika kamu tidak memintanya.</p>
+                        @endif
                     </td>
                 </tr>
                 <tr>

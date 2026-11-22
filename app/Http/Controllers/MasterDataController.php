@@ -16,8 +16,13 @@ use App\Models\Survey;
 use App\Models\CourseUser;
 use App\Models\CourseUserContent;
 use App\Services\Learning\ContentFile;
+use App\Services\Learning\IframeLink;
 use App\Services\Learning\VideoDuration;
+use App\Services\Upload\PrivateUploadFile;
+use App\Services\Storage\CertificateAssets;
+use App\Services\Storage\FileQuarantine;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Log;
 use DB, Storage;
 
 class MasterDataController extends Controller
@@ -64,6 +69,11 @@ class MasterDataController extends Controller
                         ->selectRaw("c.*, r.label as category")
                         ->orderBy('c.order', 'desc')
                         ->paginate($param['limit']);
+                    // "Sertifikat belum lengkap": background or signature not uploaded or not found in storage.
+                    $certificates = app(CertificateAssets::class);
+                    $items->getCollection()->each(function ($item) use ($certificates) {
+                        $item->certificate_incomplete = !$certificates->isComplete($item);
+                    });
                     return view('modules.master.course.'.$action, compact('items', 'param', 'list'));
                 } catch (\Exception $e) {
                     return redirect('master/course/index');
@@ -120,7 +130,10 @@ class MasterDataController extends Controller
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
-                    return redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil disimpan.');
+                    return $this->withCertificateWarning(
+                        redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil disimpan.'),
+                        $data
+                    );
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
@@ -148,6 +161,11 @@ class MasterDataController extends Controller
                     'required' => 'Wajib diisi!',
                 ]);
 
+                // The old image is only deleted once the new file and the data are
+                // committed; on failure the new file is removed instead.
+                $newImage = null;
+                $oldImage = null;
+
                 DB::beginTransaction();
                 try {
                     if ($request->has('image')) {
@@ -161,22 +179,16 @@ class MasterDataController extends Controller
                             
                             // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
-                            if ($data->image) {
-                                $filepath = $data->image;
-                                $file_exist = Storage::exists($filepath);
-                                if ($file_exist) {
-                                    Storage::delete($filepath);
-                                }  
-                            }
-
                             $uploaded = $request->file('image');
                             $extension = $uploaded->getClientOriginalExtension();
 
                             $filename = Str::uuid()->toString().'.'.$extension;
                             $destinationPath = 'course/image/'.$filename;
 
-                            Storage::put($destinationPath, file_get_contents($request->file('image')->getRealPath()));
+                            $this->putPublicFile($destinationPath, $request->file('image'));
+                            $newImage = $destinationPath;
 
+                            $oldImage = $data->image;
                             $data->image = $destinationPath;
                         }
                     }
@@ -192,11 +204,19 @@ class MasterDataController extends Controller
 
                     Course::where('course_id', $data->id)->update(['category_id' => $data->category_id]);
                     DB::commit();
-                    return redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
+                    discardStoredFile($newImage, fn ($path) => Storage::delete($path));
                     return back()->with('failed', 'Error proccess.')->withInput();
                 }
+
+                if ($oldImage !== $newImage) {
+                    discardStoredFile($oldImage, fn ($path) => Storage::delete($path));
+                }
+                return $this->withCertificateWarning(
+                    redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil diperbarui.'),
+                    $data
+                );
                 break;
 
             case 'detail':
@@ -210,6 +230,12 @@ class MasterDataController extends Controller
                 $data->updated_by = session('id');
                 $data->deleted_at = date('Y-m-d H:i:s');
                 $data->save();
+
+                // Public files of deleted data are no longer reachable by URL (moved to quarantine).
+                // The certificate background is still read from there for issued certificates.
+                $quarantine = app(FileQuarantine::class);
+                $quarantine->blockPublicFile($data->image, 'courses', $data->id);
+                $quarantine->blockPublicFile($data->certificate_bg, 'courses', $data->id);
                 return response()->json(['status' => 'OK']);
                 break;
 
@@ -240,52 +266,59 @@ class MasterDataController extends Controller
                     ] + uploadPolicy()->messages('certificate_bg', 'certificate_bg') + uploadPolicy()->messages('certificate_sign', 'certificate_sign'));
                 }
 
-                if ($request->hasFile('certificate_bg')) {
-                    if ($data->certificate_bg) {
-                        $filepath = $data->certificate_bg;
-                        $file_exist = Storage::exists($filepath);
-                        if ($file_exist) {
-                            Storage::delete($filepath);
-                        }  
+                // Old files are only deleted once the new files and the course are
+                // saved; on failure the new files are removed and the error is raised as before.
+                $files = app(PrivateUploadFile::class);
+                $newBg = null;
+                $oldBg = null;
+                $newSign = null;
+                $oldSign = null;
+                try {
+                    if ($request->hasFile('certificate_bg')) {
+                        $uploaded = $request->file('certificate_bg');
+                        $extension = $uploaded->getClientOriginalExtension();
+
+                        $exp = explode('-', Str::uuid()->toString());
+                        $filename = $data->id.'-background-.'.$exp[0].$extension;
+                        $destinationPath = 'course/certificate/'.$filename;
+
+                        $this->putPublicFile($destinationPath, $request->file('certificate_bg'));
+                        $newBg = $destinationPath;
+
+                        $oldBg = $data->certificate_bg;
+                        $data->certificate_bg = $destinationPath;
                     }
 
-                    $uploaded = $request->file('certificate_bg');
-                    $extension = $uploaded->getClientOriginalExtension();
+                    if ($request->hasFile('certificate_sign')) {
+                        // Private disk: only read by the server for the certificate PDF.
+                        $uploaded = $request->file('certificate_sign');
+                        $extension = $uploaded->getClientOriginalExtension();
 
-                    $exp = explode('-', Str::uuid()->toString());
-                    $filename = $data->id.'-background-.'.$exp[0].$extension;
-                    $destinationPath = 'course/certificate/'.$filename;
+                        $exp = explode('-', Str::uuid()->toString());
+                        $filename = $data->id.'-sign-.'.$exp[0].$extension;
 
-                    Storage::put($destinationPath, file_get_contents($request->file('certificate_bg')->getRealPath()));
+                        $newSign = $files->storeOrFail(PrivateUploadFile::SIGN, $uploaded, $filename);
 
-                    $data->certificate_bg = $destinationPath;
-                }
-
-                if ($request->hasFile('certificate_sign')) {
-                    if ($data->certificate_sign) {
-                        $filepath = $data->certificate_sign;
-                        $file_exist = Storage::exists($filepath);
-                        if ($file_exist) {
-                            Storage::delete($filepath);
-                        }  
+                        $oldSign = $data->certificate_sign;
+                        $data->certificate_sign = $newSign;
                     }
 
-                    $uploaded = $request->file('certificate_sign');
-                    $extension = $uploaded->getClientOriginalExtension();
-
-                    $exp = explode('-', Str::uuid()->toString());
-                    $filename = $data->id.'-sign-.'.$exp[0].$extension;
-                    $destinationPath = 'course/certificate/'.$filename;
-
-                    Storage::put($destinationPath, file_get_contents($request->file('certificate_sign')->getRealPath()));
-
-                    $data->certificate_sign = $destinationPath;
+                    $data->certificate_signer_position = getTextSanitation($request->certificate_signer_position);
+                    $data->certificate_signer_name = getTextSanitation($request->certificate_signer_name);
+                    $data->updated_by = session('id');
+                    $data->save();
+                } catch (\Throwable $e) {
+                    discardStoredFile($newBg, fn ($path) => Storage::delete($path));
+                    discardStoredFile($newSign, [$files, 'delete']);
+                    throw $e;
                 }
 
-                $data->certificate_signer_position = getTextSanitation($request->certificate_signer_position);
-                $data->certificate_signer_name = getTextSanitation($request->certificate_signer_name);
-                $data->updated_by = session('id');
-                $data->save();
+                if ($oldBg !== $newBg) {
+                    discardStoredFile($oldBg, fn ($path) => Storage::delete($path));
+                }
+                if ($oldSign !== $newSign) {
+                    discardStoredFile($oldSign, [$files, 'delete']);
+                }
                 return redirect('master/course/certificate?id='.$data->id)->with('success', 'Template sertifikat <b>'.e($data->title).'</b> berhasil diperbarui.');
                 break;
 
@@ -296,6 +329,8 @@ class MasterDataController extends Controller
                 $name = 'Nama Peserta';
                 $signer_position = $course->certificate_signer_position;
                 $signer_name = $course->certificate_signer_name;
+                // The template prints the certificate date; a preview has no participant, so today.
+                $feedback_created = date('Y-m-d');
 
                 $path = 'img/logo.png';
                 $type = pathinfo($path, PATHINFO_EXTENSION);
@@ -304,21 +339,18 @@ class MasterDataController extends Controller
 
                 $bg = null;
                 if ($course->certificate_bg) {
-                    $path = 'storage/'.$course->certificate_bg;
-                    $type = pathinfo($path, PATHINFO_EXTENSION);
-                    $data = file_get_contents($path);
-                    $bg = 'data:image/'.$type.';base64,'.base64_encode($data);
+                    $bg = app(CertificateAssets::class)->backgroundDataUri($course);
+                    if ($bg === null) {
+                        Log::warning('Sertifikat: file background tidak ditemukan', ['course_id' => $course->id, 'path' => $course->certificate_bg]);
+                        return back()->with('failed', 'File background sertifikat tidak ditemukan di storage. Upload ulang di menu Sertifikat.');
+                    }
                 }
 
-                $sign = null;
-                if ($course->certificate_sign) {
-                    $path = 'storage/'.$course->certificate_sign;
-                    $type = pathinfo($path, PATHINFO_EXTENSION);
-                    $data = file_get_contents($path);
-                    $sign = 'data:image/'.$type.';base64,'.base64_encode($data);
-                }
+                // Signature specimen from the private disk (legacy public file as fallback).
+                $sign = app(PrivateUploadFile::class)->signatureDataUri($course->certificate_sign);
 
-                $stamp_path = 'img/stamp-bpom.png';
+                // Official stamp: kept outside public/ so it cannot be downloaded by URL.
+                $stamp_path = resource_path('certificate/stamp-bpom.png');
                 $stamp_type = pathinfo($stamp_path, PATHINFO_EXTENSION);
                 $stamp_data = file_get_contents($stamp_path);
                 $stamp = 'data:image/'.$stamp_type.';base64,'.base64_encode($stamp_data);
@@ -343,13 +375,15 @@ class MasterDataController extends Controller
                     }
                 }
 
-                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
+                $pdf = Pdf::loadView('modules.mycourse.certificate', compact('title', 'number', 'name', 'logo', 'bg', 'sign', 'stamp', 'signer_position', 'signer_name', 'feedback_created', 'contents', 'stamp1_top'))->setPaper('a4', 'landscape')->setOptions(['dpi' => 300, 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
                 return $pdf->stream('Sertifikat '.$title.'.pdf');
                 break;
 
             case 'publish':
                 $uuid = getDecryptId($request->id);
                 $course = Course::uuid($uuid);
+                // Hanya pelatihan induk yang diterbitkan; sub pembelajaran mengikuti induknya.
+                if ($course->course_id) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran tidak dapat diterbitkan sendiri. Terbitkan melalui pelatihan induknya.']);
                 if ($course->type == 'One') {
                     $exist = Content::where('course_id', $course->id)->whereNull('deleted_at')->exists();
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan minimal 1 (satu) materi!']);
@@ -361,19 +395,19 @@ class MasterDataController extends Controller
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan settingan kategori Post Test pada menu Kuis!']);
                     $exist = Survey::where('course_id', $course->id)->whereNull('deleted_at')->exists();
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan minimal 1 (satu) survey!']);
-                    if (!$course->certificate_bg) return response()->json(['status' => 'FAILED', 'message' => 'Wajib melakukan settingan sertifikat pelatihan!']);
+                    if (!app(CertificateAssets::class)->isComplete($course)) return response()->json(['status' => 'FAILED', 'message' => CertificateAssets::PUBLISH_MESSAGE]);
                 } else {
                     $exist = Course::where('course_id', $course->id)->whereNull('deleted_at')->exists();
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan minimal 1 (satu) sub pembelajaran!']);
                     $subs = $course->subs;
                     foreach ($subs as $key => $sub) {
                         $exist = Content::where('course_id', $sub->id)->whereNull('deleted_at')->exists();
-                        if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran <b>'.$sub->title.'</b> wajib ditambahkan minimal 1 (satu) materi!']);
+                        if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran <b>'.e($sub->title).'</b> wajib ditambahkan minimal 1 (satu) materi!']);
                         if ($sub->has_quiz) {
                             $exist = Question::where('course_id', $sub->id)->whereNull('deleted_at')->exists();
-                            if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran <b>'.$sub->title.'</b> wajib ditambahkan minimal 1 (satu) bank soal untuk Kuis!']);
+                            if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran <b>'.e($sub->title).'</b> wajib ditambahkan minimal 1 (satu) bank soal untuk Kuis!']);
                             $exist = Quiz::where('course_id', $sub->id)->whereNull('deleted_at')->where('category', 'Quiz')->exists();
-                            if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran <b>'.$sub->title.'</b> wajib ditambahkan settingan kategori Quiz pada menu Kuis!']);
+                            if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Sub pembelajaran <b>'.e($sub->title).'</b> wajib ditambahkan settingan kategori Quiz pada menu Kuis!']);
                         }
                     }
                     $exist = Quiz::where('course_id', $course->id)->whereNull('deleted_at')->where('category', 'Pre Test')->exists();
@@ -382,7 +416,7 @@ class MasterDataController extends Controller
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan settingan kategori Post Test pada menu Kuis!']);
                     $exist = Survey::where('course_id', $course->id)->whereNull('deleted_at')->exists();
                     if (!$exist) return response()->json(['status' => 'FAILED', 'message' => 'Wajib menambahkan minimal 1 (satu) survey!']);
-                    if (!$course->certificate_bg) return response()->json(['status' => 'FAILED', 'message' => 'Wajib melakukan settingan sertifikat pelatihan!']);
+                    if (!app(CertificateAssets::class)->isComplete($course)) return response()->json(['status' => 'FAILED', 'message' => CertificateAssets::PUBLISH_MESSAGE]);
                 }
                 foreach ($course->type == 'One' ? [$course] : array_merge([$course], $course->subs->where('has_quiz', true)->all()) as $pool) {
                     $shortage = $this->questionPoolShortage($pool);
@@ -396,6 +430,7 @@ class MasterDataController extends Controller
             case 'unpublish':
                 $uuid = getDecryptId($request->id);
                 $course = Course::uuid($uuid);
+                if ($course->course_id) return response()->json(['status' => 'FAILED', 'message' => 'Penerbitan sub pembelajaran tidak dapat dibatalkan sendiri. Batalkan melalui pelatihan induknya.']);
                 $course->published_at = null;
                 $course->save();
                 break;
@@ -638,6 +673,11 @@ class MasterDataController extends Controller
                     'required' => 'Wajib diisi!',
                 ]);
 
+                // The old image is only deleted once the new file and the data are
+                // committed; on failure the new file is removed instead.
+                $newImage = null;
+                $oldImage = null;
+
                 DB::beginTransaction();
                 try {
                     if ($request->has('image')) {
@@ -648,22 +688,16 @@ class MasterDataController extends Controller
                         ] + uploadPolicy()->messages('image', 'sub_image'));
 
                         if ($request->hasFile('image')) {
-                            if ($data->image) {
-                                $filepath = $data->image;
-                                $file_exist = Storage::exists($filepath);
-                                if ($file_exist) {
-                                    Storage::delete($filepath);
-                                }  
-                            }
-
                             $uploaded = $request->file('image');
                             $extension = $uploaded->getClientOriginalExtension();
 
                             $filename = Str::uuid()->toString().'.'.$extension;
                             $destinationPath = 'course/image/'.$filename;
 
-                            Storage::put($destinationPath, file_get_contents($request->file('image')->getRealPath()));
+                            $this->putPublicFile($destinationPath, $request->file('image'));
+                            $newImage = $destinationPath;
 
+                            $oldImage = $data->image;
                             $data->image = $destinationPath;
                         }
                     }
@@ -682,11 +716,16 @@ class MasterDataController extends Controller
                     CourseUser::where('course_id', $data->id)->update(['course_order' => $request->order, 'lesson_hours' => $request->lesson_hours]);
                     CourseUser::where('course_id', $data->id)->whereNull('time_quiz')->update(['has_quiz' => $has_quiz]);
                     DB::commit();
-                    return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.e($data->title).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
+                    discardStoredFile($newImage, fn ($path) => Storage::delete($path));
                     return back()->with('failed', 'Error proccess.')->withInput();
                 }
+
+                if ($oldImage !== $newImage) {
+                    discardStoredFile($oldImage, fn ($path) => Storage::delete($path));
+                }
+                return redirect('master/course/'.$course->id.'/sub/index')->with('success', 'Sub Pembelajaran <b>'.e($data->title).'</b> berhasil diperbarui.');
                 break;
 
             case 'detail':
@@ -700,6 +739,9 @@ class MasterDataController extends Controller
                 $data->updated_by = session('id');
                 $data->deleted_at = date('Y-m-d H:i:s');
                 $data->save();
+
+                // The image of a deleted sub-course is no longer reachable by URL (moved to quarantine).
+                app(FileQuarantine::class)->blockPublicFile($data->image, 'courses', $data->id);
                 return response()->json(['status' => 'OK']);
                 break;
 
@@ -755,6 +797,7 @@ class MasterDataController extends Controller
                 ], [
                     'required' => 'Wajib diisi!',
                 ]);
+                $this->validateIframeContent($request);
 
                 DB::beginTransaction();
                 try {
@@ -766,13 +809,6 @@ class MasterDataController extends Controller
                     $link = null;
 
                     if ($request->type == 'iframe') {
-                        $request->validate([
-                            'link' => 'required',
-                            'duration_iframe' => 'required|numeric',
-                        ], [
-                            'required' => 'Wajib diisi!',
-                        ]);
-
                         $duration_iframe = ($request->duration_iframe * 60);
                         $link = $request->link;
                     } else {
@@ -843,6 +879,14 @@ class MasterDataController extends Controller
                     'required' => 'Wajib diisi!',
                 ]);
 
+                $this->validateIframeContent($request);
+
+                // The old material file is only deleted once the new file and the
+                // data are committed; on failure the new file is removed instead.
+                $contentFiles = app(ContentFile::class);
+                $oldFile = $data->file;
+                $newFile = null;
+
                 DB::beginTransaction();
                 try {
                     $destinationPath = null;
@@ -853,15 +897,6 @@ class MasterDataController extends Controller
                     $link = null;
 
                     if ($request->type == 'iframe') {
-                        $request->validate([
-                            'link' => 'required',
-                            'duration_iframe' => 'required|numeric',
-                        ], [
-                            'required' => 'Wajib diisi!',
-                        ]);
-
-                        app(ContentFile::class)->delete($data->file);
-
                         $duration_iframe = ($request->duration_iframe * 60);
                         $link = $request->link;
                     } else {
@@ -881,10 +916,9 @@ class MasterDataController extends Controller
                                 return back()->with('failed', $input_error)->withInput();
                             }
 
-                            app(ContentFile::class)->delete($data->file);
-
                             $uploaded = $request->file('file');
-                            $destinationPath = app(ContentFile::class)->store($uploaded);
+                            $destinationPath = $contentFiles->storeOrFail($uploaded);
+                            $newFile = $destinationPath;
                             $file_size = $uploaded->getSize();
                             $file_type = $uploaded->extension();
                             $duration_video = null;
@@ -924,15 +958,21 @@ class MasterDataController extends Controller
                         'updated_by' => session('id'),
                     ]);
                     DB::commit();
-                    $response = redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
-                    if ($request->type == 'video' && !$duration_video) {
-                        $response->with('warning', self::VIDEO_DURATION_WARNING);
-                    }
-                    return $response;
                 } catch (\Exception $e) {
                     DB::rollBack();
+                    discardStoredFile($newFile, [$contentFiles, 'delete']);
                     return back()->with('failed', 'Error proccess.')->withInput();
                 }
+
+                // Replaced by a new file, or no longer used after switching to iframe.
+                if ($oldFile !== $data->file) {
+                    discardStoredFile($oldFile, [$contentFiles, 'delete']);
+                }
+                $response = redirect('master/course/'.$course->id.'/content/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
+                if ($request->type == 'video' && !$duration_video) {
+                    $response->with('warning', self::VIDEO_DURATION_WARNING);
+                }
+                return $response;
                 break;
 
             case 'file':
@@ -1000,190 +1040,6 @@ class MasterDataController extends Controller
                 }
                 break;
 
-            case 'create':
-                $title = 'Tambah';
-                return view('modules.master.course.question.'.$action, compact('action', 'title', 'content'));
-                break;
-
-            case 'store':
-                $request->validate([
-                    'type' => 'required',
-                    'label' => 'required|max:500',
-                    'description' => 'required',
-                    'type' => 'required',
-                ], [
-                    'required' => 'Wajib diisi!',
-                ]);
-
-                DB::beginTransaction();
-                try {
-                    $destinationPath = null;
-                    $file_size = null;
-                    $file_type = null;
-                    $duration_iframe = null;
-                    $link = null;
-
-                    if ($request->type == 'iframe') {
-                        $request->validate([
-                            'link' => 'required',
-                            'duration_iframe' => 'required|numeric',
-                        ], [
-                            'required' => 'Wajib diisi!',
-                        ]);
-
-                        $duration_iframe = $request->duration_iframe;
-                        $link = $request->link;
-                    } else {
-                        $request->validate([
-                            'file' => 'required|mimes:mp4,mkv,avi,pdf,PDF,pptx,ppt,docx,doc|max:20000',
-                        ], [
-                            'required' => 'Wajib diisi!',
-                            'file.mimes' => 'Format file wajib video/pdf/ppt/pptx/doc/docx!',
-                            'file.max' => 'Ukuran file maksimal 20 MB!',
-                        ]);
-
-                        if ($request->hasFile('file')) {
-                            $questionFile = $request->file('file')->getRealPath();
-                            if (!\App\Rules\AllowedUpload::contentMatchesAny($questionFile, ['mp4', 'mkv', 'avi', 'pdf', 'ppt', 'pptx', 'doc', 'docx']) || \App\Rules\AllowedUpload::containsPhpTag($questionFile)) {
-                                return back()->with('warning', 'File ditolak karena isinya tidak sesuai format yang diizinkan (video/pdf/ppt/pptx/doc/docx).')->withInput();
-                            }
-                            
-                            $uploaded = $request->file('file');
-                            $extension = $uploaded->getClientOriginalExtension();
-
-                            $filename = Str::uuid()->toString().'.'.$extension;
-                            $destinationPath = 'course/question/'.$filename;
-                            $file_size = $uploaded->getSize();
-                            $file_type = $uploaded->extension();
-
-                            Storage::put($destinationPath, file_get_contents($request->file('file')->getRealPath()));
-                        } else {
-                            return back()->with('failed', 'Tidak ada file yang diunggah!')->withInput();
-                        }
-                    }
-
-                    $data = Question::create([
-                        'course_id' => $course->id,
-                        'title' => getTextSanitation($request->title),
-                        'description' => getTextSanitation($request->description),
-                        'order' => $request->order,
-                        'type' => $request->type,
-                        'file' => $destinationPath,
-                        'file_size' => $file_size,
-                        'file_type' => $file_type,
-                        'duration_iframe' => $duration_iframe,
-                        'link' => $link,
-                        'created_by' => session('id'),
-                    ]);
-                    DB::commit();
-                    return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil disimpan.');
-                } catch (\Exception $e) {
-                    DB::rollBack();
-                    return back()->with('failed', 'Error proccess.')->withInput();
-                }
-                break;
-
-            case 'edit':
-                $data = Question::uuid($request->id);
-                $order = $data->order;
-                $title = 'Ubah';
-                return view('modules.master.course.question.create', compact('data', 'action', 'title', 'order', 'course'));
-                break;
-
-            case 'update':
-                $data = Question::uuid($request->id);
-                $request->validate([
-                    'order' => 'required|numeric|min:1',
-                    'title' => 'required|max:500',
-                    'description' => 'required',
-                    'type' => 'required',
-                ], [
-                    'required' => 'Wajib diisi!',
-                ]);
-
-                DB::beginTransaction();
-                try {
-                    $destinationPath = null;
-                    $file_size = null;
-                    $file_type = null;
-                    $duration_iframe = null;
-                    $link = null;
-
-                    if ($request->type == 'iframe') {
-                        $request->validate([
-                            'link' => 'required',
-                            'duration_iframe' => 'required|numeric',
-                        ], [
-                            'required' => 'Wajib diisi!',
-                        ]);
-
-                        if ($data->file) {
-                            $filepath = $data->file;
-                            $file_exist = Storage::exists($filepath);
-                            if ($file_exist) {
-                                Storage::delete($filepath);
-                            }  
-                        }
-
-                        $duration_iframe = $request->duration_iframe;
-                        $link = $request->link;
-                    } else {
-                        $destinationPath = $data->file;
-                        $file_size = $data->file_size;
-                        $file_type = $data->file_type;
-
-                        if ($request->hasFile('file')) {
-                            $request->validate([
-                                'file' => 'mimes:mp4,mkv,avi,pdf,PDF,pptx,ppt,docx,doc|max:20000',
-                            ], [
-                                'file.mimes' => 'Format file wajib video/pdf/ppt/pptx/doc/docx!',
-                                'file.max' => 'Ukuran file maksimal 20 MB!',
-                            ]);
-
-                            $questionFile = $request->file('file')->getRealPath();
-                            if (!\App\Rules\AllowedUpload::contentMatchesAny($questionFile, ['mp4', 'mkv', 'avi', 'pdf', 'ppt', 'pptx', 'doc', 'docx']) || \App\Rules\AllowedUpload::containsPhpTag($questionFile)) {
-                                return back()->with('warning', 'File ditolak karena isinya tidak sesuai format yang diizinkan (video/pdf/ppt/pptx/doc/docx).')->withInput();
-                            }
-
-                            if ($data->file) {
-                                $filepath = $data->file;
-                                $file_exist = Storage::exists($filepath);
-                                if ($file_exist) {
-                                    Storage::delete($filepath);
-                                }  
-                            }
-
-                            $uploaded = $request->file('file');
-                            $extension = $uploaded->getClientOriginalExtension();
-
-                            $filename = Str::uuid()->toString().'.'.$extension;
-                            $destinationPath = 'course/question/'.$filename;
-                            $file_size = $uploaded->getSize();
-                            $file_type = $uploaded->extension();
-
-                            Storage::put($destinationPath, file_get_contents($request->file('file')->getRealPath()));
-                        }
-                    }
-
-                    $data->title = getTextSanitation($request->title);
-                    $data->description = getTextSanitation($request->description);
-                    $data->order = $request->order;
-                    $data->type = $request->type;
-                    $data->file = $destinationPath;
-                    $data->file_size = $file_size;
-                    $data->file_type = $file_type;
-                    $data->duration_iframe = $duration_iframe;
-                    $data->link = $link;
-                    $data->updated_by = session('id');
-                    $data->save();
-                    DB::commit();
-                    return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Materi <b>'.e($data->title).'</b> berhasil diperbarui.');
-                } catch (\Exception $e) {
-                    DB::rollBack();
-                    return back()->with('failed', 'Error proccess.')->withInput();
-                }
-                break;
-
             case 'detail':
                 $data = Question::with(['course', 'userCreated', 'userUpdated'])->uuid($request->id);
                 return view('modules.master.course.question.'.$action, compact('data', 'course'));
@@ -1212,16 +1068,18 @@ class MasterDataController extends Controller
                     'excel.required' => 'File excel harus dipilih!',
                 ] + uploadPolicy()->messages('excel', 'question_excel'));
 
+                // The question bank holds the answer keys: it is read straight from PHP's
+                // upload temp file and never copied to a disk, so no copy can be left
+                // behind under /storage (e.g. when the file cannot be parsed).
                 $file = $request->file('excel');
-                $filename = session('id').'-'.date('YmdHis').'-'. $file->getClientOriginalName();
-                $destinationPath = 'import/'.$filename;
-                Storage::put($destinationPath, file_get_contents($file->getRealPath()));
-
-                $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load(Storage::path($destinationPath));
+                try {
+                    $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx')->load($file->getRealPath());
+                } catch (\PhpOffice\PhpSpreadsheet\Exception $exception) {
+                    return back()->with('failed', 'File Excel tidak dapat dibaca. Gunakan format soal yang disediakan lalu upload ulang.');
+                }
                 $sheet = $spreadsheet->getSheet(0);
                 $heighest_row = $sheet->getHighestDataRow();
 
-                Storage::delete($destinationPath);
                 try {
                     $data = [];
                     $i = 0;
@@ -1309,7 +1167,10 @@ class MasterDataController extends Controller
                             ]);
                         }
 
-                        return redirect('master/course/'.$course->id.'/question/index')->with('success', 'Berhasil upload format soal');
+                        return $this->withCertificateWarning(
+                            redirect('master/course/'.$course->id.'/question/index')->with('success', 'Berhasil upload format soal'),
+                            $course
+                        );
                     } else {
                         return back()->with('failed', 'Tidak ada data yang diperbarui.');
                     }
@@ -1726,7 +1587,57 @@ class MasterDataController extends Controller
         }
     }
 
+    /**
+     * Adds a (non-blocking) warning when the certificate background or signature
+     * of the course (or of the parent of a sub-course) is missing.
+     */
+    private function withCertificateWarning($response, Course $course)
+    {
+        try {
+            $warning = app(CertificateAssets::class)->warning($course);
+        } catch (\Throwable $e) {
+            report($e);
+            $warning = null;
+        }
+
+        return $warning ? $response->with('warning', $warning) : $response;
+    }
+
     // Filter bulan daftar kegiatan: hanya "YYYY-MM" dengan bulan 01-12, selain itu diabaikan.
+    /**
+     * Store an upload on the default (public) disk, throwing when it could not be
+     * written so that the file it replaces is kept.
+     */
+    private function putPublicFile(string $path, \Illuminate\Http\UploadedFile $uploaded): void
+    {
+        if (!Storage::put($path, file_get_contents($uploaded->getRealPath()))) {
+            throw new \RuntimeException('File gagal disimpan.');
+        }
+    }
+
+    /**
+     * "iframe" materials: the link must be a valid https URL (and an allowed host
+     * when CONTENT_IFRAME_ALLOWED_HOSTS is set), see App\Services\Learning\IframeLink.
+     * Validated before the transaction so the admin sees the reason on the form.
+     */
+    private function validateIframeContent(Request $request): void
+    {
+        if ($request->type != 'iframe') {
+            return;
+        }
+        $request->validate([
+            'link' => ['required', function ($attribute, $value, $fail) {
+                $problem = IframeLink::problem($value);
+                if ($problem !== null) {
+                    $fail($problem);
+                }
+            }],
+            'duration_iframe' => 'required|numeric',
+        ], [
+            'required' => 'Wajib diisi!',
+        ]);
+    }
+
     private function eventMonthFilter($value)
     {
         if (!is_string($value) || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) !== 1) {

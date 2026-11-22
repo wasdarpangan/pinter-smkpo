@@ -3,89 +3,81 @@
 @section('title', $title.' Kuis')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> {{ $title }} Kuis</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            <li><a href="{{ url('/master/course/'.$course->id.'/quiz/index') }}">{{ $course->title }}</a></li>
+            <li aria-current="page">{{ $title }} Kuis</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Kuis</h2>
+        <p class="thm-page-header__subtitle">Kuis pada {{ $course->title }}. Soal diambil acak dari bank soal.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Kuis Pembelajaran > {{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                @if ($action == 'create')
-                    {{ html()->form('POST', url('master/course/'.$course->id.'/quiz/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                @else
-                    {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/quiz/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                    {{ html()->hidden('id', $data->id) }}
-                @endif
-                <div class="row mb-3">
-                    <div class="col-md-9">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Judul Kuis <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Kuis', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Kategori <span class="text-danger">*</span></label>
-                            <div class="ui hj145 dropdown prompt srch_explore @error('category') is-invalid @enderror selection" style="width:100%">
-                                {{ html()->select('category', $list['category'], null)->attributes(['class' => $errors->has('category') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
-                                <i class="dropdown icon"></i>
-                                <div class="default text">Choose ...</div>
-                                <div class="menu" tabindex="-1">
-                                    @foreach ($list['category'] as $key => $item)
-                                        <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            {!! $errors->first('category', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap thm-form-wrap--wide">
+    @if ($action == 'create')
+        {{ html()->form('POST', url('master/course/'.$course->id.'/quiz/store'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+    @else
+        {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/quiz/update'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        {{ html()->hidden('id', $data->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Informasi kuis</h3>
+            <p class="thm-form__desc">Kategori menentukan kapan kuis dikerjakan peserta.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="title">Judul Kuis <span class="thm-field__req">*</span></label>
+                    {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'form-control is-invalid' : 'form-control', 'id' => 'title', 'placeholder' => 'Judul Kuis', 'autocomplete' => "off"]) }}
+                    @error('title')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Durasi <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->number('duration', $duration)->attributes(['class' => $errors->has('duration') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Cth : 20']) }}
-                            </div>
-                            <small class="text-muted">Menit</small>
-                            {!! $errors->first('duration', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Skor Minimal <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('score_min', null)->attributes(['class' => $errors->has('score_min') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Cth : 70', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('score_min', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Total Soal <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('total_soal', null)->attributes(['class' => $errors->has('total_soal') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Cth : 10', 'autocomplete' => "off"]) }}
-                            </div>
-                            <small class="text-muted">Soal</small>
-                            {!! $errors->first('total_soal', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="category">Kategori <span class="thm-field__req">*</span></label>
+                    {{ html()->select('category', $list['category'], null)->attributes(['class' => $errors->has('category') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'category'])->placeholder('Pilih ...') }}
+                    @error('category')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/quiz/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
-                </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Ujian</h3>
+            <p class="thm-form__desc">Durasi pengerjaan, nilai minimum kelulusan, dan jumlah soal yang ditampilkan.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="duration">Durasi <span class="thm-field__req">*</span></label>
+                    {{ html()->number('duration', $duration)->attributes(['class' => $errors->has('duration') ? 'form-control is-invalid' : 'form-control', 'id' => 'duration', 'placeholder' => 'Cth : 20']) }}
+                    <small class="thm-field__hint">Dalam menit.</small>
+                    @error('duration')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="score_min">Skor Minimal <span class="thm-field__req">*</span></label>
+                    {{ html()->text('score_min', null)->attributes(['class' => $errors->has('score_min') ? 'form-control is-invalid' : 'form-control', 'id' => 'score_min', 'placeholder' => 'Cth : 70', 'autocomplete' => "off"]) }}
+                    @error('score_min')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="total_soal">Total Soal <span class="thm-field__req">*</span></label>
+                    {{ html()->text('total_soal', null)->attributes(['class' => $errors->has('total_soal') ? 'form-control is-invalid' : 'form-control', 'id' => 'total_soal', 'placeholder' => 'Cth : 10', 'autocomplete' => "off"]) }}
+                    <small class="thm-field__hint">Jumlah soal.</small>
+                    @error('total_soal')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('/master/course/'.$course->id.'/quiz/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

@@ -3,108 +3,87 @@
 @section('title', 'Pemantauan Pelatihan')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Pemantauan Pelatihan</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li>Pemantauan</li>
+            <li aria-current="page">Pelatihan</li>
+        </ol>
+        <h2 class="thm-page-header__title">Pemantauan Pelatihan</h2>
+        <p class="thm-page-header__subtitle">Progres peserta di setiap pelatihan.</p>
     </div>
-    <div class="col-md-12">
-        <div class="card_dash1">
-            <div class="card_dash_left1">
-                <i class="uil uil-database-alt"></i>
-                <h1>Pemantauan Pelatihan</h1>
-            </div>
-            <div class="card_dash_right1">
-                <button class="create_btn_dash" onclick="window.open('{{ url('monitoring/course/certificate_export') }}', '_blank')">Export Sertifikat</button>
-            </div>
-        </div>
+    <div class="thm-page-header__actions">
+        <a href="{{ url('monitoring/course/certificate_export') }}" target="_blank" rel="noopener" class="btn btn-secondary"><i class="uil uil-file-export" aria-hidden="true"></i> Export Sertifikat</a>
     </div>
 </div>
-<div class="row mt-30">
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 50vh;">
-        <div class="top_countries">
-            <div class="statement_content">
-                <div class="row">
-                    <div class="col-md-6 mb-2 form-inline">
-                        <label class="my-1 mr-2">Tampilkan Data</label>
-                        <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
-                            @foreach ($list['limit'] as $limit_val)
-                                <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="table-responsive" style="border: none;">    
-                    <table class="table table-bordered ucp-table earning__table">
-                        <thead>
-                            <tr>
-                                <th class="text-center align-middle" rowspan="2">No</th>
-                                <th class="text-left align-middle">Judul Pelatihan</th>
-                                <th class="text-left align-middle">Nama Peserta</th>
-                                <th class="text-left align-middle">Status</th>
-                                <th class="text-center align-middle" rowspan="2">Aksi</th>
-                            </tr>
-                            <tr>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Pelatihan" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">				
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Nama Peserta" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">				
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui search focus">
-                                        <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
-                                            {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'prompt srch_explore', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
-                                            <i class="dropdown icon"></i>
-                                            <div class="default text">Semua</div>
-                                            <div class="menu" tabindex="-1">
-                                                @foreach ($list['status'] as $key => $item)
-                                                    <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>                            
-                            @forelse ($items as $key => $item)
-                                <tr>
-                                    <td class="text-center align-middle">{{ $key+1 }}</td>
-                                    <td class="text-left align-middle">{{ $item->title }}</td>
-                                    <td class="text-left align-middle">{{ $item->name }}</td>
-                                    <td class="text-center align-middle">{{ $item->status }}</td>
-                                    <td class="text-center align-middle">
-                                        <div class="btn-group">
-                                            <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
-                                                Opsi
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-right">
-                                                <a class="dropdown-item" href="{{ url('monitoring/course/detail?id='.$item->id) }}">Detail</a>
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td class="text-center text-muted" colspan="6">- Data tidak tersedia -</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                {{ $items->appends(request()->query())->links('modules.general.pagination') }}
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-card p-0 thm-table-card thm-table-card--admin">
+    <div class="thm-toolbar">
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="title">Judul Pelatihan</label>
+            <div class="thm-search">
+                <i class="uil uil-search" aria-hidden="true"></i>
+                <input class="form-control" autocomplete="off" type="text" placeholder="Cari judul pelatihan" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">
             </div>
         </div>
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="name">Nama Peserta</label>
+            <div class="thm-search">
+                <i class="uil uil-search" aria-hidden="true"></i>
+                <input class="form-control" autocomplete="off" type="text" placeholder="Cari nama peserta" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">
+            </div>
+        </div>
+        <div class="thm-toolbar__field">
+            <label class="thm-toolbar__label" for="status">Status</label>
+            {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'custom-select', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
+        </div>
     </div>
+    <div class="table-responsive">
+        @if ($items->isEmpty())
+            <div class="thm-empty">
+                <i class="uil uil-database-alt thm-empty__icon" aria-hidden="true"></i>
+                <p class="thm-empty__title">Tidak ada data pemantauan</p>
+                <p class="thm-empty__text">Tidak ada pendaftaran pelatihan yang sesuai dengan filter.</p>
+            </div>
+        @else
+            <table class="table ucp-table mb-0 thm-stack-table">
+                <thead>
+                    <tr>
+                        <th class="text-center">No</th>
+                        <th>Judul Pelatihan</th>
+                        <th>Nama Peserta</th>
+                        <th>Status</th>
+                        <th class="text-right"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($items as $key => $item)
+                        @php($tone = $item->status === 'Selesai' ? 'success' : ($item->status === 'Belum Aktif' ? 'neutral' : 'info'))
+                        <tr>
+                            <td class="text-center thm-stack-table__hide">{{ $items->firstItem() + $key }}</td>
+                            <td class="thm-cell-wrap" data-label="Pelatihan"><span class="thm-cell-main__title">{{ $item->title }}</span></td>
+                            <td data-label="Peserta">{{ $item->name }}</td>
+                            <td data-label="Status">@if ($item->status)<span class="thm-badge thm-badge--{{ $tone }}">{{ $item->status }}</span>@endif</td>
+                            <td class="text-right" data-label="Aksi">
+                                <div class="dropdown">
+                                    <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk {{ $item->name }}">
+                                        <i class="uil uil-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item" href="{{ url('monitoring/course/detail?id='.$item->id) }}">Detail</a>
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item thm-danger" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+    @include('modules.general.pagination_table', ['paginator' => $items, 'noun' => 'pendaftaran', 'limits' => $list['limit'], 'limit' => $param['limit']])
 </div>
-
 @endsection
 
 @section('css')

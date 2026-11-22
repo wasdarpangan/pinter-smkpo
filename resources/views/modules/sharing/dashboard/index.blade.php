@@ -1,87 +1,44 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard')
+@section('title', 'Dashboard Informasi SMKPO')
 
 @section('content')
-    <div class="row">
-        @include('layouts.notification')
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li>Informasi SMKPO</li>
+            <li aria-current="page">Dashboard</li>
+        </ol>
+        <h2 class="thm-page-header__title">Dashboard Informasi SMKPO</h2>
+        <p class="thm-page-header__subtitle">Ringkasan dokumen yang dibagikan di Pusat Informasi.</p>
     </div>
-    <div class="row">
-        <div class="col-lg-12">
-            <h2 class="st_title mb-0"><i class="uil uil-apps"></i> Dashboard</h2>
-        </div>
+    <div class="thm-page-header__actions">
+        <a href="{{ url('sharing/document/index') }}" class="btn btn-primary"><i class="uil uil-folder" aria-hidden="true"></i> Kelola Dokumen</a>
     </div>
-    <div class="row">
-        <div class="col-xl-3 col-lg-6 col-md-6">
-            <div class="card_dash">
-                <div class="card_dash_left">
-                    <h5>TOTAL ALL DOKUMEN</h5>
-                    <h2>0</h2>
-                </div>
-                <div class="card_dash_right">
-                    <img src="{{ asset('asse/images/sharing/3521592_829.svg') }}" height="70px" width="70px"
-                        alt="">
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-3 col-lg-6 col-md-6">
-            <div class="card_dash">
-                <div class="card_dash_left">
-                    <h5>TOTAL PUBLIC DOKUMEN</h5>
-                    <h2>0</h2>
-                </div>
-                <div class="card_dash_right">
-                    <img src="{{ asset('asse/images/sharing/66197690_9629334.svg') }}" alt="">
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-3 col-lg-6 col-md-6">
-            <div class="card_dash">
-                <div class="card_dash_left">
-                    <h5>TOTAL PRIVATE DOKUMEN</h5>
-                    <h2>0</h2>
-                </div>
-                <div class="card_dash_right">
-                    <img src="{{ asset('asse/images/sharing/15742698_5667051.svg') }}" alt="">
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-3 col-lg-6 col-md-6">
-            <div class="card_dash">
-                <div class="card_dash_left">
-                    <h5>TOTAL KATEGORI</h5>
-                    <h2>0</h2>
-                </div>
-                <div class="card_dash_right">
-                    <img src="{{ asset('asse/images/sharing/12977774_5130167.svg') }}" alt="">
-                </div>
-            </div>
-        </div>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="dsb-stats">
+    <div class="dsb-stat">
+        <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-files-landscapes"></i></span>
+        <span class="dsb-stat__label">Total dokumen</span>
+        <span class="dsb-stat__value">{{ number_format($stats['documents'], 0, ',', '.') }}</span>
     </div>
-    <div class="row">
-        <div class="col-xl-12 col-lg-12 col-md-12" style="min-height: 70vh;">            
-            <div class="section3125 mt-50" style="display:none">
-                <div class="top_countries mt-30">
-                    <div class="top_countries_title">
-                        <h2>Chart Dokumen</h2>
-                    </div>
-                    <div class="statement_content">
-                        
-                    </div>
-                </div>
-            </div>
-            <div class="section3125 mt-10" style="display:none">
-                <div class="top_countries mt-30">
-                    <div class="top_countries_title">
-                        <h2>History Dokumen</h2>
-                    </div>
-                    <div class="statement_content">
-                        
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="dsb-stat">
+        <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-globe"></i></span>
+        <span class="dsb-stat__label">Dokumen Public</span>
+        <span class="dsb-stat__value">{{ number_format($stats['public'], 0, ',', '.') }}</span>
     </div>
+    <div class="dsb-stat">
+        <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-lock"></i></span>
+        <span class="dsb-stat__label">Dokumen Private</span>
+        <span class="dsb-stat__value">{{ number_format($stats['private'], 0, ',', '.') }}</span>
+    </div>
+    <div class="dsb-stat">
+        <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-folder"></i></span>
+        <span class="dsb-stat__label">Total kategori</span>
+        <span class="dsb-stat__value">{{ number_format($stats['folders'], 0, ',', '.') }}</span>
+    </div>
+</div>
 @endsection
 
 @section('css')

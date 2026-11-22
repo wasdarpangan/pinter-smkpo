@@ -45,6 +45,8 @@ class UserDataRetentionTest extends TestCase
         config(['app.env' => 'local', 'services.telegram.bot_token' => 'token', 'services.telegram.chat_id' => '-1']);
         $this->app->instance(OtpSender::class, new FakeOtpSender());
         Storage::fake();
+        // Personal uploads (surat tugas, lampiran tiket, foto profil) go to the private disk.
+        Storage::fake('local');
     }
 
     private function user(array $attributes = []): User

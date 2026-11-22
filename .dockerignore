@@ -55,3 +55,5 @@ GEMINI.md
 backups/
 backup.sh
 restore.sh
+# Secret files written by ./build.sh (e.g. .secrets/redis_password)
+/.secrets

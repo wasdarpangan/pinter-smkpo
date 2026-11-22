@@ -17,6 +17,13 @@ class CourseUser extends Model
     protected $guarded = [];
     protected $dateFormat = 'Y-m-d H:i:s.u';
 
+    // Server-side end of the running exam (see MyCourseController::syncExamTime()).
+    protected $casts = [
+        'pre_deadline_at' => 'datetime',
+        'post_deadline_at' => 'datetime',
+        'quiz_deadline_at' => 'datetime',
+    ];
+
     // const STATUS_LEARN = ['Belum Aktif', 'Sedang Berlangsung', 'Kuis'];
     // const STATUS_EXAM = [''];
     // const STATUS_1 = ['Belum Aktif', 'Pre Test', 'Selesai Pre Test', 'Pembelajaran', 'Post Test', 'Selesai Post Test', 'Feedback', 'Selesai'];

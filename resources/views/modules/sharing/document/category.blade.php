@@ -3,59 +3,51 @@
 @section('title', $title.' Kategori Dokumen')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> {{ $title }} Kategori Dokumen</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li>Informasi SMKPO</li>
+            <li><a href="{{ url('/sharing/document/index') }}">Dokumen</a></li>
+            <li aria-current="page">{{ $title }} Kategori</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Kategori Dokumen</h2>
+        <p class="thm-page-header__subtitle">Kategori menjadi folder dokumen di Pusat Informasi.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Kategori Dokumen</h2>
-            </div>
-            <div class="statement_content">
-                @if ($action == 'category')
-                    {{ html()->form('POST', url('sharing/document/store-category'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                    {{ html()->hidden('id', $parent_id) }}
-                @else
-                    {{ html()->modelForm($data, 'POST', url('sharing/document/update-category'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                    {{ html()->hidden('id', $data->id) }}
-                @endif
-                <div class="row mb-3">                    
-                    <div class="col-md-9">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Nama Dokumen <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kategori Dokumen', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Kategori <span class="text-danger">*</span></label>
-                            <div class="ui hj145 dropdown prompt srch_explore @error('category') is-invalid @enderror selection" style="width:100%">
-                                {{ html()->select('category', $list['category'], null)->attributes(['class' => $errors->has('category') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
-                                <i class="dropdown icon"></i>
-                                <div class="default text">Choose ...</div>
-                                <div class="menu" tabindex="-1">
-                                    @foreach ($list['category'] as $key => $item)
-                                        <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            {!! $errors->first('category', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    @if ($action == 'category')
+        {{ html()->form('POST', url('sharing/document/store-category'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        {{ html()->hidden('id', $parent_id) }}
+    @else
+        {{ html()->modelForm($data, 'POST', url('sharing/document/update-category'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        {{ html()->hidden('id', $data->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Informasi kategori</h3>
+            <p class="thm-form__desc">Nama folder dan jenis kategorinya.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="title">Nama Dokumen <span class="thm-field__req">*</span></label>
+                    {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'form-control is-invalid' : 'form-control', 'id' => 'title', 'placeholder' => 'Contoh: Peraturan BPOM', 'autocomplete' => "off"]) }}
+                    @error('title')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('/sharing/document/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="category">Kategori <span class="thm-field__req">*</span></label>
+                    {{ html()->select('category', $list['category'], null)->attributes(['class' => $errors->has('category') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'category'])->placeholder('Pilih kategori') }}
+                    @error('category')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('/sharing/document/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

@@ -13,9 +13,25 @@
          collapsed only when the toggle button can actually open it. --}}
     <script>document.documentElement.classList.add('landing-js');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ config('app.name') }}: pembelajaran daring keamanan pangan olahan untuk Pelaku Usaha dan Pengawas, Direktorat Pengawasan Peredaran Pangan Olahan BPOM.">
+    @php
+        $seoTitle = config('app.name').' | Pembelajaran Keamanan Pangan Olahan';
+        $seoDescription = config('app.name').': pembelajaran daring keamanan pangan olahan untuk Pelaku Usaha dan Pengawas, Direktorat Pengawasan Peredaran Pangan Olahan BPOM.';
+        $seoUrl = \App\Support\Seo::url('');
+    @endphp
+    <meta name="description" content="{{ $seoDescription }}">
     <meta name="author" content="Direktorat Pengawasan Peredaran Pangan Olahan BPOM">
-    <title>{{ config('app.name') }} | Pembelajaran Keamanan Pangan Olahan</title>
+    <title>{{ $seoTitle }}</title>
+    {{-- Canonical and Open Graph URLs come from APP_URL (App\Support\Seo), not from the request. --}}
+    <link rel="canonical" href="{{ $seoUrl }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ $seoUrl }}">
+    <meta property="og:image" content="{{ \App\Support\Seo::url('img/smkpo.png') }}">
+    <meta property="og:image:alt" content="Logo {{ config('app.name') }}">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="shortcut icon" href="{{ asset('asse/images/favicon.ico') }}">
     <link href="{{ asset('asse/vendor/unicons-2.0.1/css/unicons.css') }}" rel="stylesheet">
     <link href="{{ asset('css/landing.css') }}" rel="stylesheet">

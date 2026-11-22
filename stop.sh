@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stops the PINTER SMKPO Docker containers (app + redis) started by ./build.sh.
+# Stops the PINTER SMKPO Docker containers (web + app + redis) started by ./build.sh.
 #
 # Containers and their network are removed; images are kept for a fast restart.
 # storage/ lives on the host, so uploaded files are never deleted, and the
@@ -7,7 +7,8 @@
 #
 # Usage: ./stop.sh [--remove-image] [--help]
 #   --remove-image  also delete the images used by the services
-#                   (pinter-smkpo:local and redis) to free disk space
+#                   (pinter-smkpo:local, pinter-smkpo-web:local and redis)
+#                   to free disk space
 
 set -euo pipefail
 

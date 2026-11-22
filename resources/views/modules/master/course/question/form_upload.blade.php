@@ -3,38 +3,39 @@
 @section('title', 'Upload Format Soal')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i>Upload Format Soal</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            <li><a href="{{ url('/master/course/'.$course->id.'/question/index') }}">{{ $course->title }}</a></li>
+            <li aria-current="page">Upload Format Soal</li>
+        </ol>
+        <h2 class="thm-page-header__title">Upload Format Soal</h2>
+        <p class="thm-page-header__subtitle">Soal dari file akan ditambahkan ke bank soal {{ $course->title }}.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form Upload Format Soal Pembelajaran {{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                {{ html()->form('POST', url('master/course/'.$course->id.'/question/upload'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}                
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">File Format Upload <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->file('excel')->attributes(array_merge(['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'required'], uploadPolicy()->attributes('question_excel'))) }}
-                            </div>
-                            <small class="text-muted">Upload file dalam bentuk excel! {{ uploadPolicy()->hint('question_excel') }}</small>
-                            {!! $errors->first('excel', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/question/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
-                </div>
-                {{ html()->closeModelForm() }}
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    {{ html()->form('POST', url('master/course/'.$course->id.'/question/upload'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">File soal</h3>
+            <p class="thm-form__desc">Gunakan file format soal dari tombol "Download Format Soal" di halaman Bank Soal. <a href="{{ url('files/format-soal.xlsx') }}"><i class="uil uil-file-download" aria-hidden="true"></i> Download Format Soal</a></p>
+            <div class="thm-field">
+                <label class="thm-field__label" for="excel">File Format Upload <span class="thm-field__req">*</span></label>
+                {{ html()->file('excel')->attributes(array_merge(['class' => $errors->has('excel') ? 'form-control is-invalid' : 'form-control', 'id' => 'excel', 'required'], uploadPolicy()->attributes('question_excel'))) }}
+                <small class="thm-field__hint">Upload file dalam bentuk excel! {{ uploadPolicy()->hint('question_excel') }}</small>
+                @error('excel')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
         </div>
-    </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('/master/course/'.$course->id.'/question/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-upload" aria-hidden="true"></i> Upload</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

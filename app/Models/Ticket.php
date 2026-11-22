@@ -16,7 +16,14 @@ class Ticket extends Model
     protected $guarded = [];
     protected $dateFormat = 'Y-m-d H:i:s.u';
 
-    // const STATUS = ['OPEN', 'ON_PROCESS', 'CLOSED'];
+    /** Ticket statuses, in the order shown in the status form and the list filter. */
+    public const STATUSES = ['OPEN', 'ON_PROCESS', 'DONE'];
+
+    /** Statuses as select options (value => label). */
+    public static function statusOptions(): array
+    {
+        return array_combine(self::STATUSES, self::STATUSES);
+    }
 
     public function user()
     {

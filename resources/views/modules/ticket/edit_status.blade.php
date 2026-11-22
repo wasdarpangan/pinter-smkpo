@@ -3,84 +3,69 @@
 @section('title', 'Ubah Status Tiket Pelaporan')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> Ubah Status Tiket Pelaporan</h2>
-    </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form Ubah Status Tiket Pelaporan</h2>
-            </div>
-            <div class="statement_content">
-                {{ html()->modelForm($data, 'POST', url('ticket/update_status'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                {{ html()->hidden('id', $data->id) }}
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <span class="font-weight-bold">Judul</span>
-                        <p>{{ $data->subject }}</p>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <span class="font-weight-bold">Deskripsi</span>
-                        <p>{!! nl2br(e($data->description)) !!}</p>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Kode</span>
-                        <p>{{ $data->code }}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Dokumen Pendukung</span>
-                        <p>
-                            @if ($data->file_support)
-                                <a href="{{ url('storage/'.$data->file_support) }}" class="btn btn-sm btn-success" target="_blank"><i class="fa fa-download"></i></a>
-                            @endif
-                        </p>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Status <span class="text-danger">*</span></label>
-                            <div class="ui hj145 dropdown prompt srch_explore @error('status') is-invalid @enderror selection" style="width:100%">
-                                {{ html()->select('status', ['OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'], null)->attributes(['class' => $errors->has('status') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
-                                <i class="dropdown icon"></i>
-                                <div class="default text">Choose ...</div>
-                                <div class="menu" tabindex="-1">
-                                    @foreach (['OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'] as $key => $item)
-                                        <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            {!! $errors->first('status', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Hasil Tindak Lanjut</label>
-                            <div class="ui left icon form swdh19">
-                                {{ html()->textarea('respond', null)->attributes(['class' => $errors->has('respond') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Hasil Tindak Lanjut', 'rows' => '5']) }}
-                            </div>
-                            {!! $errors->first('respond', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('ticket/list') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
-                </div>
-                {{ html()->closeModelForm() }}
-            </div>
-        </div>
+@php($tone = ['OPEN' => 'warning', 'ON_PROCESS' => 'info', 'DONE' => 'success'][$data->status] ?? 'neutral')
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('ticket/list') }}">Tiket Pelaporan</a></li>
+            <li aria-current="page">Ubah Status</li>
+        </ol>
+        <h2 class="thm-page-header__title">Ubah Status Tiket Pelaporan</h2>
+        <p class="thm-page-header__subtitle">Perbarui status dan tuliskan hasil tindak lanjut untuk peserta.</p>
     </div>
 </div>
-
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    {{ html()->modelForm($data, 'POST', url('ticket/update_status'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+    {{ html()->hidden('id', $data->id) }}
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Detail laporan</h3>
+            <p class="thm-form__desc">Laporan yang dikirim peserta.</p>
+            <dl class="thm-kv mb-3">
+                <dt>Kode</dt>
+                <dd>{{ $data->code }}</dd>
+                <dt>Status saat ini</dt>
+                <dd><span class="thm-badge thm-badge--{{ $tone }}">{{ $data->status }}</span></dd>
+                <dt>Judul</dt>
+                <dd>{{ $data->subject }}</dd>
+                <dt>Deskripsi</dt>
+                <dd>{!! nl2br(e($data->description)) !!}</dd>
+                <dt>Dokumen Pendukung</dt>
+                <dd>
+                    @if ($data->file_support)
+                        <a href="{{ route('file.ticket', ['ticket' => $data->id]) }}" class="btn btn-sm btn-info" target="_blank" rel="noopener"><i class="uil uil-file-download" aria-hidden="true"></i> Unduh dokumen</a>
+                    @else
+                        <span class="text-muted">-</span>
+                    @endif
+                </dd>
+            </dl>
+        </div>
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Tindak lanjut</h3>
+            <p class="thm-form__desc">Hasil tindak lanjut tampil di halaman Tiket peserta.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="status">Status <span class="thm-field__req">*</span></label>
+                    {{ html()->select('status', \App\Models\Ticket::statusOptions(), null)->attributes(['class' => $errors->has('status') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'status'])->placeholder('Pilih status') }}
+                    @error('status')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="respond">Hasil Tindak Lanjut</label>
+                    {{ html()->textarea('respond', null)->attributes(['class' => $errors->has('respond') ? 'form-control is-invalid' : 'form-control', 'id' => 'respond', 'autocomplete' => "off", 'placeholder' => 'Hasil Tindak Lanjut', 'rows' => '5']) }}
+                    @error('respond')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('ticket/list') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
+</div>
 @endsection
 
 @section('css')

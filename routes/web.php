@@ -2,16 +2,29 @@
 
 use Illuminate\Support\Facades\Route;
 
-Auth::routes(['verify' => true]);
+// The built-in reset-by-email-link and password-confirm routes are off: passwords
+// are only reset through the OTP flow below (password/send_otp ... update_otp).
+Auth::routes(['verify' => true, 'reset' => false, 'confirm' => false]);
 
 // Public landing page; the login form itself lives at /login.
 Route::get('/', [App\Http\Controllers\LandingController::class, 'index'])->name('landing')->middleware('throttle:landing');
 Route::get('login', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
-Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login');
-Route::get('logout', [App\Http\Controllers\Auth\LoginController::class, 'logout']);
+Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login')->middleware('throttle:login');
+// Logout is POST only (CSRF): the route is registered by Auth::routes() above.
 // Syarat & Ketentuan / Kebijakan Privasi: halaman publik, dan persetujuan wajib setelah login (AuthSession).
 Route::get('syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'terms']);
 Route::get('kebijakan-privasi', [App\Http\Controllers\LegalController::class, 'privacy']);
+// sitemap.xml and robots.txt are generated from APP_URL (App\Support\Seo). They need
+// no session or cookies, so crawlers do not create a session on every fetch.
+$seoStateless = [
+    \App\Http\Middleware\EncryptCookies::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \App\Http\Middleware\VerifyCsrfToken::class,
+];
+Route::get('sitemap.xml', [App\Http\Controllers\SeoController::class, 'sitemap'])->middleware('throttle:landing')->withoutMiddleware($seoStateless);
+Route::get('robots.txt', [App\Http\Controllers\SeoController::class, 'robots'])->middleware('throttle:landing')->withoutMiddleware($seoStateless);
 Route::get('persetujuan-syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'consentForm']);
 Route::post('persetujuan-syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'consentAccept']);
 Route::get('auth/loginass', [App\Http\Controllers\Auth\LoginController::class, 'loginAss']);
@@ -32,6 +45,8 @@ Route::post('register/verify_email/verify', [App\Http\Controllers\Auth\RegisterC
 Route::get('register/change_email', [App\Http\Controllers\Auth\RegisterController::class, 'changeEmail']);
 Route::post('register/change_email', [App\Http\Controllers\Auth\RegisterController::class, 'changeEmailSubmit'])->middleware('throttle:otp-send');
 Route::get('register-successfully', [App\Http\Controllers\Auth\RegisterController::class, 'registerSuccessfully']);
+// "Lupa Password" page: entry of the OTP reset flow (same URL as before).
+Route::get('password/reset', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
 Route::post('password/send_otp', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOTP'])->middleware('throttle:otp-send');
 Route::post('password/send_otp_email', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOtpEmail'])->middleware('throttle:otp-send');
 Route::get('password/confirm_otp', [App\Http\Controllers\Auth\ResetPasswordController::class, 'confirmOTP']);
@@ -44,9 +59,9 @@ Route::get('get/device-wa', [App\Http\Controllers\ApiController::class, 'getDevi
 // File sharing routes — require authentication; auth-session applies the same
 // account status and Syarat & Ketentuan checks as the rest of the application.
 Route::middleware(['auth', 'auth-session'])->group(function () {
-    Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo');
+    Route::get('file-sharing-pinter-smpko', [App\Http\Controllers\FileSmkpoController::class, 'index'])->name('indexSmkpo')->middleware('throttle:search');
     Route::get('file-sharing-pinter-smpko/download/{id}', [App\Http\Controllers\FileSmkpoController::class, 'download'])->name('downloadSmkpo');
-    Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo');
+    Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo')->middleware('throttle:search');
     Route::get('file-sharing-pinter-smpko/preview/{id}', [App\Http\Controllers\FileSmkpoController::class, 'preview'])->name('file.preview');
 });
 // Viewer PDF (wai/flipbook): route /pdf/remote mengambil URL apa pun dari sisi server
@@ -55,6 +70,10 @@ Route::middleware(['auth', 'auth-session'])->group(function () {
 Route::any('pdf/remote', fn () => abort(404))->name('flipbook.remote');
 // Materi ppt/doc untuk Office Online viewer: URL bertanda tangan yang berlaku sementara (dibuat di halaman belajar).
 Route::get('materi/office/{content}/{filename}', [App\Http\Controllers\MaterialFileController::class, 'office'])->name('material.office')->middleware('signed:relative');
+// Upload berisi data pribadi (disk private): wajib login, hak akses diperiksa di PrivateFileController.
+Route::get('files/letter-assignment/{user}', [App\Http\Controllers\PrivateFileController::class, 'letter'])->name('file.letter');
+Route::get('files/ticket/{ticket}', [App\Http\Controllers\PrivateFileController::class, 'ticket'])->name('file.ticket');
+Route::get('files/profile-photo/{filename}', [App\Http\Controllers\PrivateFileController::class, 'profilePhoto'])->name('file.profile_photo');
 Route::post('get/telegram', [App\Http\Controllers\ApiController::class, 'getTelegram'])->middleware('throttle:telegram-check');
 
 Route::get('dashboard', [App\Http\Controllers\HomeController::class, 'dashboard']);
@@ -77,6 +96,7 @@ Route::any('management/user/{action}', [App\Http\Controllers\ManagementControlle
 // Route::any('setting/role/{action}', [App\Http\Controllers\SettingController::class, 'role']);
 Route::any('setting/app/{action}', [App\Http\Controllers\SettingController::class, 'app']);
 Route::any('setting/watzap/{action}', [App\Http\Controllers\SettingController::class, 'watzap']);
+Route::any('setting/siasn/{action}', [App\Http\Controllers\SettingController::class, 'siasn']);
 Route::any('setting/upload/{action}', [App\Http\Controllers\SettingController::class, 'upload']);
 Route::any('sharing/dashboard/{action}', [App\Http\Controllers\SharingController::class, 'dashboard']);
 Route::any('sharing/document/{action}', [App\Http\Controllers\SharingController::class, 'document']);

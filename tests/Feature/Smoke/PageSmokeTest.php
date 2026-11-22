@@ -17,8 +17,10 @@ use Tests\TestCase;
  *
  * Not covered here, on purpose:
  * - dashboard: its queries use PostgreSQL-only syntax (::) that SQLite cannot run.
- * - master/course/{id}/question/create and master/course/certificate_preview: they
- *   already fail before the upgrade (undefined $content / $feedback_created).
+ * - master/course/{id}/question/create: it already fails before the upgrade
+ *   (undefined $content).
+ * - master/course/certificate_preview: needs the template files on disk; covered
+ *   by Feature/PrivateUploadFileTest.
  */
 class PageSmokeTest extends TestCase
 {
@@ -135,7 +137,7 @@ class PageSmokeTest extends TestCase
         'sharing/document/category' => [403, ''],
         'sharing/document/index' => [403, ''],
         'ticket/create' => [200, 'text/html'],
-        'ticket/export' => [200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        'ticket/export' => [403, ''],
         'ticket/index' => [200, 'text/html'],
         'ticket/list' => [403, ''],
     ];
@@ -149,7 +151,8 @@ class PageSmokeTest extends TestCase
         config(['app.env' => 'local']);
 
         $category = Reference::forceCreate(['type' => 'Kategori Pelatihan', 'label' => 'Kategori Uji', 'order' => 1]);
-        $course = Course::forceCreate(['title' => 'Kursus Uji', 'description' => 'Deskripsi', 'category_id' => $category->id, 'type' => 'Pelatihan', 'order' => 1]);
+        // Published: course/view only opens courses shown in the catalog.
+        $course = Course::forceCreate(['title' => 'Kursus Uji', 'description' => 'Deskripsi', 'category_id' => $category->id, 'type' => 'Pelatihan', 'order' => 1, 'published_at' => now()]);
         $sub = Course::forceCreate(['title' => 'Sub Uji', 'course_id' => $course->id, 'order' => 1]);
         Content::forceCreate(['course_id' => $sub->id, 'title' => 'Materi Uji', 'type' => 'Link', 'link' => 'https://example.test', 'order' => 1]);
 

@@ -36,7 +36,7 @@ return [
     'mailers' => [
         'smtp' => [
             'transport' => 'smtp',
-            // Tanpa default: MAIL_HOST kosong berarti memakai SMTP dari Pengaturan App.
+            // Tanpa default: MAIL_HOST hanya dipakai bila Host Mail di Pengaturan App kosong.
             'host' => env('MAIL_HOST'),
             'port' => env('MAIL_PORT', 587),
             'encryption' => env('MAIL_ENCRYPTION', 'tls'),
@@ -115,5 +115,18 @@ return [
             resource_path('views/vendor/mail'),
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Credential change notice timeout
+    |--------------------------------------------------------------------------
+    |
+    | Seconds an SMTP server may take (connect/read) while sending the email
+    | about changed SMTP/WatZap credentials, for the previous and the current
+    | SMTP alike, so a dead server cannot hold the request or the worker.
+    |
+    */
+
+    'credential_notice_timeout' => (int) env('MAIL_CREDENTIAL_NOTICE_TIMEOUT') ?: 10,
 
 ];

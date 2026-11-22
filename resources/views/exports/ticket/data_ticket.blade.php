@@ -27,7 +27,7 @@
 			<td align="center" valign="middle">{{ $item->code }}</td>
 			<td align="left" valign="middle">{{ $item->subject }}</td>
 			<td align="left" valign="middle">{{ $item->description }}</td>
-			<td align="left" valign="middle">{{ url('storage/'.$item->file_support) }}</td>
+			<td align="left" valign="middle">{{ $item->file_support ? route('file.ticket', ['ticket' => $item->id]) : '' }}</td>
 			<td align="left" valign="middle">{{ $item->user_name }}</td>
 			<td align="center" valign="middle">{{ date('Y-m-d H:i:s', strtotime($item->created_at)) }}</td>
 			<td align="center" valign="middle">{{ $item->status }}</td>

@@ -64,7 +64,8 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'days' => 14,
+            // Masa simpan log harian (hari), lihat README "Retensi file storage".
+            'days' => (int) env('LOG_DAILY_DAYS', 30),
         ],
 
         'slack' => [

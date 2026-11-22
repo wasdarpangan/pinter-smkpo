@@ -153,6 +153,8 @@ class OtpHardeningTest extends TestCase
     public function test_participant_deletes_their_own_registration()
     {
         Storage::fake();
+        // Personal uploads (surat tugas, lampiran tiket, foto profil) go to the private disk.
+        Storage::fake('local');
         $path = 'letter_of_assignment/surat.pdf';
         Storage::put($path, 'pdf');
 

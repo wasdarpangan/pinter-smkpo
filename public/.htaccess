@@ -19,3 +19,20 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Conventional deploy (Apache serving public/ directly, no Docker): the
+# "Informasi SMKPO" files under storage/sharing/ stay public but must not be
+# indexed. Kept here rather than in public/storage/, which is the storage:link
+# symlink to uploaded data and is not part of the repository. Needs mod_headers
+# and AllowOverride FileInfo (already needed by the rewrite rules above);
+# otherwise use the vhost snippet in README ("SEO & indexing"). Not used by the
+# Docker stack, whose Nginx sets the same header (docker/nginx/default.conf).
+# REQUEST_URI (decoded) covers files that exist; for a missing file the rewrite
+# above hands the request to index.php and REQUEST_URI becomes /index.php, so
+# the original request line (THE_REQUEST) is checked as well, after unescape()
+# so an encoded path such as /storage/%73haring/ matches too.
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#/storage/sharing/# || unescape(%{THE_REQUEST}) =~ m#^[A-Z]+ [^? ]*/storage/+sharing/#">
+        Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    </If>
+</IfModule>

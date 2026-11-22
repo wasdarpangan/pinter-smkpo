@@ -2,64 +2,34 @@
     <div class="modal-content">
         <div class="modal-header">
             <h4 class="modal-title" id="exampleModalLabel">Detail Kuis</h4>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
-        <div class="modal-body">
-            <div class="new-section-block">
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Judul Pembelajaran</span>
-                        <p>{{ $course->title }}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Judul Kuis</span>
-                        <p>{{ $data->title }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Kategori</span>
-                        <p>{{ $data->category }}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Durasi</span>
-                        <p>{{ $data->duration }} Detik</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Skor Minimal</span>
-                        <p>{{ $data->score_min }}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Total Soal</span>
-                        <p>{{ $data->total_soal }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Dibuat Oleh</span>
-                        <p>
-                            {{ $data->userCreated->name }}<br>
-                            <small>{{ IndonesianDateTime($data->created_at) }}</small>
-                        </p>
-                    </div>
-                    @if ($data->updated_by)
-                        <div class="col-md-6">
-                            <span class="font-weight-bold">Diperbarui Oleh</span>
-                            <p>
-                                {{ $data->userUpdated->name }}<br>
-                                <small>{{ IndonesianDateTime($data->updated_at) }}</small>
-                            </p>
-                        </div>
-                    @endif
-                </div>
-            </div>
+        <div class="modal-body text-left">
+            <dl class="thm-kv">
+                <dt>Judul Pembelajaran</dt>
+                <dd>{{ $course->title }}</dd>
+                <dt>Judul Kuis</dt>
+                <dd>{{ $data->title }}</dd>
+                <dt>Kategori</dt>
+                <dd>{{ $data->category }}</dd>
+                <dt>Durasi</dt>
+                <dd>{{ $data->duration }} Detik</dd>
+                <dt>Skor Minimal</dt>
+                <dd>{{ $data->score_min }}</dd>
+                <dt>Total Soal</dt>
+                <dd>{{ $data->total_soal }}</dd>
+                <dt>Dibuat oleh</dt>
+                <dd>{{ $data->userCreated?->name ?? '-' }}<small class="d-block text-muted">{{ IndonesianDateTime($data->created_at) }}</small></dd>
+                @if ($data->updated_by)
+                    <dt>Diperbarui oleh</dt>
+                    <dd>{{ $data->userUpdated?->name ?? '-' }}<small class="d-block text-muted">{{ IndonesianDateTime($data->updated_at) }}</small></dd>
+                @endif
+            </dl>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
         </div>
     </div>
 </div>

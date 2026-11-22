@@ -3,73 +3,69 @@
 @section('title', $title.' Kalender Kegiatan')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> {{ $title }} Kalender Kegiatan</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li>Master</li>
+            <li><a href="{{ url('master/event/index') }}">Kalender Kegiatan</a></li>
+            <li aria-current="page">{{ $title }}</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Kegiatan</h2>
+        <p class="thm-page-header__subtitle">Kegiatan tampil di halaman Kalender Acara peserta sesuai rentang tanggalnya.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Kalender Kegiatan</h2>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    @if ($action == 'create')
+        {{ html()->form('POST', url('master/event/store'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+    @else
+        {{ html()->modelForm($data, 'POST', url('master/event/update'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+        {{ html()->hidden('id', $data->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Informasi kegiatan</h3>
+            <p class="thm-form__desc">Judul dan uraian singkat kegiatan.</p>
+            <div class="thm-field">
+                <label class="thm-field__label" for="title">Judul Kegiatan <span class="thm-field__req">*</span></label>
+                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'form-control is-invalid' : 'form-control', 'id' => 'title', 'placeholder' => 'Contoh: Sosialisasi CPPOB Wilayah Jawa Barat', 'autocomplete' => "off"]) }}
+                @error('title')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
-            <div class="statement_content">
-                @if ($action == 'create')
-                    {{ html()->form('POST', url('master/event/store'))->attributes(['id' => 'my-form'])->open() }}
-                @else
-                    {{ html()->modelForm($data, 'POST', url('master/event/update'))->attributes(['id' => 'my-form'])->open() }}
-                    {{ html()->hidden('id', $data->id) }}
-                @endif
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Judul Kegiatan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Kegiatan', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Deskripsi <span class="text-danger">*</span></label>
-                            <div class="ui left icon form swdh19">
-                                {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Deskripsi Kegiatan', 'rows' => '5']) }}
-                            </div>
-                            {!! $errors->first('description', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Tanggal Kegiatan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('daterange', $daterange)->attributes(['class' => $errors->has('daterange') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Tanggal Kegiatan', 'id' => 'date-range']) }}
-                            </div>
-                            {!! $errors->first('daterange', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Kategori <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('category', null)->attributes(['class' => $errors->has('category') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Kategori']) }}  
-                            </div>
-                            {!! $errors->first('category', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
-                    <a class="btn btn-primary" href="{{ url('master/event/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
-                </div>
-                {{ html()->closeModelForm() }}
+            <div class="thm-field">
+                <label class="thm-field__label" for="description">Deskripsi <span class="thm-field__req">*</span></label>
+                {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'form-control is-invalid' : 'form-control', 'id' => 'description', 'autocomplete' => "off", 'placeholder' => 'Deskripsi kegiatan', 'rows' => '5']) }}
+                @error('description')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
         </div>
-    </div>            
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Jadwal dan kategori</h3>
+            <p class="thm-form__desc">Rentang tanggal pelaksanaan dan kategori kegiatan.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="date-range">Tanggal Kegiatan <span class="thm-field__req">*</span></label>
+                    {{ html()->text('daterange', $daterange)->attributes(['class' => $errors->has('daterange') ? 'form-control is-invalid' : 'form-control', 'autocomplete' => "off", 'placeholder' => 'Tanggal Kegiatan', 'id' => 'date-range']) }}
+                    <small class="thm-field__hint">Pilih tanggal mulai dan tanggal selesai.</small>
+                    @error('daterange')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="category">Kategori <span class="thm-field__req">*</span></label>
+                    {{ html()->text('category', null)->attributes(['class' => $errors->has('category') ? 'form-control is-invalid' : 'form-control', 'id' => 'category', 'autocomplete' => "off", 'placeholder' => 'Contoh: Sosialisasi']) }}
+                    @error('category')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('master/event/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

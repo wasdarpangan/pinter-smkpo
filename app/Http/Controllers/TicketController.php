@@ -6,9 +6,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\Ticket\DataTicketExport;
 use App\Models\Ticket;
+use App\Services\Upload\PrivateUploadFile;
 use DB, Storage;
 
 class TicketController extends Controller
@@ -20,7 +22,6 @@ class TicketController extends Controller
 
     public function manage(Request $request, $action=null)
     {
-        // if (!isAdmin()) abort(403);
         $this->requirePost($request, $action, ['store', 'update', 'delete', 'update_status']);
         switch ($action) {
             case 'index':
@@ -66,9 +67,8 @@ class TicketController extends Controller
                         $extension = $uploaded->getClientOriginalExtension();
 
                         $filename = Str::uuid()->toString().'.'.$extension;
-                        $destinationPath = 'ticket/fs/'.$filename;
-
-                        Storage::put($destinationPath, file_get_contents($request->file('file_support')->getRealPath()));
+                        // Private disk, served by PrivateFileController (creator and admins).
+                        $destinationPath = app(PrivateUploadFile::class)->store(PrivateUploadFile::TICKET, $uploaded, $filename);
                     } else {
                         return back()->with('failed', 'Tidak ada file pendukung yang diunggah!')->withInput();
                     }
@@ -97,13 +97,13 @@ class TicketController extends Controller
                 break;
 
             case 'edit':
-                $data = Ticket::uuid($request->id);
+                $data = $this->ownTicket($request->id);
                 $title = 'Ubah';
                 return view('modules.ticket.create', compact('data', 'action', 'title'));
                 break;
 
             case 'update':
-                $data = Ticket::uuid($request->id);
+                $data = $this->ownTicket($request->id);
                 $request->validate([
                     'subject' => 'required|max:255',
                     'description' => 'required',
@@ -111,53 +111,54 @@ class TicketController extends Controller
                     'required' => 'Wajib diisi!',
                 ]);
 
+                $uploaded = null;
+                if ($request->hasFile('file_support')) {
+                    $request->validate([
+                        'file_support' => uploadPolicy()->rules('ticket'),
+                    ], uploadPolicy()->messages('file_support', 'ticket'));
+
+                    $scanFile = scanFileForBackdoors($request->file('file_support')->getRealPath());
+                    if (!empty($scanFile)) {
+                        return back()->with('failed', 'File ditolak karena berisi konten yang tidak diizinkan.')->withInput();
+                    }
+
+                    // Signature, size and script checks are done by the validation rules (AllowedUpload).
+                    $uploaded = $request->file('file_support');
+                }
+
+                // A replaced attachment is removed only after the ticket is saved: if storing
+                // the new file or saving the ticket fails, the old attachment stays usable and
+                // the new file is cleaned up.
+                $files = app(PrivateUploadFile::class);
+                $previousFile = $data->file_support;
+                $newFile = null;
+
                 DB::beginTransaction();
                 try {
-                    if ($request->hasFile('file_support')) {
-                        $request->validate([
-                            'file_support' => uploadPolicy()->rules('ticket'),
-                        ], uploadPolicy()->messages('file_support', 'ticket'));
-
-                        $scanFile = scanFileForBackdoors($request->file('file_support')->getRealPath());
-                        if (!empty($scanFile)) {
-                            return back()->with('failed', 'File ditolak karena berisi konten yang tidak diizinkan.')->withInput();
-                        }
-
-                        // Signature, size and script checks are done by the validation rules (AllowedUpload).
-
-                        if ($data->file_support) {
-                            $filepath = $data->file_support;
-                            $file_exist = Storage::exists($filepath);
-                            if ($file_exist) {
-                                Storage::delete($filepath);
-                            }  
-                        }
-
-                        $uploaded = $request->file('file_support');
-                        $extension = $uploaded->getClientOriginalExtension();
-
-                        $filename = Str::uuid()->toString().'.'.$extension;
-                        $destinationPath = 'ticket/fs/'.$filename;
-
-                        Storage::put($destinationPath, file_get_contents($request->file('file_support')->getRealPath()));
-
-                        $data->file_support = $destinationPath;
+                    if ($uploaded) {
+                        $filename = Str::uuid()->toString().'.'.$uploaded->getClientOriginalExtension();
+                        $newFile = $files->storeOrFail(PrivateUploadFile::TICKET, $uploaded, $filename);
+                        $data->file_support = $newFile;
                     }
 
                     $data->subject = getTextSanitation($request->subject);
                     $data->description = getTextSanitation($request->description);
                     $data->save();
                     DB::commit();
-                    return redirect('ticket/index')->with('success', 'Tiket Pelaporan <b>'.e($data->subject).'</b> berhasil diperbarui.');
                 } catch (\Exception $e) {
                     DB::rollBack();
+                    discardStoredFile($newFile, [$files, 'delete']);
                     return back()->with('failed', 'Error proccess.')->withInput();
                 }
+
+                if ($newFile && $previousFile !== $newFile) {
+                    discardStoredFile($previousFile, [$files, 'delete']);
+                }
+                return redirect('ticket/index')->with('success', 'Tiket Pelaporan <b>'.e($data->subject).'</b> berhasil diperbarui.');
                 break;
 
             case 'delete':
-                $id = getDecryptId($request->id);
-                $data = Ticket::uuid($id);
+                $data = $this->ownTicket(getDecryptIdOrNull($request->id));
                 $data->deleted_at = date('Y-m-d H:i:s');
                 $data->save();
                 return response()->json(['status' => 'OK']);
@@ -176,7 +177,7 @@ class TicketController extends Controller
                 $param['status'] = getTextSanitation($param['status']);
                 $param['limit'] = getTextSanitation($param['limit']);
                 
-                $list['status'] = ['ALL' => 'ALL', 'OPEN' => 'OPEN', 'ON_PROCESS' => 'ON_PROCESS', 'DONE' => 'DONE'];
+                $list['status'] = ['ALL' => 'ALL'] + Ticket::statusOptions();
                 $list['limit'] = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250];
                 $param['limit'] = getPageLimit($param['limit'], $list['limit']);
 
@@ -205,9 +206,10 @@ class TicketController extends Controller
                 if (!isAdmin()) abort(403);
                 $data = Ticket::uuid($request->id);
                 $request->validate([
-                    'status' => 'required',
+                    'status' => ['required', Rule::in(Ticket::STATUSES)],
                 ], [
                     'required' => 'Wajib diisi!',
+                    'status.in' => 'Status tidak valid.',
                 ]);
 
                 DB::beginTransaction();
@@ -231,6 +233,7 @@ class TicketController extends Controller
                 break;
 
             case 'export':
+                if (!isAdmin()) abort(403);
                 $items = DB::table('tickets as t')
                     ->leftJoin('users as u', 'u.id', '=', 't.user_id')
                     ->leftJoin('users as a', 'a.id', '=', 't.admin_id')
@@ -246,5 +249,16 @@ class TicketController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Ticket of the logged-in user that is not deleted. Edit, update and delete
+     * are for the creator only; Admin/Super Admin are no exception and manage
+     * other users' tickets through edit_status/update_status. Any other ticket
+     * is a 404, so the response does not tell whether the ID exists.
+     */
+    private function ownTicket($id): Ticket
+    {
+        return Ticket::whereNull('deleted_at')->where('user_id', session('id'))->uuid($id);
     }
 }

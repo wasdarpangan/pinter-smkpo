@@ -40,14 +40,21 @@ class CourseController extends Controller
                         ->orderBy('c.order')
                         ->paginate(12)
                         ->withQueryString();
-                    return view('modules.course.'.$action, compact('items', 'q'));
+                    // Display only: the participant's own active main enrolment per card ("Terdaftar"/
+                    // "Selesai" badge and the Lanjutkan button), read once for the whole page. Deleted
+                    // enrolments are left out, like on Pelatihan Saya; the newest one wins.
+                    $enrolments = CourseUser::whereIn('course_id', $items->pluck('id'))->where('user_id', session('id'))
+                        ->whereNull('deleted_at')->whereNull('course_user_id')
+                        ->orderBy('created_at', 'desc')->orderBy('id', 'desc')
+                        ->get(['id', 'course_id', 'status', 'certificate_number'])->groupBy('course_id')->map->first();
+                    return view('modules.course.'.$action, compact('items', 'q', 'enrolments'));
                 } catch (\Exception $e) {
                     return redirect('course/list');
                 }
                 break;
 
             case 'view':
-                $course = Course::with(['category', 'contents', 'subs.contents'])->uuid($request->id);
+                $course = $this->catalog(Course::with(['category', 'contents', 'subs.contents']))->uuid($request->id);
                 $data = ['lectures' => [], 'total_content' => 0];
                 if ($course->type == 'One') {
                     $data['lectures'][0] = $course->toArray();
@@ -80,7 +87,7 @@ class CourseController extends Controller
 
             case 'add':
                 $uuid = getDecryptId($request->id);
-                $course = Course::uuid($uuid);
+                $course = $this->catalog(Course::query())->uuid($uuid);
                 $quiz = Quiz::where('course_id', $course->id)->where('category', 'Pre Test')->whereNull('deleted_at')->first();
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
@@ -118,7 +125,7 @@ class CourseController extends Controller
                 break;
             case 'like':
                 $type = $request->type;
-                $course = Course::uuid($request->id);
+                $course = $this->catalog(Course::query())->uuid($request->id);
                 $like = CourseUserLike::where('course_id', $course->id)->where('user_id', session('id'))->first();
                 if(empty($like)){
                     CourseUserLike::create([
@@ -141,7 +148,7 @@ class CourseController extends Controller
                 break;
             case 'comment':
                 $comment = getTextSanitation($request->comment);
-                $course = Course::uuid($request->id);
+                $course = $this->catalog(Course::query())->uuid($request->id);
 
                 $co = CourseUserComment::create([
                     'course_id' => $course->id,
@@ -159,5 +166,14 @@ class CourseController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Same courses as the catalog (course/list): published main courses that are
+     * not deleted. Anything else answers 404 on view, enrol, like and comment.
+     */
+    private function catalog($query)
+    {
+        return $query->whereNull('courses.deleted_at')->whereNull('courses.course_id')->whereNotNull('courses.published_at');
     }
 }

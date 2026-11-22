@@ -1,6 +1,7 @@
 @extends('legal._document')
 
 @section('title', 'Syarat & Ketentuan')
+@section('canonical_path', 'syarat-ketentuan')
 
 @section('document')
 <p>

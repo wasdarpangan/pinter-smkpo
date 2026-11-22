@@ -2,6 +2,7 @@
 <video data-ckin="compact" poster="https://images.pexels.com/photos/247819/pexels-photo-247819.jpeg?auto=compress&cs=tinysrgb&w=800" src="{{ url('mycourse/file?cuc_id='.$item->id) }}" data-ckin="default" data-overlay="1" controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback oncontextmenu="return false;" preload="metadata"></video>
 
 @section('css')
+    @parent
     <link href="{{ asset('asse/vendor/Ckin-Video-Player/css/ckin.css') }}" rel="stylesheet">
 @endsection
 

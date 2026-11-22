@@ -1,0 +1,1880 @@
+/*
+ * Global theme layer for pages that still use the original template.
+ *
+ * Loaded last in layouts app, auth, course and errors/layout. Colours and sizes come from the
+ * --dsb-* variables in dashboard.css (also for night mode); this file adds no
+ * new palette.
+ *
+ * Scope: the layouts put class "thm" on <body> unless the view declares
+ * @section('redesigned', 'true'). Inside a themed body only the content area
+ * (.thm-c, set on the content wrapper of each layout) and Bootstrap modals are
+ * restyled, so the header, sidebar and footer keep their look. Redesigned pages
+ * (landing, Dashboard, Kalender Acara, Pusat Informasi, S&K/Kebijakan Privasi)
+ * have no "thm" class and are not touched by any scoped rule below.
+ *
+ * Utility classes (thm-page-header, thm-card, thm-empty, thm-badge) at the end
+ * are not scoped: they only apply to markup that uses them.
+ */
+
+/* ---------- Typography and page title ---------- */
+
+:is(.thm .thm-c, .thm .modal) {
+    color: var(--dsb-ink);
+}
+
+.thm .thm-c .st_title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--dsb-ink);
+}
+
+.thm .thm-c .st_title > i {
+    color: var(--dsb-brand);
+    font-size: 24px;
+}
+
+/* ---------- Content boxes ---------- */
+
+.thm .thm-c :is(.top_countries, .card_dash1, .sign_form, .card) {
+    background: var(--dsb-surface);
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    box-shadow: var(--dsb-shadow);
+}
+
+.thm .thm-c .top_countries_title h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+    border-bottom: 1px solid var(--dsb-line);
+}
+
+.thm .thm-c .card_dash_left1 h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+.thm .thm-c .card_dash_left1 i {
+    color: var(--dsb-brand);
+}
+
+.thm .thm-c .card-header,
+.thm .thm-c .card-footer {
+    background: var(--dsb-surface-alt);
+    border-color: var(--dsb-line);
+}
+
+.thm .thm-c .card-header:first-child {
+    border-radius: calc(var(--dsb-radius) - 1px) calc(var(--dsb-radius) - 1px) 0 0;
+}
+
+/* ---------- Buttons ---------- */
+
+:is(.thm .thm-c, .thm .modal) .btn {
+    border-radius: var(--dsb-radius-sm);
+    font-weight: 500;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn:not(.btn-sm):not(.btn-lg):not(.btn-block):not(.btn-link) {
+    min-height: 40px;
+    padding: 8px 16px;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn:focus-visible,
+:is(.thm .thm-c, .thm .modal) .btn.focus {
+    outline: none;
+    box-shadow: var(--dsb-focus);
+}
+
+/* Primary: main actions (Simpan, Kirim, Cari, Tambah). Template buttons that used the red accent follow it. */
+:is(.thm .thm-c, .thm .modal) :is(.btn-primary, .create_btn_dash, .login-btn, .bk_btn, .download_btn, .btn_adcart),
+:is(.thm .thm-c, .thm .modal) #btn-submit:not(.btn-danger) {
+    background-color: var(--dsb-brand) !important;
+    border-color: var(--dsb-brand) !important;
+    color: #fff !important;
+    border-radius: var(--dsb-radius-sm);
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.btn-primary, .create_btn_dash, .login-btn, .bk_btn, .download_btn, .btn_adcart):is(:hover, :focus, :active),
+:is(.thm .thm-c, .thm .modal) #btn-submit:not(.btn-danger):is(:hover, :focus, :active) {
+    background-color: var(--dsb-brand-dark) !important;
+    border-color: var(--dsb-brand-dark) !important;
+    color: #fff !important;
+    box-shadow: none;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.btn-primary, .create_btn_dash, .login-btn, .bk_btn, .download_btn, .btn_adcart):focus-visible {
+    box-shadow: var(--dsb-focus) !important;
+}
+
+/* Secondary: neutral actions (Batal, Kembali, Opsi). */
+:is(.thm .thm-c, .thm .modal) :is(.btn-secondary, .btn-outline-secondary, .btn-light) {
+    background-color: var(--dsb-surface);
+    border-color: var(--dsb-line);
+    color: var(--dsb-ink);
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.btn-secondary, .btn-outline-secondary, .btn-light):is(:hover, :focus, :active, .active),
+:is(.thm .thm-c, .thm .modal) .show > :is(.btn-secondary, .btn-outline-secondary).dropdown-toggle {
+    background-color: var(--dsb-surface-alt);
+    border-color: var(--dsb-muted);
+    color: var(--dsb-ink);
+}
+
+/* Soft primary: view / detail actions (Lihat, Upload). */
+:is(.thm .thm-c, .thm .modal) :is(.btn-info, .btn-outline-primary, .btn-outline-info) {
+    background-color: var(--dsb-brand-soft);
+    border-color: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.btn-info, .btn-outline-primary, .btn-outline-info):is(:hover, :focus, :active, .active) {
+    background-color: var(--dsb-brand);
+    border-color: var(--dsb-brand);
+    color: #fff !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-success {
+    background-color: var(--dsb-success);
+    border-color: var(--dsb-success);
+    color: #fff;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-success:is(:hover, :focus, :active) {
+    background-color: #17652a;
+    border-color: #17652a;
+    color: #fff !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-outline-success {
+    background-color: transparent;
+    border-color: var(--dsb-success);
+    color: var(--dsb-success);
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-outline-success:is(:hover, :focus, :active) {
+    background-color: var(--dsb-success);
+    color: #fff !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-warning {
+    background-color: var(--dsb-warning);
+    border-color: var(--dsb-warning);
+    color: #fff;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-warning:is(:hover, :focus, :active) {
+    background-color: #7f3c00;
+    border-color: #7f3c00;
+    color: #fff !important;
+}
+
+/* Danger: only for destructive actions (Hapus, Tolak). */
+:is(.thm .thm-c, .thm .modal) :is(.btn-danger, .btn-outline-danger) {
+    background-color: var(--dsb-surface);
+    border-color: #f1b8b2;
+    color: var(--dsb-danger);
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.btn-danger, .btn-outline-danger):is(:hover, :focus, :active) {
+    background-color: var(--dsb-danger);
+    border-color: var(--dsb-danger);
+    color: #fff !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .btn-link {
+    color: var(--dsb-brand);
+}
+
+:is(.thm .thm-c, .thm .modal) .btn:disabled,
+:is(.thm .thm-c, .thm .modal) .btn.disabled {
+    opacity: .6;
+}
+
+/* ---------- Form fields ---------- */
+
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select) {
+    min-height: 40px;
+    border: 1px solid #c9d3df;
+    border-radius: var(--dsb-radius-sm);
+    background-color: var(--dsb-surface);
+    color: var(--dsb-ink);
+    font-size: 14px;
+}
+
+:is(.thm .thm-c, .thm .modal) .form-control-sm {
+    min-height: 32px;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.srch_explore, .ui.input > input, .ui.selection.dropdown) {
+    min-height: 40px;
+    border: 1px solid #c9d3df !important;
+    border-radius: var(--dsb-radius-sm) !important;
+    background-color: var(--dsb-surface) !important;
+    color: var(--dsb-ink) !important;
+    box-shadow: none !important;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select):focus,
+:is(.thm .thm-c, .thm .modal) :is(.srch_explore, .ui.input > input):focus,
+:is(.thm .thm-c, .thm .modal) .ui.dropdown.srch_explore.active {
+    border-color: var(--dsb-brand-light) !important;
+    box-shadow: var(--dsb-focus) !important;
+    outline: none;
+}
+
+:is(.thm .thm-c, .thm .modal) .ui.dropdown .menu {
+    border-color: var(--dsb-line) !important;
+    border-radius: 0 0 var(--dsb-radius-sm) var(--dsb-radius-sm) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ui.dropdown .menu > .item:hover,
+:is(.thm .thm-c, .thm .modal) .ui.dropdown .menu .selected.item {
+    background: var(--dsb-brand-soft) !important;
+    color: var(--dsb-brand) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .srch_explore)::placeholder,
+:is(.thm .thm-c, .thm .modal) .ui.input > input::placeholder {
+    color: #8a96a3 !important;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select, .srch_explore):disabled,
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .srch_explore)[readonly] {
+    background-color: var(--dsb-surface-alt) !important;
+}
+
+/* (.ui.input > input) keeps the selector stronger than the base field rule above. */
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select, .srch_explore, .ui.input > input).is-invalid,
+:is(.thm .thm-c, .thm .modal) .was-validated :is(.form-control, .prompt, .ui.input > input):invalid {
+    border-color: var(--dsb-danger) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select, .srch_explore, .ui.input > input).is-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, .25) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .invalid-feedback {
+    color: var(--dsb-danger);
+    font-size: 13px;
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.form-label, .col-form-label, label.font-weight-bold) {
+    color: var(--dsb-ink);
+}
+
+:is(.thm .thm-c, .thm .modal) :is(.form-text, small.text-muted) {
+    color: var(--dsb-muted) !important;
+}
+
+/* Semantic checkbox / radio: red accent → primary. */
+:is(.thm .thm-c, .thm .modal) .ui.checkbox input:checked ~ :is(.box, label)::before {
+    border-color: var(--dsb-brand) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ui.checkbox input:checked ~ :is(.box, label)::after {
+    color: var(--dsb-brand) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ui.radio.checkbox input:checked ~ :is(.box, label)::after {
+    background-color: var(--dsb-brand) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ui.toggle.checkbox input:checked ~ :is(.box, label)::before {
+    background-color: var(--dsb-brand) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: var(--dsb-brand);
+    border-color: var(--dsb-brand);
+}
+
+/* ---------- Tables ---------- */
+
+:is(.thm .thm-c, .thm .modal) .table {
+    color: var(--dsb-ink);
+}
+
+:is(.thm .thm-c, .thm .modal) .table :is(th, td) {
+    border-color: var(--dsb-line);
+}
+
+:is(.thm .thm-c, .thm .modal) .table thead th,
+:is(.thm .thm-c, .thm .modal) .ucp-table thead tr th,
+:is(.thm .thm-c, .thm .modal) .thead-s th {
+    background-color: var(--dsb-surface-alt) !important;
+    color: var(--dsb-ink) !important;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--dsb-line) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ucp-table :is(td, th) {
+    border-top: 1px solid var(--dsb-line) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ucp-table td {
+    padding: 12px 14px !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .ucp-table tbody {
+    background: var(--dsb-surface);
+}
+
+:is(.thm .thm-c, .thm .modal) .table-bordered {
+    border-color: var(--dsb-line);
+}
+
+:is(.thm .thm-c, .thm .modal) .table-responsive {
+    border-radius: var(--dsb-radius-sm);
+}
+
+:is(.thm .thm-c, .thm .modal) .table-hover tbody tr:hover,
+:is(.thm .thm-c, .thm .modal) .ucp-table tbody tr:hover {
+    background-color: var(--dsb-surface-alt);
+}
+
+/* ---------- Badges ---------- */
+
+:is(.thm .thm-c, .thm .modal) .badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+:is(.thm .thm-c, .thm .modal) .badge-primary,
+:is(.thm .thm-c, .thm .modal) .badge-info { background: var(--dsb-brand-soft); color: var(--dsb-brand); }
+/* #17652a: the success green one step darker, so small text on the soft background stays >= 4.5:1. */
+:is(.thm .thm-c, .thm .modal) .badge-success { background: var(--dsb-success-soft); color: #17652a; }
+:is(.thm .thm-c, .thm .modal) .badge-warning { background: var(--dsb-warning-soft); color: var(--dsb-warning); }
+:is(.thm .thm-c, .thm .modal) .badge-danger { background: #fdecea; color: var(--dsb-danger); }
+:is(.thm .thm-c, .thm .modal) :is(.badge-secondary, .badge-light) { background: var(--dsb-line); color: var(--dsb-ink); }
+
+/* Some status badges use the utilities bg-* + text-white/text-dark (both !important in Bootstrap). */
+:is(.thm .thm-c, .thm .modal) .badge.bg-success { background-color: var(--dsb-success-soft) !important; color: #17652a !important; }
+:is(.thm .thm-c, .thm .modal) .badge.bg-warning { background-color: var(--dsb-warning-soft) !important; color: var(--dsb-warning) !important; }
+:is(.thm .thm-c, .thm .modal) .badge.bg-danger { background-color: #fdecea !important; color: var(--dsb-danger) !important; }
+:is(.thm .thm-c, .thm .modal) .badge:is(.bg-info, .bg-primary) { background-color: var(--dsb-brand-soft) !important; color: var(--dsb-brand) !important; }
+
+/* ---------- Alerts (also layouts/notification) ---------- */
+
+:is(.thm .thm-c, .thm .modal) .alert {
+    border: 1px solid transparent;
+    border-radius: var(--dsb-radius-sm);
+    font-size: 14px;
+}
+
+:is(.thm .thm-c, .thm .modal) .alert .alert-heading {
+    font-size: 16px;
+    font-weight: 600;
+    color: inherit;
+}
+
+:is(.thm .thm-c, .thm .modal) .alert-success { background: var(--dsb-success-soft); border-color: #bfe3c9; color: #17652a; }
+:is(.thm .thm-c, .thm .modal) .alert-warning { background: var(--dsb-warning-soft); border-color: var(--dsb-warning-line); color: var(--dsb-warning); }
+:is(.thm .thm-c, .thm .modal) .alert-danger { background: #fdecea; border-color: #f1b8b2; color: var(--dsb-danger); }
+:is(.thm .thm-c, .thm .modal) :is(.alert-info, .alert-primary) { background: var(--dsb-brand-soft); border-color: #c4d7ee; color: var(--dsb-brand); }
+
+:is(.thm .thm-c, .thm .modal) .alert .close {
+    color: inherit;
+    opacity: .6;
+}
+
+/* ---------- Pagination ---------- */
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-link {
+    color: var(--dsb-brand);
+    background-color: var(--dsb-surface);
+    border-color: var(--dsb-line);
+}
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-item:first-child .page-link {
+    border-radius: var(--dsb-radius-sm) 0 0 var(--dsb-radius-sm);
+}
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-item:last-child .page-link {
+    border-radius: 0 var(--dsb-radius-sm) var(--dsb-radius-sm) 0;
+}
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-link:hover {
+    background-color: var(--dsb-brand-soft) !important;
+    border-color: var(--dsb-line) !important;
+    color: var(--dsb-brand) !important;
+    box-shadow: none !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-link:focus {
+    box-shadow: var(--dsb-focus);
+}
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-item.active .page-link {
+    background-color: var(--dsb-brand) !important;
+    border-color: var(--dsb-brand) !important;
+    color: #fff !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .pagination .page-item.disabled .page-link {
+    color: var(--dsb-muted);
+    background-color: var(--dsb-surface);
+}
+
+/* ---------- Tabs and pills ---------- */
+
+:is(.thm .thm-c, .thm .modal) .nav-pills .nav-link {
+    border-radius: var(--dsb-radius-sm) !important;
+    color: var(--dsb-muted);
+}
+
+:is(.thm .thm-c, .thm .modal) .nav-pills .nav-link:hover {
+    color: var(--dsb-brand) !important;
+    background-color: var(--dsb-brand-soft) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .nav-pills :is(.nav-link.active, .show > .nav-link),
+:is(.thm .thm-c, .thm .modal) .nav-pills .nav-link.active:hover {
+    color: #fff !important;
+    background-color: var(--dsb-brand) !important;
+}
+
+:is(.thm .thm-c, .thm .modal) .nav-tabs {
+    border-bottom-color: var(--dsb-line);
+}
+
+:is(.thm .thm-c, .thm .modal) .nav-tabs .nav-link {
+    color: var(--dsb-muted);
+}
+
+:is(.thm .thm-c, .thm .modal) .nav-tabs :is(.nav-link.active, .nav-item.show .nav-link) {
+    color: var(--dsb-brand) !important;
+    border-bottom: 2px solid var(--dsb-brand) !important;
+}
+
+/* ---------- Action dropdowns ---------- */
+
+:is(.thm .thm-c, .thm .modal) .dropdown-menu {
+    padding: 6px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius-sm);
+    background-color: var(--dsb-surface);
+    box-shadow: 0 8px 24px rgba(16, 42, 67, .12);
+}
+
+:is(.thm .thm-c, .thm .modal) .dropdown-item {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--dsb-ink);
+}
+
+:is(.thm .thm-c, .thm .modal) .dropdown-item:is(:hover, :focus) {
+    background-color: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+}
+
+:is(.thm .thm-c, .thm .modal) .dropdown-item:is(.active, :active) {
+    background-color: var(--dsb-brand);
+    color: #fff;
+}
+
+:is(.thm .thm-c, .thm .modal) .dropdown-divider {
+    border-top-color: var(--dsb-line);
+}
+
+/* ---------- Modals ---------- */
+
+.thm .modal .modal-content {
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    background-color: var(--dsb-surface);
+    color: var(--dsb-ink);
+}
+
+.thm .modal :is(.modal-header, .modal-footer) {
+    border-color: var(--dsb-line);
+}
+
+.thm .modal .modal-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+/* ---------- Red template accents in the content → primary ---------- */
+
+.thm .thm-c .progress1 .progress-bar,
+.thm .thm-c .progress-bar {
+    background-color: var(--dsb-brand) !important;
+}
+
+.thm .thm-c :is(._d1452, .thnk_des a):hover,
+.thm .thm-c .ui-accordion-content .preview-text:hover,
+.thm .thm-c .thnk_des a {
+    color: var(--dsb-brand) !important;
+}
+
+.thm .thm-c .setting_tabs .nav-pills :is(.nav-link.active, .show > .nav-link),
+.thm .thm-c .course_tabs .nav-tabs :is(.nav-link.active, .nav-item.show .nav-link) {
+    background-color: transparent;
+    color: var(--dsb-brand) !important;
+    border-color: var(--dsb-brand) !important;
+}
+
+.thm .thm-c .setting_tabs .nav-pills :is(.nav-link.active, .show > .nav-link) {
+    background-color: var(--dsb-brand) !important;
+    color: #fff !important;
+}
+
+/* ---------- Night mode ---------- */
+
+/* night-mode.css forces every link to #c7c7c7 with !important; keep button text readable. */
+.night-mode :is(.thm .thm-c, .thm .modal) a:is(.btn-primary, .btn-success, .btn-warning, .create_btn_dash, .bk_btn, .download_btn, .btn_adcart),
+.night-mode :is(.thm .thm-c, .thm .modal) .pagination .page-item.active .page-link,
+.night-mode :is(.thm .thm-c, .thm .modal) .nav-pills a.nav-link.active {
+    color: #fff !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select),
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.srch_explore, .ui.input > input, .ui.selection.dropdown) {
+    background-color: var(--dsb-surface-alt) !important;
+    border-color: #4a4a4a !important;
+    color: var(--dsb-ink) !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.form-control, .custom-select, .srch_explore, .ui.input > input).is-invalid {
+    border-color: var(--dsb-danger) !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-danger, .btn-outline-danger) {
+    background-color: var(--dsb-surface-alt);
+    border-color: #4a4a4a;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.btn-secondary, .btn-outline-secondary, .btn-light),
+.night-mode :is(.thm .thm-c, .thm .modal) a:is(.btn-secondary, .btn-outline-secondary, .btn-light) {
+    color: var(--dsb-ink) !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.btn-danger, .btn-outline-danger),
+.night-mode :is(.thm .thm-c, .thm .modal) a:is(.btn-danger, .btn-outline-danger) {
+    color: var(--dsb-danger) !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.btn-danger, .btn-outline-danger):is(:hover, :focus, :active) {
+    background-color: #5c1f1a;
+    border-color: var(--dsb-danger);
+}
+
+/* Night mode lightens --dsb-success (#5dd47e) for text; white on it is only 1.9:1.
+   Solid success buttons keep the dark greens (white text 5.1:1 and higher). */
+.night-mode :is(.thm .thm-c, .thm .modal) .btn-success,
+.night-mode :is(.thm .thm-c, .thm .modal) a.btn-success {
+    background-color: #1e7e34;
+    border-color: #1e7e34;
+    color: #fff !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .btn-success:is(:hover, :focus, :active),
+.night-mode :is(.thm .thm-c, .thm .modal) .btn-outline-success:is(:hover, :focus, :active) {
+    background-color: #17652a;
+    border-color: #17652a;
+    color: #fff !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.btn-info, .btn-outline-primary, .btn-outline-info),
+.night-mode :is(.thm .thm-c, .thm .modal) a:is(.btn-info, .btn-outline-primary, .btn-outline-info),
+.night-mode :is(.thm .thm-c, .thm .modal) .btn-link,
+.night-mode :is(.thm .thm-c, .thm .modal) .pagination .page-item:not(.disabled):not(.active) .page-link,
+.night-mode .thm .thm-c .st_title > i,
+.night-mode .thm .thm-c .card_dash_left1 i {
+    color: #8ec5ff !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .pagination .page-link {
+    background-color: var(--dsb-surface);
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .pagination .page-item.disabled .page-link {
+    color: var(--dsb-muted) !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .ucp-table :is(td, th),
+.night-mode :is(.thm .thm-c, .thm .modal) .table :is(td, th) {
+    color: var(--dsb-ink);
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .dropdown-item {
+    color: var(--dsb-ink) !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .dropdown-item:is(:hover, :focus),
+.night-mode :is(.thm .thm-c, .thm .modal) .nav-pills a.nav-link:not(.active):hover,
+.night-mode .thm .thm-c .nav-tabs a.nav-link.active {
+    color: #8ec5ff !important;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .alert-success { background: var(--dsb-success-soft); border-color: #2e5a3a; color: var(--dsb-success); }
+.night-mode :is(.thm .thm-c, .thm .modal) .alert-warning { background: #3a2a14; border-color: #7a5520; color: #f5c27a; }
+.night-mode :is(.thm .thm-c, .thm .modal) .alert-danger { background: #3d1c19; border-color: #7a2f28; color: var(--dsb-danger); }
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.alert-info, .alert-primary) { background: var(--dsb-brand-soft); border-color: #2c4d70; color: #b9dbff; }
+
+.night-mode :is(.thm .thm-c, .thm .modal) .badge-success,
+.night-mode :is(.thm .thm-c, .thm .modal) .badge.bg-success { color: var(--dsb-success) !important; }
+.night-mode :is(.thm .thm-c, .thm .modal) .badge-danger { background: #3d1c19; }
+.night-mode :is(.thm .thm-c, .thm .modal) .badge-warning { background: #3a2a14; color: #f5c27a; }
+.night-mode :is(.thm .thm-c, .thm .modal) :is(.badge-primary, .badge-info) { color: #b9dbff; }
+.night-mode :is(.thm .thm-c, .thm .modal) .badge.bg-danger { background-color: #3d1c19 !important; }
+.night-mode :is(.thm .thm-c, .thm .modal) .badge.bg-warning { background-color: #3a2a14 !important; color: #f5c27a !important; }
+.night-mode :is(.thm .thm-c, .thm .modal) .badge:is(.bg-info, .bg-primary) { color: #b9dbff !important; }
+
+/* ---------- Page shell and footer (layouts app and course, every page) ----------
+ * Not scoped to .thm: the footer is the same on redesigned pages. The wrapper is a
+ * full-height column, so the footer sits at the bottom of the screen when the page is
+ * short and follows the content when it is long; it is never fixed over the content. */
+
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.app-shell > .app-shell__main {
+    flex: 1 0 auto;
+    min-width: 0;
+}
+
+.app-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    flex-shrink: 0;
+    margin: 24px 30px 0;
+    padding: 14px 0 18px;
+    border-top: 1px solid var(--dsb-line);
+    font-family: 'Roboto', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--dsb-muted);
+}
+
+.app-footer a {
+    color: var(--dsb-muted);
+}
+
+.app-footer a:hover,
+.app-footer a:focus {
+    color: var(--dsb-brand);
+    text-decoration: underline;
+}
+
+.app-footer a:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: var(--dsb-focus);
+}
+
+.app-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+/* night-mode.css forces every link colour with !important. */
+.night-mode .app-footer a {
+    color: var(--dsb-muted) !important;
+}
+
+.night-mode .app-footer a:hover,
+.night-mode .app-footer a:focus {
+    color: #8ec5ff !important;
+}
+
+@media (max-width: 767.98px) {
+    .app-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        margin: 16px 15px 0;
+    }
+}
+
+/* ---------- Utility classes (opt-in, for the next phases) ---------- */
+
+/* Page header: title (+ optional subtitle) on the left, actions on the right. */
+.thm-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-bottom: 24px;
+}
+
+.thm-page-header__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--dsb-ink);
+}
+
+.thm-page-header__title > i {
+    color: var(--dsb-brand);
+}
+
+.thm-page-header__subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--dsb-muted);
+}
+
+.thm-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Content card. */
+.thm-card {
+    background: var(--dsb-surface);
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    box-shadow: var(--dsb-shadow);
+    padding: 20px;
+}
+
+/* Empty state: icon, title, short text, optional action. */
+.thm-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--dsb-muted);
+    font-size: 14px;
+}
+
+.thm-empty__icon {
+    font-size: 40px;
+    line-height: 1;
+    color: #9fb3c8;
+}
+
+.thm-empty__title {
+    margin: 4px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+.thm-empty__text {
+    margin: 0;
+}
+
+.thm-empty__action {
+    margin-top: 10px;
+}
+
+/* Status badge: Aktif (success), Pengajuan (warning), Ditolak (danger), Selesai (info), Belum Aktif (neutral). */
+.thm-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    background: var(--dsb-line);
+    color: var(--dsb-ink);
+}
+
+.thm-badge--success { background: var(--dsb-success-soft); color: #17652a; }
+.thm-badge--warning { background: var(--dsb-warning-soft); color: var(--dsb-warning); }
+.thm-badge--danger { background: #fdecea; color: var(--dsb-danger); }
+.thm-badge--info { background: var(--dsb-brand-soft); color: var(--dsb-brand); }
+.thm-badge--neutral { background: var(--dsb-line); color: var(--dsb-ink); }
+
+.night-mode .thm-page-header__title > i,
+.night-mode .thm-badge--info { color: #8ec5ff; }
+.night-mode .thm-badge--success { color: var(--dsb-success); }
+.night-mode .thm-badge--danger { background: #3d1c19; }
+.night-mode .thm-badge--warning { background: #3a2a14; color: #f5c27a; }
+.night-mode .thm-empty__icon { color: #5f6b7a; }
+
+/* ---------- Participant pages (opt-in utilities, phase 2) ----------
+ * Same --dsb-* palette. Used by the sign-in pages (layout auth with
+ * @section('auth_split')), forms grouped per section, and page breadcrumbs. */
+
+/* Breadcrumb above a page title. */
+.thm-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+.thm-breadcrumb li + li::before {
+    content: "\203A";
+    margin-right: 6px;
+    color: var(--dsb-muted);
+}
+
+.thm-breadcrumb a {
+    color: var(--dsb-brand);
+    font-weight: 600;
+}
+
+/* Form grouped per section, actions in a footer bar (Batal / Simpan). */
+.thm-form {
+    background: var(--dsb-surface);
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    box-shadow: var(--dsb-shadow);
+}
+
+.thm-form__section {
+    padding: 20px 24px 8px;
+    border-bottom: 1px solid var(--dsb-line);
+}
+
+.thm-form__section:last-child {
+    border-bottom: 0;
+}
+
+.thm-form__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+.thm-form__desc {
+    margin: 2px 0 16px;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+.thm-form__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+}
+
+.thm-form__grid > .thm-field--full {
+    grid-column: 1 / -1;
+}
+
+.thm-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 24px;
+    background: var(--dsb-surface-alt);
+    border-top: 1px solid var(--dsb-line);
+    border-radius: 0 0 var(--dsb-radius) var(--dsb-radius);
+}
+
+.thm-form__actions--start {
+    justify-content: flex-start;
+}
+
+/* Field: label on top, hint and error message right below the field. */
+.thm-field {
+    margin-bottom: 16px;
+    min-width: 0;
+}
+
+.thm-field__label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+.thm-field__req {
+    color: var(--dsb-danger);
+}
+
+.thm-field__hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--dsb-muted);
+}
+
+.thm-field .invalid-feedback {
+    display: block;
+}
+
+.thm-field__value {
+    font-size: 14px;
+    color: var(--dsb-ink);
+    overflow-wrap: anywhere;
+}
+
+/* Password field with a show/hide button inside it. */
+.thm-password {
+    position: relative;
+}
+
+.thm-password > .form-control {
+    padding-right: 46px;
+}
+
+.thm-password__toggle {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dsb-muted);
+    font-size: 18px;
+    transform: translateY(-50%);
+}
+
+.thm-password__toggle:hover {
+    color: var(--dsb-brand);
+}
+
+.thm-password__toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--dsb-focus);
+}
+
+/* Bootstrap input-group: the theme rounds every field, square the joined edges again. */
+:is(.thm .thm-c, .thm .modal) .input-group > .form-control:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+:is(.thm .thm-c, .thm .modal) .input-group-append > .btn {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    white-space: nowrap;
+}
+
+/* Key / value list (profile data, ticket detail). */
+.thm-kv {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+}
+
+.thm-kv > dt,
+.thm-kv > dd {
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--dsb-line);
+    font-size: 14px;
+}
+
+.thm-kv > dt {
+    padding-right: 16px;
+    font-weight: 500;
+    color: var(--dsb-muted);
+}
+
+.thm-kv > dd {
+    color: var(--dsb-ink);
+    overflow-wrap: anywhere;
+}
+
+.thm-kv > :nth-last-child(-n + 2) {
+    border-bottom: 0;
+}
+
+/* ---------- Sign-in shell (layout auth, @section('auth_split')) ---------- */
+
+.thm-auth {
+    display: grid;
+    grid-template-columns: minmax(0, 13fr) minmax(0, 12fr);
+    min-height: 100vh;
+    font-family: 'Roboto', sans-serif;
+}
+
+.thm .thm-auth__brand {
+    background: linear-gradient(135deg, var(--dsb-brand-dark) 0%, var(--dsb-brand) 45%, var(--dsb-brand-light) 100%);
+    color: #fff;
+}
+
+/* Stays in view while a long form (daftar) scrolls on the right. */
+.thm-auth__brand-inner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    height: 100vh;
+    padding: 56px 60px 40px;
+}
+
+.thm-auth__home {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    align-self: flex-start;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.thm-auth__home:hover,
+.thm-auth__home:focus {
+    color: #fff;
+    text-decoration: none;
+}
+
+.thm-auth__home:focus-visible,
+.thm-auth__logo:focus-visible {
+    outline: none;
+    border-radius: 6px;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .7);
+}
+
+.thm-auth__headline {
+    max-width: 520px;
+    margin: 0 0 14px;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+}
+
+.thm-auth__lead-text {
+    max-width: 440px;
+    margin: 0 0 22px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, .92);
+}
+
+.thm-auth__points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.thm-auth__points li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--dsb-radius-sm);
+    background: rgba(255, 255, 255, .14);
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+}
+
+.thm-auth__copy {
+    margin: 0;
+    font-size: 12px;
+    color: rgba(255, 255, 255, .85);
+}
+
+.thm-auth__main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    background: var(--dsb-surface);
+}
+
+.thm-auth__panel {
+    width: 100%;
+    max-width: 400px;
+}
+
+.thm-auth__panel--wide {
+    max-width: 520px;
+}
+
+.thm-auth__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.thm-auth__title {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--dsb-ink);
+}
+
+.thm .thm-auth .thm-auth__lead {
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--dsb-muted);
+}
+
+.thm-auth__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: -4px 0 18px;
+    font-size: 13px;
+}
+
+.thm-auth__alt {
+    margin: 20px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--dsb-muted);
+}
+
+.thm-auth a.thm-auth__link,
+.thm-auth__alt a,
+.thm-auth__row a {
+    color: var(--dsb-brand);
+    font-weight: 600;
+}
+
+.thm-auth__divider {
+    margin: 24px 0 16px;
+    border: 0;
+    border-top: 1px solid var(--dsb-line);
+}
+
+.thm-auth__legal {
+    margin: 32px 0 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--dsb-muted);
+}
+
+.thm-auth__legal a {
+    color: var(--dsb-muted);
+}
+
+.thm-auth__legal a:hover {
+    color: var(--dsb-brand);
+}
+
+.thm-auth .btn-block + .btn-block {
+    margin-top: 8px;
+}
+
+.thm-auth .g-recaptcha {
+    margin-bottom: 16px;
+}
+
+/* Login button: 48px, like the mockup. */
+.thm .thm-auth .login-btn {
+    min-height: 46px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+    .thm-auth {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .thm-auth__brand-inner {
+        position: static;
+        height: auto;
+        padding: 16px 20px;
+    }
+
+    .thm-auth__intro,
+    .thm-auth__copy,
+    .thm-auth__logo {
+        display: none;
+    }
+
+    .thm-auth__main {
+        align-items: flex-start;
+        padding: 28px 20px 40px;
+    }
+
+    .thm-auth__title {
+        font-size: 24px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .thm-form__grid,
+    .thm-kv {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .thm-kv > dt {
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    .thm-form__section,
+    .thm-form__actions {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .thm-form__actions > .btn {
+        flex: 1 1 auto;
+    }
+}
+
+.night-mode .thm-auth__main {
+    background: var(--dsb-surface);
+}
+
+.night-mode .thm-auth__home,
+.night-mode .thm-auth__home:hover {
+    color: #fff !important;
+}
+
+.night-mode .thm-auth a.thm-auth__link,
+.night-mode .thm-auth__alt a,
+.night-mode .thm-auth__row a,
+.night-mode .thm-breadcrumb a {
+    color: #8ec5ff !important;
+}
+
+.night-mode .thm-auth__legal a {
+    color: var(--dsb-muted) !important;
+}
+
+/* Sign-in form groups (daftar): small heading per group. */
+.thm-auth__group {
+    min-width: 0;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+}
+
+.thm .thm-auth .thm-auth__group-title {
+    width: auto;
+    margin: 8px 0 12px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--dsb-line);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--dsb-muted);
+}
+
+/* Status / info box inside the sign-in panel (OTP sent to ..., registration done). */
+.thm-auth__note {
+    display: flex;
+    gap: 10px;
+    margin: 0 0 20px;
+    padding: 12px 14px;
+    border: 1px solid #c4d7ee;
+    border-radius: var(--dsb-radius-sm);
+    background: var(--dsb-brand-soft);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--dsb-ink);
+}
+
+.thm-auth__note > i {
+    color: var(--dsb-brand);
+    font-size: 20px;
+    line-height: 1.2;
+}
+
+.thm-auth__timer {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+.thm-auth__done {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    background: var(--dsb-success-soft);
+    color: var(--dsb-success);
+    font-size: 30px;
+}
+
+.night-mode .thm-auth__note {
+    border-color: #2c4d70;
+}
+
+.night-mode .thm-auth__note > i {
+    color: #8ec5ff;
+}
+
+/* Error pages (errors/layout): icon, status code and buttons inside the sign-in panel. */
+.thm-error__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    background: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+    font-size: 28px;
+}
+
+.thm-error__code {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--dsb-muted);
+}
+
+.thm .thm-auth .thm-error__message {
+    overflow-wrap: anywhere;
+}
+
+.thm-error__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 575.98px) {
+    .thm-error__actions > .btn {
+        flex: 1 1 100%;
+    }
+}
+
+.night-mode .thm-error__icon {
+    color: #8ec5ff;
+}
+
+/* Card that holds a table edge to edge (Sertifikat Saya, Tiket). */
+.thm-table-card {
+    overflow: hidden;
+}
+
+.thm-table-card .table-responsive {
+    position: relative;
+    border-radius: 0;
+}
+
+.thm-table-card .table :is(th, td):first-child {
+    padding-left: 20px !important;
+}
+
+.thm-table-card .table :is(th, td):last-child {
+    padding-right: 20px !important;
+}
+
+.thm-table-card .table thead th {
+    border-top: 0 !important;
+}
+
+.thm-table-card__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--dsb-line);
+}
+
+.thm-table-card__footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--dsb-line);
+}
+
+/* Table that becomes one card per row on phones; each cell shows its column name (data-label). */
+@media (max-width: 767.98px) {
+    .thm-stack-table thead {
+        display: none;
+    }
+
+    .thm-stack-table,
+    .thm-stack-table tbody,
+    .thm-stack-table tr,
+    .thm-stack-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .thm-stack-table tr {
+        padding: 10px 16px;
+        border-top: 1px solid var(--dsb-line);
+    }
+
+    .thm-stack-table tr:first-child {
+        border-top: 0;
+    }
+
+    :is(.thm .thm-c) .thm-stack-table td,
+    :is(.thm .thm-c) .thm-table-card .thm-stack-table td:is(:first-child, :last-child) {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0 !important;
+        border: 0 !important;
+        text-align: right !important;
+    }
+
+    .thm-stack-table td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        max-width: 45%;
+        font-weight: 600;
+        text-align: left;
+        color: var(--dsb-muted);
+    }
+
+    .thm-stack-table td.thm-stack-table__hide {
+        display: none !important;
+    }
+}
+
+/* Ticket pages. */
+.thm-form-wrap {
+    max-width: 860px;
+}
+
+.thm-ticket-cell {
+    min-width: 220px;
+    max-width: 420px;
+    overflow-wrap: anywhere;
+}
+
+.thm-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px 16px;
+}
+
+@media (max-width: 767.98px) {
+    .thm-ticket-cell {
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+/* ---------- Header of layout course (learning page and previews) ----------
+ * One row: back button left, logo centre, account menu right. Replaces the
+ * template's floated header parts, which wrapped onto two lines on desktop. */
+
+.thm-course-header {
+    border-bottom: 1px solid var(--dsb-line);
+    box-shadow: none;
+}
+
+.thm-course-header__bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+}
+
+.thm-course-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius-sm);
+    background: var(--dsb-surface);
+    color: var(--dsb-ink);
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.thm-course-header__back i {
+    font-size: 18px;
+    color: var(--dsb-brand);
+}
+
+.thm-course-header__back:hover,
+.thm-course-header__back:focus {
+    background: var(--dsb-brand-soft);
+    border-color: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+    text-decoration: none;
+}
+
+.thm-course-header__back:focus-visible,
+.thm-course-header__logo:focus-visible {
+    outline: none;
+    box-shadow: var(--dsb-focus);
+}
+
+.thm-course-header__back-short {
+    display: none;
+}
+
+.thm-course-header__logo {
+    display: inline-flex;
+    border-radius: 6px;
+}
+
+.thm-course-header__account.header_right {
+    float: none;
+    justify-self: end;
+    margin: 0;
+    padding: 0;
+}
+
+.thm-course-header__account ul {
+    margin: 0;
+    padding: 0;
+}
+
+@media (max-width: 575.98px) {
+    .thm-course-header__back {
+        padding: 0 10px;
+    }
+
+    .thm-course-header__back-long {
+        display: none;
+    }
+
+    .thm-course-header__back-short {
+        display: inline;
+    }
+
+    .thm-course-header__logo img {
+        height: 30px;
+    }
+}
+
+.night-mode a.thm-course-header__back {
+    background: var(--dsb-surface);
+    border-color: #4a4a4a;
+    color: var(--dsb-ink) !important;
+}
+
+.night-mode a.thm-course-header__back i,
+.night-mode a.thm-course-header__back:hover {
+    color: #8ec5ff !important;
+}
+
+/* ---------- Admin pages (opt-in utilities, phase 3) ----------
+ * Table pattern: page header + breadcrumb, a .thm-table-card with a filter
+ * toolbar, status badges, a row menu, and a footer with the item count
+ * (modules.general.pagination_table). Admin table cards add .thm-table-card--admin
+ * so participant tables keep their look. Forms reuse .thm-form / .thm-field. */
+
+/* Filter toolbar inside a table card: compact labelled fields, actions at the end. */
+.thm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--dsb-line);
+}
+
+.thm-toolbar__field {
+    flex: 1 1 170px;
+    min-width: 0;
+    max-width: 280px;
+}
+
+.thm-toolbar__field--wide {
+    flex-basis: 240px;
+    max-width: 360px;
+}
+
+.thm-toolbar__label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dsb-muted);
+}
+
+.thm-toolbar__end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.thm-toolbar .form-control,
+.thm-toolbar .custom-select {
+    width: 100%;
+}
+
+/* Search field with an icon inside it. */
+.thm-search {
+    position: relative;
+}
+
+.thm-search > .uil {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    font-size: 16px;
+    color: var(--dsb-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+:is(.thm .thm-c) .thm-search > .form-control {
+    padding-left: 36px;
+}
+
+/* Table header: small uppercase column names, like the mockup. */
+:is(.thm .thm-c) .thm-table-card--admin .table thead th {
+    font-size: 12px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: var(--dsb-muted) !important;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.thm-table-card--admin .table td {
+    vertical-align: middle;
+}
+
+/* Name + secondary line (email, category) with an optional initials avatar. */
+.thm-cell-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.thm-cell-main__avatar {
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.thm-cell-main__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.thm-cell-main__title {
+    display: block;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+.thm-cell-main__sub {
+    display: block;
+    font-size: 12.5px;
+    color: var(--dsb-muted);
+}
+
+.thm-cell-wrap {
+    min-width: 200px;
+    max-width: 420px;
+    overflow-wrap: anywhere;
+}
+
+/* Row menu: three-dot button that opens the existing action dropdown. */
+:is(.thm .thm-c) .thm-row-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dsb-muted);
+    font-size: 20px;
+    line-height: 1;
+}
+
+:is(.thm .thm-c) .thm-row-menu:is(:hover, :focus, [aria-expanded="true"]) {
+    border-color: var(--dsb-line);
+    background: var(--dsb-surface-alt);
+    color: var(--dsb-ink);
+}
+
+:is(.thm .thm-c) .thm-row-menu:focus-visible {
+    outline: none;
+    box-shadow: var(--dsb-focus);
+}
+
+/* Destructive item in a row menu (Hapus, Tolak, Non Aktifkan). */
+:is(.thm .thm-c, .thm .modal) .dropdown-item.thm-danger,
+:is(.thm .thm-c, .thm .modal) .dropdown-item.thm-danger:is(:hover, :focus) {
+    color: var(--dsb-danger);
+}
+
+:is(.thm .thm-c, .thm .modal) .dropdown-item.thm-danger:is(:hover, :focus) {
+    background-color: #fdecea;
+}
+
+/* Footer: item count on the left, pages on the right. */
+.thm-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--dsb-line);
+}
+
+.thm-pager__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.thm-pager__info {
+    margin: 0;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+.thm-pager__limit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+:is(.thm .thm-c) .thm-pager__limit .custom-select {
+    width: auto;
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+:is(.thm .thm-c) .thm-pager .pagination {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+}
+
+:is(.thm .thm-c) .thm-pager .pagination .page-link {
+    min-width: 34px;
+    border-radius: 8px !important;
+    text-align: center;
+}
+
+/* Detail page: key/value cards side by side. */
+.thm-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.thm-card__title {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+/* Wider form wrapper for admin forms (2-column grids). */
+.thm-form-wrap--wide {
+    max-width: 1040px;
+}
+
+@media (max-width: 767.98px) {
+    .thm-toolbar {
+        padding: 12px 16px;
+    }
+
+    .thm-toolbar__field {
+        flex-basis: calc(50% - 6px);
+        max-width: none;
+    }
+
+    .thm-toolbar__field--wide {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .thm-toolbar__end {
+        margin-left: 0;
+    }
+
+    .thm-pager {
+        padding: 12px 16px;
+    }
+
+    .thm-cell-wrap {
+        min-width: 0;
+        max-width: none;
+    }
+
+    .thm-stack-table .thm-cell-main {
+        justify-content: flex-end;
+        text-align: right;
+    }
+}
+
+.night-mode .thm-cell-main__avatar {
+    color: #8ec5ff;
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .dropdown-item.thm-danger {
+    color: var(--dsb-danger);
+}
+
+.night-mode :is(.thm .thm-c, .thm .modal) .dropdown-item.thm-danger:is(:hover, :focus) {
+    background-color: #3d1c19;
+}

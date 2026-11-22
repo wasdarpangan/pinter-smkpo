@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
 /**
- * Kredensial WatZap dan SMTP: env dulu, lalu Pengaturan (database, terenkripsi),
+ * Kredensial WatZap dan SMTP: isian Pengaturan (database, terenkripsi) dulu, lalu env,
  * dengan cache Redis terenkripsi (TTL 60 menit) yang dibersihkan saat disimpan.
  */
 class AppCredentialsTest extends TestCase
@@ -110,6 +110,7 @@ class AppCredentialsTest extends TestCase
         $apps = Apps::first();
 
         $this->post('/setting/watzap/update', [
+            'current_password' => 'password',
             'id' => $apps->id,
             'api_key_watzap' => 'api-key-rahasia-123',
             'number_key_watzap' => 'number-key-rahasia-456',
@@ -132,9 +133,9 @@ class AppCredentialsTest extends TestCase
         $apps = Apps::first();
         $apps->forceFill(['api_key_watzap' => 'key-lama', 'number_key_watzap' => 'number-lama', 'password_mail' => 'smtp-lama'])->save();
 
-        $this->post('/setting/watzap/update', ['id' => $apps->id, 'api_key_watzap' => '', 'number_key_watzap' => ''])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => $apps->id, 'api_key_watzap' => '', 'number_key_watzap' => ''])
             ->assertSessionHasNoErrors();
-        $this->post('/setting/app/update', ['id' => $apps->id, 'name' => 'PINTeR SMKPO', 'host_mail' => 'smtp.contoh.id', 'password_mail' => ''])
+        $this->post('/setting/app/update', ['current_password' => 'password', 'id' => $apps->id, 'name' => 'PINTeR SMKPO', 'host_mail' => 'smtp.contoh.id', 'password_mail' => ''])
             ->assertSessionHasNoErrors();
 
         $fresh = Apps::first();
@@ -148,7 +149,7 @@ class AppCredentialsTest extends TestCase
     {
         $this->superAdmin();
 
-        $this->post('/setting/watzap/update', ['id' => Apps::first()->id])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => Apps::first()->id])
             ->assertSessionHasErrors(['api_key_watzap', 'number_key_watzap']);
     }
 
@@ -158,6 +159,7 @@ class AppCredentialsTest extends TestCase
         $apps = Apps::first();
 
         $this->post('/setting/app/update', [
+            'current_password' => 'password',
             'id' => $apps->id,
             'name' => 'PINTeR SMKPO',
             'host_mail' => 'smtp.contoh.id',
@@ -217,7 +219,7 @@ class AppCredentialsTest extends TestCase
         DB::table('apps')->update(['api_key_watzap' => 'plain-key', 'number_key_watzap' => 'plain-number']);
         $this->superAdmin();
 
-        $this->post('/setting/watzap/update', ['id' => Apps::first()->id, 'api_key_watzap' => 'plain-key', 'number_key_watzap' => 'plain-number'])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => Apps::first()->id, 'api_key_watzap' => 'plain-key', 'number_key_watzap' => 'plain-number'])
             ->assertSessionHasNoErrors();
 
         $raw = $this->rawApps();
@@ -242,11 +244,27 @@ class AppCredentialsTest extends TestCase
         $this->assertSame($first->api_key_watzap, $second->api_key_watzap, 'already encrypted values are left as they are');
     }
 
-    // ------------------------------------------------- env -> database
+    // ------------------------------------------------- database -> env
 
-    public function test_the_env_api_key_wins_over_the_stored_one()
+    public function test_the_stored_api_key_wins_over_the_env_one()
     {
         Apps::first()->forceFill(['api_key_watzap' => 'key-db', 'number_key_watzap' => 'number-db'])->save();
+        config(['whatsapp.api_key' => 'key-env']);
+        $credentials = $this->stubCheckingKey($this->twoLicenses());
+
+        $this->assertSame('key-db', getWatzapApiKey());
+        $this->assertSame(
+            ['api_key' => 'key-db', 'number_key' => 'number-db', 'source' => AppCredentials::SOURCE_DATABASE],
+            $credentials->watzap()
+        );
+        $this->assertSame(AppCredentials::SOURCE_DATABASE, $credentials->watzapSource());
+        // The env key is not even looked up at the gateway.
+        $credentials->shouldNotHaveReceived('checkingKey');
+    }
+
+    public function test_the_env_api_key_is_used_when_the_stored_one_is_empty()
+    {
+        Apps::first()->forceFill(['api_key_watzap' => '  ', 'number_key_watzap' => null])->save();
         config(['whatsapp.api_key' => 'key-env']);
 
         $this->assertSame('key-env', getWatzapApiKey());
@@ -274,7 +292,8 @@ class AppCredentialsTest extends TestCase
     {
         $redis = $this->fakeRedis();
         $this->useLocalRedis($redis);
-        Apps::first()->forceFill(['api_key_watzap' => 'key-db', 'number_key_watzap' => 'number-db'])->save();
+        // A stored number key without a stored API key is never paired with the env key.
+        Apps::first()->forceFill(['api_key_watzap' => null, 'number_key_watzap' => 'number-db'])->save();
         config(['whatsapp.api_key' => 'key-env']);
 
         $cache = app(AppSettingCache::class);
@@ -296,12 +315,54 @@ class AppCredentialsTest extends TestCase
         $this->assertSame('pass-db', config('mail.mailers.smtp.password'));
     }
 
-    public function test_smtp_from_env_is_left_untouched()
+    public function test_smtp_from_the_settings_wins_over_env_without_mixing()
+    {
+        Apps::first()->forceFill(['host_mail' => 'smtp.db.test', 'port_mail' => null, 'user_mail' => null, 'password_mail' => 'pass-db'])->save();
+        config([
+            'mail.mailers.smtp.host' => 'smtp.env.test',
+            'mail.mailers.smtp.port' => 465,
+            'mail.mailers.smtp.username' => 'user-env',
+            'mail.mailers.smtp.password' => 'pass-env',
+        ]);
+
+        $this->assertSame(AppCredentials::SOURCE_DATABASE, app(AppCredentials::class)->mailSource());
+        $this->assertSame('smtp.db.test', config('mail.mailers.smtp.host'));
+        $this->assertSame('pass-db', config('mail.mailers.smtp.password'));
+        // An empty port falls back to MAIL_PORT; the user is never taken from env.
+        $this->assertSame(465, config('mail.mailers.smtp.port'));
+        $this->assertNull(config('mail.mailers.smtp.username'));
+    }
+
+    public function test_smtp_from_env_is_left_untouched_when_host_mail_is_empty()
+    {
+        Apps::first()->forceFill(['host_mail' => ' ', 'user_mail' => 'user-db', 'password_mail' => 'pass-db'])->save();
+        config(['mail.mailers.smtp.host' => 'smtp.env.test', 'mail.mailers.smtp.username' => 'user-env', 'mail.mailers.smtp.password' => 'pass-env']);
+
+        $this->assertSame(AppCredentials::SOURCE_ENV, app(AppCredentials::class)->mailSource());
+        $this->assertSame('smtp.env.test', config('mail.mailers.smtp.host'));
+        $this->assertSame('user-env', config('mail.mailers.smtp.username'));
+        $this->assertSame('pass-env', config('mail.mailers.smtp.password'));
+    }
+
+    public function test_smtp_is_not_configured_when_both_sources_are_empty()
+    {
+        config(['mail.mailers.smtp.host' => null]);
+
+        $this->assertNull(app(AppCredentials::class)->mailSource());
+        $this->assertNull(app(AppCredentials::class)->activeSmtp());
+    }
+
+    public function test_a_long_running_worker_switches_back_to_env_when_the_settings_are_cleared()
     {
         Apps::first()->forceFill(['host_mail' => 'smtp.db.test', 'password_mail' => 'pass-db'])->save();
         config(['mail.mailers.smtp.host' => 'smtp.env.test', 'mail.mailers.smtp.password' => 'pass-env']);
+        $credentials = app(AppCredentials::class);
+        $this->assertSame('smtp.db.test', $credentials->activeSmtp()['host']);
 
-        $this->assertSame(AppCredentials::SOURCE_ENV, app(AppCredentials::class)->mailSource());
+        Apps::first()->forceFill(['host_mail' => null, 'password_mail' => null])->save();
+        $credentials->forget();
+
+        $this->assertSame(AppCredentials::SOURCE_ENV, $credentials->mailSource());
         $this->assertSame('smtp.env.test', config('mail.mailers.smtp.host'));
         $this->assertSame('pass-env', config('mail.mailers.smtp.password'));
     }
@@ -362,7 +423,7 @@ class AppCredentialsTest extends TestCase
         $apps->forceFill(['api_key_watzap' => 'key-lama', 'number_key_watzap' => 'number-lama'])->save();
         $this->assertSame('key-lama', getWatzapApiKey());
 
-        $this->post('/setting/watzap/update', ['id' => $apps->id, 'api_key_watzap' => 'key-baru', 'number_key_watzap' => 'number-baru'])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => $apps->id, 'api_key_watzap' => 'key-baru', 'number_key_watzap' => 'number-baru'])
             ->assertSessionMissing('warning');
 
         $this->assertArrayNotHasKey(app(AppSettingCache::class)->key('apps'), $redis->data);
@@ -378,7 +439,7 @@ class AppCredentialsTest extends TestCase
         $apps = Apps::first();
         $apps->forceFill(['api_key_watzap' => 'key-lama', 'number_key_watzap' => 'number-lama'])->save();
 
-        $this->post('/setting/watzap/update', ['id' => $apps->id, 'api_key_watzap' => 'key-baru', 'number_key_watzap' => 'number-baru'])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => $apps->id, 'api_key_watzap' => 'key-baru', 'number_key_watzap' => 'number-baru'])
             ->assertSessionHas('warning');
         $this->assertSame('key-baru', Apps::first()->api_key_watzap);
     }
@@ -457,7 +518,8 @@ class AppCredentialsTest extends TestCase
     public function test_the_env_api_key_uses_the_first_license()
     {
         config(['whatsapp.api_key' => 'key-env']);
-        Apps::first()->forceFill(['api_key_watzap' => 'key-db', 'number_key_watzap' => 'number-dua'])->save();
+        // Only a number key stored (no API key): env is used and its first license, never number-dua.
+        Apps::first()->forceFill(['api_key_watzap' => null, 'number_key_watzap' => 'number-dua'])->save();
         $credentials = $this->stubCheckingKey($this->twoLicenses());
 
         $this->assertSame('number-satu', $credentials->watzap()['number_key']);
@@ -491,7 +553,7 @@ class AppCredentialsTest extends TestCase
         $apps = Apps::first();
         $apps->forceFill(['api_key_watzap' => 'key-lama', 'number_key_watzap' => 'number-lama'])->save();
 
-        $this->post('/setting/watzap/update', ['id' => $apps->id, 'api_key_watzap' => 'key-baru'])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => $apps->id, 'api_key_watzap' => 'key-baru'])
             ->assertSessionHasErrors(['number_key_watzap' => 'Number key wajib diisi ulang saat API key diganti.']);
 
         $fresh = Apps::first();
@@ -508,7 +570,7 @@ class AppCredentialsTest extends TestCase
         $apps->forceFill(['api_key_watzap' => 'key-lama', 'number_key_watzap' => 'number-lama'])->save();
         $this->assertSame('key-lama', getWatzapApiKey());
 
-        $this->post('/setting/watzap/update', ['id' => $apps->id, 'api_key_watzap' => 'key-baru', 'number_key_watzap' => 'number-baru'])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => $apps->id, 'api_key_watzap' => 'key-baru', 'number_key_watzap' => 'number-baru'])
             ->assertSessionHasNoErrors();
 
         $raw = $this->rawApps();
@@ -523,7 +585,7 @@ class AppCredentialsTest extends TestCase
         $apps = Apps::first();
         $apps->forceFill(['api_key_watzap' => 'key-lama', 'number_key_watzap' => 'number-lama'])->save();
 
-        $this->post('/setting/watzap/update', ['id' => $apps->id, 'number_key_watzap' => 'number-baru'])
+        $this->post('/setting/watzap/update', ['current_password' => 'password', 'id' => $apps->id, 'number_key_watzap' => 'number-baru'])
             ->assertSessionHasNoErrors();
 
         $fresh = Apps::first();

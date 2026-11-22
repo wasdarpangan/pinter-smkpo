@@ -1,67 +1,51 @@
 @extends('layouts.auth')
 
 @section('title', 'Forgot Password')
+@section('auth_split', 'true')
 
 @section('content')
-<div class="my-auto">
-    <div>
-        <h5 class="text-primary"> Atur Ulang Kata Sandi</h5>
-        <p class="text-muted">Atur Ulang Kata Sandi dengan {{ config('app.name') }}.</p>
-    </div>
-    @if (session()->has('status'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <h5 class="alert-heading font-weight-bold"><i class="mdi mdi-close-thick me-1 mb-0"></i> Sukses!</h5>
-            {!! session('status') !!}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-    <div class="mt-4">
-        {{ html()->form('POST', url('password/reset'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
-        {{ html()->hidden('token', $token) }}
-            <div class="mb-3">
-                <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-                <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" id="email" placeholder="Masukkan email" value="{{ $email ?? old('email') }}">
-                {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="mb-3">
-                <label for="password" class="form-label">Kata Sandi Baru <span class="text-danger">*</span></label>
-                <div class="input-group auth-pass-inputgroup">
-                    <input type="password" class="form-control @error('password') is-invalid @enderror" name="password" placeholder="Masukkan kata sandi baru Anda" aria-label="Password" aria-describedby="password-addon" id="password">
-                    <button class="btn btn-light" type="button" id="password-addon"><i class="mdi mdi-eye-outline"></i></button>
-                    {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
-                </div>
-            </div>
-            <div class="mb-3">
-                <label for="password-confirm" class="form-label">Konfirmasi Kata Sandi Baru <span class="text-danger">*</span></label>
-                <div class="input-group auth-pass-inputgroup">
-                    <input type="password" class="form-control @error('password_confirmation') is-invalid @enderror" name="password_confirmation" placeholder="Masukkan konfirmasi kata sandi baru Anda" aria-label="PasswordConfirm" aria-describedby="password-addon-confirm" id="password-confirm">
-                    <button class="btn btn-light" type="button" id="password-addon-confirm"><i class="mdi mdi-eye-outline"></i></button>
-                    {!! $errors->first('password_confirmation', '<div class="invalid-feedback">:message</div>') !!}
-                </div>
-            </div>
-            <div class="text-end">
-                <button class="btn btn-primary w-md waves-effect waves-light" type="submit" id="btn-submit">Atur Ulang Kata Sandi</button>
-            </div>
-        {{ html()->closeModelForm() }}
-    </div>
+<div class="thm-auth__head">
+    <h1 class="thm-auth__title">Atur ulang kata sandi</h1>
+    <p class="thm-auth__lead">Atur ulang kata sandi akun {{ config('app.name') }} Anda.</p>
 </div>
-@endsection
 
-@section('js')
-<script type="text/javascript">
-    const togglePassword = document.querySelector("#password-addon-confirm");
-    const password = document.querySelector("#password-confirm");
+@if (session()->has('status'))
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <h3 class="alert-heading mb-1">Sukses!</h3>
+        {!! session('status') !!}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+    </div>
+@endif
 
-    togglePassword.addEventListener("click", function () {
-        // toggle the type attribute
-        const type = password.getAttribute("type") === "password" ? "text" : "password";
-        password.setAttribute("type", type);
-        // toggle the eye icon
-        if (type == "text") {
-            $("#password-addon-confirm").html('<i class="mdi mdi-eye-off-outline"></i>');
-        } else {
-            $("#password-addon-confirm").html('<i class="mdi mdi-eye-outline"></i>');
-        }
-    });
-</script>
+{{ html()->form('POST', url('password/reset'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
+{{ html()->hidden('token', $token) }}
+    <div class="thm-field">
+        <label for="email" class="thm-field__label">Email <span class="thm-field__req">*</span></label>
+        <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" id="email" placeholder="Masukkan email" value="{{ $email ?? old('email') }}">
+        @error('email')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+    <div class="thm-field">
+        <label for="password" class="thm-field__label">Kata sandi baru <span class="thm-field__req">*</span></label>
+        <div class="thm-password">
+            <input type="password" class="form-control @error('password') is-invalid @enderror" name="password" id="password" placeholder="Masukkan kata sandi baru Anda">
+            <button type="button" class="thm-password__toggle" data-password-toggle="password" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+        </div>
+        @error('password')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+    <div class="thm-field">
+        <label for="password-confirm" class="thm-field__label">Konfirmasi kata sandi baru <span class="thm-field__req">*</span></label>
+        <div class="thm-password">
+            <input type="password" class="form-control @error('password_confirmation') is-invalid @enderror" name="password_confirmation" id="password-confirm" placeholder="Masukkan konfirmasi kata sandi baru Anda">
+            <button type="button" class="thm-password__toggle" data-password-toggle="password-confirm" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+        </div>
+        @error('password_confirmation')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+    <button class="btn btn-primary btn-block login-btn" type="submit" id="btn-submit">Atur Ulang Kata Sandi</button>
+{{ html()->closeModelForm() }}
 @endsection

@@ -190,6 +190,68 @@ class LearningGate
         ];
     }
 
+    /**
+     * progress() for several enrolments at once, with a fixed number of queries
+     * (for lists such as "Pelatihan Saya"). Same rules and numbers as progress().
+     * Each enrolment needs its "course" relation loaded.
+     *
+     * @param  iterable<CourseUser>  $enrolments
+     * @return array<string, array{done: int, total: int, percent: int}>  keyed by enrolment id
+     */
+    public function progressMany(iterable $enrolments): array
+    {
+        $enrolments = collect($enrolments);
+        if ($enrolments->isEmpty()) {
+            return [];
+        }
+
+        // Lectures of every enrolment: itself for type One, its sub-course rows otherwise.
+        $many = $enrolments->filter(fn ($cu) => !($cu->course && $cu->course->type == 'One'));
+        $children = $many->isEmpty() ? collect() : CourseUser::whereIn('course_user_id', $many->pluck('id'))
+            ->whereNull('deleted_at')->get(['id', 'course_id', 'course_user_id'])->groupBy('course_user_id');
+        $lectures = [];
+        foreach ($enrolments as $cu) {
+            $lectures[$cu->id] = ($cu->course && $cu->course->type == 'One')
+                ? collect([$cu])
+                : ($children->get($cu->id) ?? collect());
+        }
+        $lectureIds = collect($lectures)->flatten(1)->pluck('id')->unique()->values();
+
+        // Content rows per lecture: active, done, and whether any row exists (deleted included).
+        $rows = $lectureIds->isEmpty() ? collect() : CourseUserContent::whereIn('course_user_id', $lectureIds)
+            ->groupBy('course_user_id')
+            ->selectRaw('course_user_id, count(*) as any_rows,'
+                .' sum(case when deleted_at is null then 1 else 0 end) as active_rows,'
+                .' sum(case when deleted_at is null and is_done = ? then 1 else 0 end) as done_rows', [true])
+            ->get()->keyBy('course_user_id');
+
+        // Course setup, for lectures that have not been opened yet.
+        $courseIds = collect($lectures)->flatten(1)->filter(fn ($l) => !$rows->has($l->id))->pluck('course_id')->unique()->values();
+        $setup = $courseIds->isEmpty() ? collect() : Content::whereIn('course_id', $courseIds)->whereNull('deleted_at')
+            ->groupBy('course_id')->selectRaw('course_id, count(*) as total')->pluck('total', 'course_id');
+
+        $result = [];
+        foreach ($lectures as $id => $list) {
+            $done = 0;
+            $total = 0;
+            foreach ($list as $lecture) {
+                if ($rows->has($lecture->id)) {
+                    $total += (int) $rows[$lecture->id]->active_rows;
+                    $done += (int) $rows[$lecture->id]->done_rows;
+                } else {
+                    $total += (int) ($setup[$lecture->course_id] ?? 0);
+                }
+            }
+            $result[$id] = [
+                'done' => $done,
+                'total' => $total,
+                'percent' => $total > 0 ? (int) floor($done * 100 / $total) : 0,
+            ];
+        }
+
+        return $result;
+    }
+
     public static function formatSeconds(int $seconds): string
     {
         $minutes = intdiv($seconds, 60);

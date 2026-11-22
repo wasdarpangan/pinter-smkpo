@@ -214,7 +214,7 @@ class LandingPageTest extends TestCase
     {
         $user = $this->user();
 
-        $this->withSession(['id' => $user->id])->get('/logout')->assertRedirect('/login');
+        $this->withSession(['id' => $user->id])->post('/logout')->assertRedirect('/login');
     }
 
     public function test_protected_page_without_session_goes_to_the_login_page()

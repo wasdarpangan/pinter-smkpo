@@ -27,3 +27,5 @@ backups/
 backup.sh
 restore.sh
 /.phpunit.cache
+# Secret files written by ./build.sh (e.g. .secrets/redis_password)
+/.secrets

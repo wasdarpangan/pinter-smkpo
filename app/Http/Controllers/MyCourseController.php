@@ -15,6 +15,10 @@ use App\Models\GeneratorCertificate;
 use App\Services\Exam\QuestionDraw;
 use App\Services\Learning\ContentFile;
 use App\Services\Learning\LearningGate;
+use App\Services\Upload\PrivateUploadFile;
+use App\Support\MyCourseCard;
+use App\Services\Storage\CertificateAssets;
+use Illuminate\Support\Facades\Log;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DB;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -31,7 +35,25 @@ class MyCourseController extends Controller
         'Quiz' => ['ongoing' => 'Kuis', 'finished' => 'Selesai Kuis'],
     ];
 
+    /**
+     * Remaining time (seconds, shown by the exam page) and server-side deadline
+     * of each exam, on the course_users row of the attempt.
+     */
+    private const EXAM_TIME = [
+        'Pre Test' => ['time' => 'time_pre', 'deadline' => 'pre_deadline_at'],
+        'Post Test' => ['time' => 'time_post', 'deadline' => 'post_deadline_at'],
+        'Quiz' => ['time' => 'time_quiz', 'deadline' => 'quiz_deadline_at'],
+    ];
+
+    /**
+     * An answer sent this many seconds after the deadline is still accepted
+     * (network delay between the last click and the request reaching the server).
+     */
+    private const EXAM_GRACE_SECONDS = 10;
+
     private const LOCKED_MESSAGE = 'Selesaikan materi sebelumnya terlebih dahulu.';
+
+    private const TIME_UP_MESSAGE = 'Waktu ujian sudah habis. Jawaban yang dikirim setelah waktu habis tidak disimpan.';
 
     public function __construct()
     {
@@ -52,18 +74,53 @@ class MyCourseController extends Controller
                     $queryBindings = [$like, $like, $like];
                 }
 
+                $tab = MyCourseCard::tab($request->query('tab'));
+
                 try {
-                    $items = DB::table('course_users as cu')
+                    $base = fn () => DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?".$query, array_merge([session('id')], $queryBindings))
-                        ->selectRaw("cu.id,c.id as cu_id, c.title, c.description, c.image, cu.created_at, cu.status, r.label as category")
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?".$query, array_merge([session('id')], $queryBindings));
+
+                    // Tab counts follow the search, so they always match the list below.
+                    $totals = $base()->selectRaw("count(*) as all_count, sum(case when cu.status = ? then 1 else 0 end) as done_count", [MyCourseCard::STATUS_DONE])->first();
+                    $counts = [
+                        MyCourseCard::TAB_ALL => (int) $totals->all_count,
+                        MyCourseCard::TAB_ONGOING => (int) $totals->all_count - (int) $totals->done_count,
+                        MyCourseCard::TAB_DONE => (int) $totals->done_count,
+                    ];
+
+                    $list = $base();
+                    if ($tab === MyCourseCard::TAB_DONE) {
+                        $list->where('cu.status', MyCourseCard::STATUS_DONE);
+                    } elseif ($tab === MyCourseCard::TAB_ONGOING) {
+                        $list->where(fn ($w) => $w->whereNull('cu.status')->orWhere('cu.status', '<>', MyCourseCard::STATUS_DONE));
+                    }
+                    $items = $list
+                        ->selectRaw("cu.id,c.id as cu_id, c.title, c.description, c.image, c.published_at, cu.created_at, cu.status, cu.certificate_number, r.label as category")
                         ->orderBy('cu.created_at', 'desc')
                         ->paginate(10)
                         ->withQueryString();
-                    return view('modules.mycourse.'.$action, compact('items', 'q'));
+
+                    // Same progress numbers as the dashboard and the learning page.
+                    // Fixed number of queries, whatever the number of cards and sub-courses.
+                    $progress = app(LearningGate::class)->progressMany(
+                        CourseUser::with('course')->whereIn('id', $items->pluck('id'))->get()
+                    );
+                    // Has the participant enrolled at all (for the empty state)?
+                    $hasAny = $counts[MyCourseCard::TAB_ALL] > 0 || (!is_null($q) && DB::table('course_users as cu')
+                        ->join('courses as c', 'c.id', '=', 'cu.course_id')
+                        ->whereRaw('cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?', [session('id')])
+                        ->exists());
+
+                    return view('modules.mycourse.'.$action, compact('items', 'q', 'tab', 'counts', 'progress', 'hasAny'));
                 } catch (\Exception $e) {
-                    return redirect('mycourse/index');
+                    report($e);
+                    // Back to the plain list once (search/tab dropped); never redirect the plain list to itself.
+                    if ($request->query()) {
+                        return redirect('mycourse/index')->with('failed', 'Daftar pelatihan tidak dapat dimuat dengan filter tersebut. Silakan coba lagi.');
+                    }
+                    abort(500);
                 }
                 break;
 
@@ -126,15 +183,11 @@ class MyCourseController extends Controller
                 }
                 $questions = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
                 $question = $this->currentQuestion($questions, $request);
-                if (is_null($cu->time_pre)) {
-                    $cu->time_pre = $quiz->duration;
-                    $cu->save();
-                }
+                $remaining_time = max(0, $this->syncExamTime($cu, 'Pre Test', $quiz->duration));
                 if (is_null($cu->status) || $cu->status == 'Belum Aktif') {
                     $cu->status = 'Pre Test';
-                    $cu->save();
                 }
-                $remaining_time = $cu->time_pre;
+                $cu->save();
                 return view('modules.mycourse.'.$action, compact('cu', 'quiz', 'questions', 'question', 'remaining_time'));
                 break;
 
@@ -305,10 +358,8 @@ class MyCourseController extends Controller
                 $questions = CourseUserQuestion::where('course_user_id', $lecture->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
                 $question = $this->currentQuestion($questions, $request);
                 
-                if (is_null($lecture->time_quiz)) {
-                    $lecture->time_quiz = $quiz->duration;
-                    $lecture->save();
-                }
+                $remaining_time = max(0, $this->syncExamTime($lecture, 'Quiz', $quiz->duration));
+                $lecture->save();
                 if ($cu->status == 'Pembelajaran') {
                     $cu->status = 'Kuis';
                     $cu->save();
@@ -317,7 +368,6 @@ class MyCourseController extends Controller
                     $lecture->status = 'Kuis';
                     $lecture->save();
                 }
-                $remaining_time = $lecture->time_quiz;
                 return view('modules.mycourse.'.$action, compact('cu', 'lecture', 'quiz', 'questions', 'question', 'remaining_time'));
                 break;
 
@@ -351,16 +401,11 @@ class MyCourseController extends Controller
                 }
                 $questions = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->orderBy('order')->get();
                 $question = $this->currentQuestion($questions, $request);
-                // dd($cu->toArray());
-                if (is_null($cu->time_post)) {
-                    $cu->time_post = $quiz->duration;
-                    $cu->save();
-                }
+                $remaining_time = max(0, $this->syncExamTime($cu, 'Post Test', $quiz->duration));
                 if ($cu->status == 'Pembelajaran' || $cu->status == 'Selesai Kuis') {
                     $cu->status = 'Post Test';
-                    $cu->save();
                 }
-                $remaining_time = $cu->time_post;
+                $cu->save();
                 return view('modules.mycourse.'.$action, compact('cu', 'quiz', 'questions', 'question', 'remaining_time'));
                 break;
 
@@ -458,6 +503,13 @@ class MyCourseController extends Controller
                         return back()->withErrors(['option' => 'Pilihan jawaban tidak valid!'])->withInput();
                     }
 
+                    // The time left is the server's; the browser can only make it shorter.
+                    if ($this->syncExamTime($cu, $category, null, $request->quiz_time) < -self::EXAM_GRACE_SECONDS) {
+                        $this->finishExam($cu, Quiz::findOrFail($item->quiz_id));
+                        DB::commit();
+                        return redirect('mycourse/exam_result?id='.$cu->id.'&quiz_id='.$item->quiz_id)->with('failed', self::TIME_UP_MESSAGE);
+                    }
+
                     $total_question = CourseUserQuestion::where('course_user_id', $item->course_user_id)->where('quiz_id', $item->quiz_id)->whereNull('deleted_at')->count();
                     $quality = 100 / $total_question;
 
@@ -471,19 +523,16 @@ class MyCourseController extends Controller
                     $path = 'pre';
                     switch ($category) {
                         case 'Pre Test': 
-                            $cu->time_pre = $request->quiz_time;
                             $cu->score_pre = $total_poin;
                             $path = 'pre';
                             break;
 
                         case 'Post Test': 
-                            $cu->time_post = $request->quiz_time;
                             $cu->score_post = $total_poin;
                             $path = 'post';
                             break;
 
                         case 'Quiz': 
-                            $cu->time_quiz = $request->quiz_time;
                             $cu->score_quiz = $total_poin;
                             $path = 'quiz';
                             break;
@@ -531,16 +580,18 @@ class MyCourseController extends Controller
                 try {
                     $data = CourseUser::uuid($request->id);
                     $this->authorizeCourseUser($data);
-                    switch ($request->category) {
-                        case 'Pre Test': $data->time_pre = $request->time; break;
-                        case 'Post Test': $data->time_post = $request->time; break;
-                        case 'Quiz': $data->time_quiz = $request->time; break;
+                    $category = is_string($request->category) ? $request->category : null;
+                    // Only for the exam in progress; the browser value can shorten the time, never extend it.
+                    if (!isset(self::EXAM_TIME[$category]) || $data->status !== self::EXAM_STATUS[$category]['ongoing']) {
+                        return response()->json(['status' => 'ERROR', 'message' => 'Ujian ini sudah selesai atau belum dimulai.']);
                     }
+                    $remaining = max(0, $this->syncExamTime($data, $category, null, $request->time));
                     $data->save();
 
                     return response()->json([
                         'status' => 'OK',
                         'message' => 'Successfully.',
+                        'remaining' => $remaining,
                     ]);
                 } catch (HttpExceptionInterface $e) {
                     throw $e;
@@ -567,48 +618,8 @@ class MyCourseController extends Controller
                     if ($cu->status !== self::EXAM_STATUS[$quiz->category]['ongoing']) {
                         return response()->json(['status' => 'ERROR', 'message' => 'Ujian ini belum dimulai.']);
                     }
-                    switch ($quiz->category) {
-                        case 'Pre Test': 
-                            $cu->time_pre = $request->time;
-                            $cu->score_pre = $total_poin;
-                            if ($total_poin >= $quiz->score_min) {
-                                $cu->exam_result_pre = 'Lulus';
-                            } else {
-                                $cu->exam_result_pre = 'Tidak Lulus';
-                            }
-                            $cu->status = 'Selesai Pre Test';
-                            $cu->save();
-                            break;
-
-                        case 'Post Test': 
-                            $cu->time_post = $request->time;
-                            $cu->score_post = $total_poin;
-                            if ($total_poin >= $quiz->score_min) {
-                                $cu->exam_result_post = 'Lulus';
-                            } else {
-                                $not_pass = $cu->not_pass;
-                                $cu->not_pass = $not_pass + 1;
-                                $cu->exam_result_post = 'Tidak Lulus';
-                            }
-                            $cu->status = 'Selesai Post Test';
-                            $cu->save();
-                            break;
-
-                        case 'Quiz': 
-                            $cu->time_quiz = $request->time;
-                            $cu->score_quiz = $total_poin;
-                            if ($total_poin >= $quiz->score_min) {
-                                $cu->exam_result_quiz = 'Lulus';
-                            } else {
-                                $cu->exam_result_quiz = 'Tidak Lulus';
-                            }
-                            $cu->status = 'Selesai Kuis';
-                            $cu->save();
-                            CourseUser::where('id', $cu->course_user_id)->update(['status' => 'Selesai Kuis']);
-                            break;
-                        
-                        default: abort(404); break;
-                    }
+                    $this->syncExamTime($cu, $quiz->category, $quiz->duration, $request->time);
+                    $this->finishExam($cu, $quiz);
 
                     return response()->json([
                         'status' => true,
@@ -626,7 +637,7 @@ class MyCourseController extends Controller
             case 'survey':
                 $cu = CourseUser::with(['course'])->uuid($request->id);
                 $this->authorizeCourseUser($cu);
-                if (!in_array($cu->status, ['Selesai Post Test', 'Feedback'])) {
+                if (!$this->mayGiveFeedback($cu)) {
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
                 $exist = CourseUserSurvey::where('course_user_id', $cu->id)->exists();
@@ -653,57 +664,86 @@ class MyCourseController extends Controller
             case 'survey_submit':
                 $cu = CourseUser::uuid($request->id);
                 $this->authorizeCourseUser($cu);
-                $total = 0;
-                $divider = 0;
-                foreach ($request->poin as $id => $poin) {
-                    if ($poin) {
-                        CourseUserSurvey::where('id', $id)->where('course_user_id', $cu->id)->update(['poin' => $poin]);
-                        $total += (int) $poin;
-                        $divider++;
-                    } else {
-                        $cus = CourseUserSurvey::with(['survey'])->where('course_user_id', $cu->id)->uuid($id);
-                        return back()->with('failed', 'Rating pada <b>'.e($cus->survey->label).'</b> wajib diisi!')->withInput();
+                // The certificate is only issued at the feedback step, i.e. after the Post Test.
+                if (!$this->mayGiveFeedback($cu)) {
+                    abort(403);
+                }
+
+                // Every rating must belong to this enrolment, be filled in and be 1-5.
+                $surveys = CourseUserSurvey::with(['survey'])->where('course_user_id', $cu->id)->orderBy('created_at')->get()->keyBy(fn ($cus) => (string) $cus->id);
+                $poins = $request->input('poin');
+                if ($surveys->isEmpty() || !is_array($poins)) {
+                    return redirect('mycourse/survey?id='.$cu->id)->with('failed', 'Data evaluasi tidak valid, silakan isi ulang.');
+                }
+                if (array_diff(array_map('strval', array_keys($poins)), $surveys->keys()->all())) {
+                    abort(404);
+                }
+                foreach ($surveys as $id => $cus) {
+                    $poin = $poins[$id] ?? null;
+                    if ($poin === null || $poin === '') {
+                        return back()->with('failed', 'Rating pada <b>'.e($cus->survey->label ?? '').'</b> wajib diisi!')->withInput();
+                    }
+                    if (!is_scalar($poin) || filter_var($poin, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]) === false) {
+                        return back()->with('failed', 'Rating pada <b>'.e($cus->survey->label ?? '').'</b> tidak valid!')->withInput();
                     }
                 }
 
                 $request->validate([
-                    'feedback' => 'required',
+                    'feedback' => 'required|string',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'string' => 'Format tidak valid!',
                 ]);
 
-                if ($divider == 0) {
-                    $rating = 0;
-                } else {
-                    $rating = ($total / $divider);
-                }
-                $cu->rating = $rating;
-                $cu->feedback = getTextSanitation($request->feedback);
-                $cu->feedback_at = date('Y-m-d H:i:s');
-                $cu->feedback_secret = $request->has('feedback_secret') ? true : false;
-                $cu->certificate = true;
-                $cu->status = 'Selesai';
-
-                if (!$cu->certificate_number) {
-                    $generator = GeneratorCertificate::where('year', date('Y'))->whereNull('deleted_at')->first();
-                    if (!$generator) {
-                        $generator = GeneratorCertificate::create([
-                            'year' => date('Y'),
-                            'start' => 1,
-                            'last' => 0,
-                            'created_by' => session('id'),
-                        ]);
+                DB::beginTransaction();
+                try {
+                    // Locked so a double submit cannot take two certificate numbers.
+                    $cu = CourseUser::whereKey($cu->id)->lockForUpdate()->firstOrFail();
+                    if (!$this->mayGiveFeedback($cu)) {
+                        DB::rollBack();
+                        return redirect('mycourse/start?id='.$cu->id);
                     }
-                    $last = $generator->last + 1;
-                    $number = trim(sprintf("%03s\n", $last));
-                    $certificate_number = $number.'/PINTERSMKPO/DITWASDAR PO BPOM/'.$generator->year;
-                    $cu->certificate_number = $certificate_number;
-                    $generator->last = $last;
-                    $generator->updated_by = session('id');
-                    $generator->save();
-                }
 
-                $cu->save();
+                    $total = 0;
+                    foreach ($surveys as $id => $cus) {
+                        $poin = (int) $poins[$id];
+                        $cus->poin = $poin;
+                        $cus->save();
+                        $total += $poin;
+                    }
+
+                    $cu->rating = $total / $surveys->count();
+                    $cu->feedback = getTextSanitation($request->feedback);
+                    $cu->feedback_at = date('Y-m-d H:i:s');
+                    $cu->feedback_secret = $request->has('feedback_secret') ? true : false;
+                    $cu->certificate = true;
+                    $cu->status = 'Selesai';
+
+                    if (!$cu->certificate_number) {
+                        $generator = GeneratorCertificate::where('year', date('Y'))->whereNull('deleted_at')->lockForUpdate()->first();
+                        if (!$generator) {
+                            $generator = GeneratorCertificate::create([
+                                'year' => date('Y'),
+                                'start' => 1,
+                                'last' => 0,
+                                'created_by' => session('id'),
+                            ]);
+                        }
+                        $last = $generator->last + 1;
+                        $number = trim(sprintf("%03s\n", $last));
+                        $certificate_number = $number.'/PINTERSMKPO/DITWASDAR PO BPOM/'.$generator->year;
+                        $cu->certificate_number = $certificate_number;
+                        $generator->last = $last;
+                        $generator->updated_by = session('id');
+                        $generator->save();
+                    }
+
+                    $cu->save();
+                    DB::commit();
+                } catch (\Throwable $e) {
+                    DB::rollBack();
+                    throw $e;
+                }
                 return redirect('mycourse/finished?id='.$cu->id);
                 break;
 
@@ -722,6 +762,10 @@ class MyCourseController extends Controller
                 if ((string) $cu->user_id !== (string) session('id') && !isAdmin()) {
                     abort(403);
                 }
+                // A certificate exists only once the feedback form has given it a number (status Selesai).
+                if ($cu->status !== 'Selesai' || blank($cu->certificate_number)) {
+                    return back()->with('failed', 'Sertifikat belum terbit. Selesaikan pembelajaran dan isi feedback terlebih dahulu.');
+                }
                 $course           = $cu->course;
                 $title            = $course->title;
                 $number           = $cu->certificate_number;
@@ -737,23 +781,27 @@ class MyCourseController extends Controller
 
                 $bg = null;
                 if ($course->certificate_bg) {
-                    $path = 'storage/'.$course->certificate_bg;
-                    $type = pathinfo($path, PATHINFO_EXTENSION);
-                    $data = file_get_contents($path);
-                    $bg = 'data:image/'.$type.';base64,'.base64_encode($data);
+                    $bg = app(CertificateAssets::class)->backgroundDataUri($course);
                 } else {
                     return back()->with('failed', 'Template Sertifikat belum disetting, harap hubungi Admin!');
                 }
 
-                $sign = null;
-                if ($course->certificate_sign) {
-                    $path = 'storage/'.$course->certificate_sign;
-                    $type = pathinfo($path, PATHINFO_EXTENSION);
-                    $data = file_get_contents($path);
-                    $sign = 'data:image/'.$type.';base64,'.base64_encode($data);
+                // Signature specimen from the private disk (legacy public file as fallback).
+                $sign = app(PrivateUploadFile::class)->signatureDataUri($course->certificate_sign);
+
+                // A background or signature file that is gone gives a clear message instead of an error page.
+                if ($bg === null || $sign === null) {
+                    Log::warning('Sertifikat: file template tidak ditemukan saat unduh sertifikat', [
+                        'course_user_id' => $cu->id,
+                        'course_id' => $course->id,
+                        'background' => $bg === null ? $course->certificate_bg : 'ok',
+                        'ttd' => $sign === null ? $course->certificate_sign : 'ok',
+                    ]);
+                    return back()->with('failed', CertificateAssets::DOWNLOAD_MESSAGE);
                 }
 
-                $stamp_path = 'img/stamp-bpom.png';
+                // Official stamp: kept outside public/ so it cannot be downloaded by URL.
+                $stamp_path = resource_path('certificate/stamp-bpom.png');
                 $stamp_type = pathinfo($stamp_path, PATHINFO_EXTENSION);
                 $stamp_data = file_get_contents($stamp_path);
                 $stamp = 'data:image/'.$stamp_type.';base64,'.base64_encode($stamp_data);
@@ -863,6 +911,7 @@ class MyCourseController extends Controller
                     if ($act == 'repost') {
                         $cu->status = 'Post Test';
                         $cu->time_post = null;
+                        $cu->post_deadline_at = null;
                         $cu->score_post = null;
                         $cu->exam_result_post = null;
                         $cu->save();
@@ -887,6 +936,9 @@ class MyCourseController extends Controller
                         $cu->time_pre = null;
                         $cu->time_post = null;
                         $cu->time_quiz = null;
+                        $cu->pre_deadline_at = null;
+                        $cu->post_deadline_at = null;
+                        $cu->quiz_deadline_at = null;
                         $cu->score_pre = null;
                         $cu->score_post = null;
                         $cu->score_quiz = null;
@@ -901,6 +953,9 @@ class MyCourseController extends Controller
                             'time_pre' => null,
                             'time_post' => null,
                             'time_quiz' => null,
+                            'pre_deadline_at' => null,
+                            'post_deadline_at' => null,
+                            'quiz_deadline_at' => null,
                             'score_pre' => null,
                             'score_post' => null,
                             'score_quiz' => null,
@@ -1067,6 +1122,97 @@ class MyCourseController extends Controller
             return;
         }
         abort(403);
+    }
+
+    /**
+     * Seconds left in the running exam (negative once the deadline has passed),
+     * computed on the server from the exam's deadline:
+     *
+     * - the deadline is set when the exam is first opened: now + the quiz duration,
+     *   or now + the time an exam already running before deadlines existed had left;
+     * - a time sent by the browser may only bring the deadline closer, never move it later.
+     *
+     * Also stores the time left in time_pre/time_post/time_quiz (shown on the exam
+     * page and kept in the history). The caller saves the row.
+     */
+    private function syncExamTime(CourseUser $cu, string $category, $duration = null, $clientTime = null): int
+    {
+        $columns = self::EXAM_TIME[$category];
+        $deadline = $cu->{$columns['deadline']};
+        if (is_null($deadline)) {
+            $seconds = $cu->{$columns['time']};
+            if (is_null($seconds)) {
+                $seconds = $duration ?? Quiz::where('course_id', $cu->course_id)->where('category', $category)->whereNull('deleted_at')->value('duration');
+            }
+            $deadline = now()->addSeconds(max(0, (int) $seconds));
+        }
+
+        $left = $deadline->getTimestamp() - now()->getTimestamp();
+        $client = is_scalar($clientTime) ? filter_var($clientTime, FILTER_VALIDATE_INT) : false;
+        if ($client !== false && $client >= 0 && $client < $left) {
+            $left = $client;
+            $deadline = now()->addSeconds($client);
+        }
+
+        $cu->{$columns['deadline']} = $deadline;
+        $cu->{$columns['time']} = max(0, $left);
+
+        return $left;
+    }
+
+    /**
+     * Ends the running exam with the answers saved so far (time up, or the
+     * browser's auto submit): score, Lulus/Tidak Lulus and the "Selesai ..." status.
+     */
+    private function finishExam(CourseUser $cu, Quiz $quiz): void
+    {
+        $total_poin = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->sum('poin');
+        $exam_result = $total_poin >= $quiz->score_min ? 'Lulus' : 'Tidak Lulus';
+        switch ($quiz->category) {
+            case 'Pre Test':
+                $cu->score_pre = $total_poin;
+                $cu->exam_result_pre = $exam_result;
+                $cu->status = 'Selesai Pre Test';
+                $cu->save();
+                break;
+
+            case 'Post Test':
+                $cu->score_post = $total_poin;
+                $cu->exam_result_post = $exam_result;
+                if ($exam_result === 'Tidak Lulus') {
+                    $cu->not_pass = $cu->not_pass + 1;
+                }
+                $cu->status = 'Selesai Post Test';
+                $cu->save();
+                break;
+
+            case 'Quiz':
+                $cu->score_quiz = $total_poin;
+                $cu->exam_result_quiz = $exam_result;
+                $cu->status = 'Selesai Kuis';
+                $cu->save();
+                CourseUser::where('id', $cu->course_user_id)->update(['status' => 'Selesai Kuis']);
+                break;
+
+            default:
+                abort(404);
+        }
+    }
+
+    /**
+     * The feedback form (and with it the certificate) is only open after the Post
+     * Test: status "Selesai Post Test" or "Feedback" of the main enrolment. A failed
+     * Post Test of a multi-part course leads to a retake or restart, never to feedback
+     * (same rule as the buttons on the Post Test result page).
+     */
+    private function mayGiveFeedback(CourseUser $cu): bool
+    {
+        if (!is_null($cu->course_user_id) || !in_array($cu->status, ['Selesai Post Test', 'Feedback'], true)) {
+            return false;
+        }
+        $course = $cu->relationLoaded('course') ? $cu->course : $cu->course()->first();
+
+        return !($course && $course->type == 'Many' && $cu->exam_result_post === 'Tidak Lulus');
     }
 
     private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void

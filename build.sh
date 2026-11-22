@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# Builds the Docker image and starts PINTER SMKPO with docker compose.
+# Builds the Docker images and starts PINTER SMKPO with docker compose
+# (Nginx -> PHP-FPM, plus Redis).
 # Safe to run again while the stack is already running.
 #
 # - storage/ on this machine is mounted into the container (uploads persist
 #   on the host and survive container restarts or rebuilds).
 # - .env is mounted read-only at runtime; no secret is passed as a build
 #   argument, baked into the image, or printed here.
-# - The app is published on 127.0.0.1 at the port from APP_URL (default 8000).
+# - Nginx (service web) is published on 127.0.0.1 at the port from APP_URL
+#   (default 8000); PHP-FPM (service app) is only reachable inside Docker.
 # - If DB_HOST in .env is localhost/127.0.0.1, the container is pointed to
 #   host.docker.internal instead (inside a container, localhost is itself).
 #
 # Re-running while the stack is up:
-# - the app container is always recreated from the fresh image (so code and
-#   .env changes are picked up); Redis keeps running with its data untouched.
+# - the app and web containers are always recreated from the fresh images (so
+#   code and .env changes are picked up); Redis keeps running with its data untouched.
 # - if the app port is taken by something else (e.g. ./run.sh), it stops with
 #   a clear message; if the Redis port is taken, Redis moves to a free port.
 # - old images left behind by previous builds of this project are removed.
@@ -33,6 +35,7 @@ FOLLOW_LOGS=0
 ASSUME_YES=0
 READINESS_TIMEOUT_SECONDS=60
 APP_CONTAINER="pinter-smkpo-app"
+WEB_CONTAINER="pinter-smkpo-web"
 REDIS_CONTAINER="pinter-smkpo-redis"
 DEFAULT_REDIS_PORT=6379
 REDIS_PORT_SEARCH_LIMIT=20
@@ -121,7 +124,7 @@ choose_redis_port() {
 # Containers use fixed names; one created outside this project would block `compose up`.
 resolve_container_name_conflicts() {
     local container_name project
-    for container_name in "$APP_CONTAINER" "$REDIS_CONTAINER"; do
+    for container_name in "$APP_CONTAINER" "$WEB_CONTAINER" "$REDIS_CONTAINER"; do
         project="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$container_name" 2>/dev/null)" || continue
         [ "$project" = "<no value>" ] && project=""
         [ "$project" = "$COMPOSE_PROJECT_NAME_VALUE" ] && continue
@@ -158,7 +161,7 @@ wait_until_ready() {
         elapsed=$((elapsed + 2))
     done
     log_warn "No healthy response after ${READINESS_TIMEOUT_SECONDS}s (last HTTP status: ${status:-none})."
-    log_warn "Inspect with: $COMPOSE_COMMAND logs app"
+    log_warn "Inspect with: $COMPOSE_COMMAND logs web app"
     return 1
 }
 
@@ -207,19 +210,22 @@ main() {
 
     # Create folders first so the bind mount never creates root-owned directories.
     ensure_storage_directories
+    # Redis only gets its password (a separate file), not the whole .env.
+    write_redis_password_secret
 
     # Building does not touch running containers; on failure the old app keeps running.
-    log_info "Building image pinter-smkpo:local"
+    log_info "Building images pinter-smkpo:local (PHP-FPM) and pinter-smkpo-web:local (Nginx)"
     # shellcheck disable=SC2086
     compose build $BUILD_ARGUMENTS
 
     if [ "$app_was_running" = "1" ]; then
-        log_info "Stack already running: recreating the app with the new image (Redis restarts only if its settings changed)"
+        log_info "Stack already running: recreating app and web with the new images (Redis restarts only if its settings changed)"
     else
         log_info "Starting containers"
     fi
     compose up -d --remove-orphans redis
     compose up -d --no-deps --force-recreate app
+    compose up -d --no-deps --force-recreate web
     remove_previous_images
 
     wait_until_ready || true
@@ -227,7 +233,7 @@ main() {
     report_redis_status
 
     if [ "$FOLLOW_LOGS" = "1" ]; then
-        compose logs -f app
+        compose logs -f app web
     fi
 }
 

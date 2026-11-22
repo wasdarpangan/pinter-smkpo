@@ -245,7 +245,7 @@ class UserRolePolicyTest extends TestCase
         $this->assertSame($admin->id, session('admin_id'));
 
         // An action while impersonating is logged on the participant, with the admin as actor.
-        $this->get('/logout');
+        $this->post('/logout');
         $log = LogActivity::where('subject', 'Logout Aplikasi')->sole();
         $this->assertSame($participant->id, $log->user_id);
         $this->assertSame($admin->id, $log->admin_id);
@@ -258,7 +258,7 @@ class UserRolePolicyTest extends TestCase
     {
         $participant = $this->user('Peserta');
 
-        $this->as($participant)->get('/logout?nik=3201234567890001');
+        $this->as($participant)->post('/logout?nik=3201234567890001');
 
         $log = LogActivity::where('subject', 'Logout Aplikasi')->sole();
         $this->assertNull($log->admin_id);

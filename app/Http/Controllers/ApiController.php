@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Services\Siasn\EmployeeLookup;
 
 class ApiController extends Controller
 {
@@ -18,62 +19,40 @@ class ApiController extends Controller
         }
     }
 
+    /**
+     * "Search" button of the Pengawas registration. Public (before login) and
+     * limited per IP (throttle:siasn-lookup). Only the fields the form fills in
+     * are returned, and the email only partly: RegisterController takes the full
+     * address from SIASN again on submit, so the browser never needs it.
+     */
     public function getEmployee(Request $request)
-	{
-		try {
-			$auth = authenticateSiasn();
-			if (($auth['status'] ?? null) == 'OK') {
-				$curl = curl_init();
-                $length = strlen($request->nip);
+    {
+        $nip = $request->input('nip');
+        if (!EmployeeLookup::isValidNip($nip)) {
+            return response()->json(['status' => 'ERROR', 'message' => 'NIP wajib 18 digit angka.']);
+        }
 
-                if($length == 18){
-                    curl_setopt_array($curl, array(
-                        CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/employee/'.$request->nip,
-                        CURLOPT_RETURNTRANSFER => true,
-                        CURLOPT_ENCODING => '',
-                        CURLOPT_MAXREDIRS => 10,
-                        CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
-                        CURLOPT_TIMEOUT => config('services.http.timeout'),
-                        CURLOPT_FOLLOWLOCATION => true,
-                        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                        CURLOPT_CUSTOMREQUEST => 'GET',
-                        CURLOPT_HTTPHEADER => array(
-                            'Accept: application/json',
-                            'Authorization: Bearer '.$auth['access_token']
-                        ),
-                    ));
+        $result = app(EmployeeLookup::class)->find($nip);
+        if ($result['status'] === 'OK') {
+            $employee = $result['data'];
 
-                    $response = curl_exec($curl);
-                    curl_close($curl);
+            return response()->json([
+                'status' => 'OK',
+                'message' => null,
+                'name' => $employee['name'],
+                'position' => $employee['position'],
+                'email' => EmployeeLookup::maskEmail($employee['email']),
+                'phone' => null,
+                'nik' => null,
+                'work_unit_name' => $employee['work_unit_name'],
+            ]);
+        }
+        if ($result['error'] === EmployeeLookup::ERROR_NOT_FOUND) {
+            return response()->json(['status' => 'ERROR', 'message' => 'NIP / NIK ('.$nip.') Tidak Ditemukan']);
+        }
 
-                    $result = json_decode($response, true);
-                    
-                    if (array_key_exists('nip', $result['data'])) {
-                        // Only the fields the registration form fills in are returned.
-                        // Other SIASN personal data (date of birth, gender, education, ...)
-                        // stays on the server; RegisterController re-verifies the NIP on submit.
-                        $data['status'] = 'OK';
-                        $data['message'] = null;
-                        $data['name'] = $result['data']['namalengkap'];
-                        $data['position'] = $result['data']['jabatan']['nama_jabatan'];
-                        $data['email'] = $result['data']['email'];
-                        $data['phone'] = null;
-                        $data['nik'] = null;
-                        $data['work_unit_name'] = $result['data']['satker']['satker_top_nama'];
-                    } else {
-                        $data['status'] = 'ERROR';
-                        $data['message'] = 'NIP / NIK ('.$request->nip.') Tidak Ditemukan';
-                    }
-                }
-
-				return $data;
-			} else {
-				abort(500);
-			}
-		} catch (\Exception $e) {
-			abort(500);
-		}
-	}
+        abort(500);
+    }
 
     /**
      * WhatsApp indicator in the header. Only the connection state is returned;
@@ -130,10 +109,18 @@ class ApiController extends Controller
         return $result;
     }
 
+    /**
+     * Telegram check on the registration form (non-production OTP channel). Public,
+     * so only the outcome is returned: the chat id and the chat title stay on the server.
+     */
     public function getTelegram(Request $request)
     {
         $telegram = getTelegramUser();
+        $ok = ($telegram['status'] ?? null) === 'OK';
 
-        return response()->json($telegram);
+        return response()->json([
+            'status' => $ok ? 'OK' : 'ERROR',
+            'message' => $ok ? null : 'Telegram Chat ID Tidak Valid!',
+        ]);
     }
 }

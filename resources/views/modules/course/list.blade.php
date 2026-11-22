@@ -3,80 +3,89 @@
 @section('title', 'Pelatihan')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-book-alt"></i> Pelatihan</h2>
+<div class="dsb mc">
+    <div class="mc-head">
+        <div>
+            <h2 class="thm-page-header__title"><i class="uil uil-book-alt" aria-hidden="true"></i> Pelatihan</h2>
+            <p class="thm-page-header__subtitle">Pilih pelatihan keamanan pangan olahan yang ingin Anda ikuti.</p>
+        </div>
     </div>
-    @include('layouts.notification')
-    <div class="col-xl-12 col-lg-8">
-        <div class="section3125">
-            <div class="explore_search">
-                <div class="ui search focus">
-                    <div class="ui left icon input swdh11">
-                        <input class="prompt srch_explore" type="text" value="{{ $q }}" placeholder="Cari judul/deskripsi/kategori pembelajaran" onchange="querySearch(this.value)">
-                        <i class="uil uil-search-alt icon icon2"></i>
-                    </div>
-                </div>
-            </div>                          
-        </div>                          
-    </div>
-    <div class="col-md-12">
-        <div class="_14d25" style="min-height: 80vh;">
-            <div class="row">
-                @foreach ($items as $key => $item)
-                    <div class="col-lg-3 col-md-4">
-                        <div class="fcrse_1 mt-30">
-                            <a href="{{ url('course/view?id='.$item->id) }}" class="fcrse_img">
-                                <img src="{{ url('storage/'.$item->image) }}" alt="">
-                                <div class="course-overlay">
-                                    @if (getDiffInDays($item->created_at) <= 3)
-                                        <div class="badge_seller">New</div>
-                                    @endif                                    
-                                    {!! rateCourse($item->id) !!}
-                                    <span class="play_btn1"><i class="uil uil-play"></i></span>
-                                </div>
-                            </a>
-                            <div class="fcrse_content">
-                                <div class="eps_dots more_dropdown">
-                                    <a href="javascript:void(0)"><i class="uil uil-ellipsis-v"></i></a>
-                                    <div class="dropdown-content">
-                                         {!! actionWithCourse($item->id) !!}
-                                     </div>																											
-                                </div>
-                                <div class="vdtodt">
-                                    <span class="vdt14">{{ countCourseUser($item->id) }} peserta</span>
-                                    <span class="vdt14">{{ intervalTime($item->created_at) }}</span>
-                                </div>
-                                <a href="{{ url('course/view?id='.$item->id) }}" class="crse14s">{{ $item->title }}</a>
-                                <a href="{{ url('course/view?id='.$item->id) }}" class="crse-cate">{{ $item->category }}</a>
-                                <div class="auth1lnkprce">
-                                    <p class="cr1fot">oleh SMKPO</p>
-                                </div>
-                            </div>
-                        </div>                                                  
-                    </div>
-                @endforeach
+
+    <div class="row">@include('layouts.notification')</div>
+
+    <form class="dsb-card mc-filter" method="GET" action="{{ url('course/list') }}" role="search">
+        <div class="mc-search">
+            <label for="course-q" class="sr-only">Cari pelatihan</label>
+            <i class="uil uil-search" aria-hidden="true"></i>
+            <input type="search" id="course-q" name="q" value="{{ $q }}" maxlength="100" placeholder="Cari judul, deskripsi, atau kategori" autocomplete="off">
+        </div>
+        <button type="submit" class="dsb-btn dsb-btn--primary">Cari</button>
+        @if (!is_null($q))
+            <a href="{{ url('course/list') }}" class="dsb-btn mc-btn-soft">Reset</a>
+        @endif
+    </form>
+
+    @if ($items->isEmpty())
+        <div class="dsb-card">
+            <div class="thm-empty">
+                @if (!is_null($q))
+                    <i class="uil uil-search-alt thm-empty__icon" aria-hidden="true"></i>
+                    <p class="thm-empty__title">Tidak ada pelatihan yang cocok</p>
+                    <p class="thm-empty__text">Tidak ada pelatihan untuk pencarian "{{ $q }}".</p>
+                    <div class="thm-empty__action"><a href="{{ url('course/list') }}" class="dsb-btn mc-btn-soft">Tampilkan semua pelatihan</a></div>
+                @else
+                    <i class="uil uil-book-open thm-empty__icon" aria-hidden="true"></i>
+                    <p class="thm-empty__title">Belum ada pelatihan</p>
+                    <p class="thm-empty__text">Pelatihan akan tampil di sini setelah diterbitkan oleh Admin.</p>
+                @endif
             </div>
-            {{ $items->links('modules.management.user.pagination') }}
-        </div>              
-    </div>              
+        </div>
+    @else
+        <div class="dsb-grid mc-grid-4">
+            @foreach ($items as $item)
+                @php($cu = $enrolments[$item->id] ?? null)
+                @php($rating = rateCourse($item->id, true))
+                <article class="mc-card">
+                    {{-- Decorative duplicate of the title link; category and status are repeated as text below the title. --}}
+                    <a href="{{ url('course/view?id='.$item->id) }}" class="dsb-course__media" tabindex="-1" aria-hidden="true">
+                        @if ($item->image)
+                            <img src="{{ url('storage/'.$item->image) }}" alt="" loading="lazy">
+                        @endif
+                        @if ($item->category)
+                            <span class="dsb-chip">{{ $item->category }}</span>
+                        @endif
+                        @if ($cu)
+                            <span class="thm-badge {{ $cu->status === 'Selesai' ? 'thm-badge--success' : 'mc-badge-enrolled' }} mc-status">{{ $cu->status === 'Selesai' ? 'Selesai' : 'Terdaftar' }}</span>
+                        @elseif (getDiffInDays($item->created_at) <= 3)
+                            <span class="dsb-chip dsb-chip--new">Baru</span>
+                        @endif
+                    </a>
+                    <div class="dsb-course__body">
+                        <h3 class="dsb-course__title"><a href="{{ url('course/view?id='.$item->id) }}">{{ $item->title }}</a></h3>
+                        <p class="sr-only">@if ($item->category)Kategori: {{ $item->category }}. @endif @if ($cu)Status: {{ $cu->status === 'Selesai' ? 'Selesai' : 'Terdaftar' }}.@endif</p>
+                        <ul class="mc-meta">
+                            <li><i class="uil uil-users-alt" aria-hidden="true"></i> {{ countCourseUser($item->id) }} peserta</li>
+                            @if ($rating !== '')
+                                <li><i class="uil uil-star" aria-hidden="true"></i> <span class="sr-only">Rating</span> {{ str_replace('.', ',', number_format((float) $rating, 1)) }}</li>
+                            @endif
+                        </ul>
+                        <div class="mc-foot">
+                            <span class="mc-foot__note">{{ shortRelativeTime($item->created_at) }}</span>
+                            @if ($cu)
+                                <a href="{{ url('course/add?id='.getEncryptId($item->id)) }}" class="dsb-btn mc-btn-soft">{{ $cu->status === 'Selesai' ? 'Lihat hasil' : 'Lanjutkan' }}</a>
+                            @else
+                                <a href="{{ url('course/view?id='.$item->id) }}" class="dsb-btn mc-btn--primary">Detail</a>
+                            @endif
+                        </div>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+        <div class="mt-4">{{ $items->links('modules.management.user.pagination') }}</div>
+    @endif
 </div>
 @endsection
 
 @section('css')
-    <link href="{{ asset('asse/css/style.css') }}" rel="stylesheet">
-    <link href="{{ asset('asse/css/responsive.css') }}" rel="stylesheet">
-    <link href="{{ asset('asse/css/night-mode.css') }}" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="{{ asset('asse/vendor/semantic/semantic.min.css') }}"> 
-@endsection
-
-@section('js')
-    <script src="{{ asset('asse/vendor/semantic/semantic.min.js') }}"></script>
-    <script src="{{ asset('asse/js/custom.js') }}"></script>
-    <script src="{{ asset('asse/js/night-mode.js') }}"></script>
-    <script type="text/javascript">
-        function querySearch(term) {
-            location.href = '{{ url('course/list?q=') }}'+encodeURIComponent(term);
-        }
-    </script>
+    <link href="{{ asset('css/mycourse.css') }}" rel="stylesheet">
 @endsection

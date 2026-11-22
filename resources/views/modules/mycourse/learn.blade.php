@@ -3,71 +3,60 @@
 @section('title', 'Materi Pembelajaran')
 
 @section('content')
-<div class="_215b15">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="title125">
-                    <div class="titleleft">
-                        <div class="ttl121">
-                            <i class="uil uil-database-alt"></i> Materi Pembelajaran
-                        </div>
-                    </div>
-                </div>
-                <div class="title126">
-                    <h2>Judul Pembelajaran > {{ $lecture->course->title }}</h2>
-                </div>
-            </div>
+<div class="container mc-learn">
+    <ol class="thm-breadcrumb">
+        <li><a href="{{ url('mycourse/index') }}">Pelatihan Saya</a></li>
+        <li aria-current="page">{{ $lecture->course->title }}</li>
+    </ol>
+    <div class="mc-head">
+        <div>
+            <h2 class="thm-page-header__title"><i class="uil uil-play-circle" aria-hidden="true"></i> {{ $lecture->course->title }}</h2>
+            <p class="thm-page-header__subtitle">Materi Pembelajaran &middot; selesaikan materi secara berurutan.</p>
         </div>
     </div>
-</div>
-<div class="faq1256">
-    <div class="container">
-        <div class="row">
-            @include('layouts.notification')
-            <div class="col-lg-3 col-md-5">
-                <div class="fcrse_3 frc123">
-                    <div class="cater_ttle">
-                        <h4>Daftar Materi</h4>
-                    </div>
-                    <div class="learn-progress" style="padding: 0 20px 15px 20px;">
-                        <small class="d-block mb-1" id="learn-progress-label">{{ $progress['done'] }} dari {{ $progress['total'] }} materi selesai</small>
-                        <div class="progress" style="height: 8px;" title="Progres pelatihan {{ $progress['percent'] }}%">
-                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ $progress['percent'] }}%;" aria-valuenow="{{ $progress['percent'] }}" aria-valuemin="0" aria-valuemax="100"></div>
-                        </div>
-                    </div>
-                    <ul class="allcate15">
-                        @php $reachable = true; @endphp
-                        @foreach ($contents as $key => $content)
-                            @php
-                                $current = $item && ($item->id == $content->id);
-                                $state = $content->is_done ? 'done' : ($reachable ? 'open' : 'locked');
-                                if (!$content->is_done) {
-                                    $reachable = false;
-                                }
-                                $cls = $current ? 'text-primary' : ($state === 'done' ? 'text-success' : ($state === 'open' ? '' : 'text-muted'));
-                            @endphp
-                            @if ($state === 'locked')
-                                <li>
-                                    <a href="javascript:void(0);" class="ct_item {{ $cls }}" title="Selesaikan materi sebelumnya" aria-disabled="true">
-                                        <i class="uil uil-file-lock-alt"></i> {{ $content->title }}
-                                        <small class="d-block text-muted">Selesaikan materi sebelumnya</small>
-                                    </a>
-                                </li>
-                            @else
-                                <li>
-                                    <a href="{{ url('mycourse/learn?id='.$cu->id.((string) $lecture->id !== (string) $cu->id ? '&lecture_id='.$lecture->id : '').'&cuc_id='.$content->id) }}" class="ct_item {{ $cls }}" @if ($current) aria-current="page" @endif>
-                                        @if ($state === 'done')
-                                            <i class="uil uil-check-circle text-success" title="Selesai"></i>
-                                        @else
-                                            <i class="uil {{ getIconFileType($content->type) }}"></i>
-                                        @endif
-                                        {{ $content->title }}
-                                    </a>
-                                </li>
-                            @endif
-                        @endforeach
-                        <li style="padding: 10px 20px 20px 20px;">
+    <div class="row">@include('layouts.notification')</div>
+    <div class="mc-learn__grid">
+        <aside class="dsb-card mc-learn__side">
+            <h3 class="dsb-section__title">Daftar Materi</h3>
+            <div class="mc-prog mt-2" title="Progres pelatihan {{ $progress['percent'] }}%">
+                <div class="dsb-progress" role="progressbar" aria-valuenow="{{ $progress['percent'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progres pelatihan">
+                    <div class="dsb-progress__bar" style="width: {{ $progress['percent'] }}%;"></div>
+                </div>
+                <span>{{ $progress['percent'] }}%</span>
+            </div>
+            <small class="dsb-course__meta d-block mb-2" id="learn-progress-label">{{ $progress['done'] }} dari {{ $progress['total'] }} materi selesai</small>
+            <ul class="mc-lessons">
+                @php $reachable = true; @endphp
+                @foreach ($contents as $key => $content)
+                    @php
+                        $current = $item && ($item->id == $content->id);
+                        $state = $content->is_done ? 'done' : ($reachable ? 'open' : 'locked');
+                        if (!$content->is_done) {
+                            $reachable = false;
+                        }
+                    @endphp
+                    @if ($state === 'locked')
+                        <li>
+                            <span class="mc-lesson is-locked" title="Selesaikan materi sebelumnya" aria-disabled="true">
+                                <i class="uil uil-lock-alt" aria-hidden="true"></i>
+                                <span class="mc-lesson__body">{{ $content->title }}<small>Selesaikan materi sebelumnya</small></span>
+                            </span>
+                        </li>
+                    @else
+                        <li>
+                            <a href="{{ url('mycourse/learn?id='.$cu->id.((string) $lecture->id !== (string) $cu->id ? '&lecture_id='.$lecture->id : '').'&cuc_id='.$content->id) }}" class="mc-lesson {{ $current ? 'is-current' : '' }} {{ $state === 'done' ? 'is-done' : '' }}" @if ($current) aria-current="page" @endif>
+                                @if ($state === 'done')
+                                    <i class="uil uil-check-circle" aria-hidden="true"></i>
+                                @else
+                                    <i class="uil {{ getIconFileType($content->type) }}" aria-hidden="true"></i>
+                                @endif
+                                <span class="mc-lesson__body">{{ $content->title }}@if ($state === 'done')<small>Selesai</small>@endif</span>
+                            </a>
+                        </li>
+                    @endif
+                @endforeach
+            </ul>
+            <div class="mc-learn__actions">
                             @if ($prev)
                                 <a href="{{ $prev['url'] }}" class="btn btn-outline-secondary btn-block mb-2"><i class="uil uil-angle-left"></i> {{ $prev['label'] }}</a>
                             @endif
@@ -97,13 +86,10 @@
                                     <small class="d-block text-muted mt-1 js-next-step-hint">{{ $btn['final'] ? 'Aktif setelah semua materi selesai.' : 'Aktif setelah materi ini selesai.' }}</small>
                                 @endif
                             @endif
-                        </li>
-                    </ul>
-                </div>
             </div>
-            <div class="col-lg-9 col-md-7">
-                <div class="top_countries"  style="margin-top:13px !important;">
-                    <div class="statement_content">
+        </aside>
+        <div class="dsb-card mc-learn__content">
+            <div class="statement_content">
                         @if ($item)
                             <div id="learn-completion"
                                  data-url="{{ url('mycourse/content_done') }}"
@@ -149,10 +135,12 @@
                             @endif
                             <script src="{{ asset('js/learning-progress.js') }}" defer></script>
                         @else
-                            <div class="alert alert-info">Materi untuk pembelajaran ini belum tersedia.</div>
+                            <div class="thm-empty">
+                                <i class="uil uil-folder-open thm-empty__icon" aria-hidden="true"></i>
+                                <p class="thm-empty__title">Materi belum tersedia</p>
+                                <p class="thm-empty__text">Materi untuk pembelajaran ini belum tersedia.</p>
+                            </div>
                         @endif
-                    </div>
-                </div>
             </div>
         </div>
     </div>
@@ -160,7 +148,7 @@
 @endsection
 
 @section('css')
-
+    <link href="{{ asset('css/mycourse.css') }}" rel="stylesheet">
 @endsection
 
 @section('js')

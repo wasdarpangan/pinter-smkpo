@@ -1,5 +1,7 @@
-@extends('errors::minimal')
+@extends('errors.layout')
 
-@section('title', __('Unauthorized'))
 @section('code', '401')
-@section('message', __('Unauthorized'))
+@section('title', 'Perlu masuk terlebih dahulu')
+@section('icon', 'uil-lock')
+@section('primary', 'login')
+@section('message', 'Halaman ini hanya dapat dibuka setelah Anda masuk dengan akun PINTeR SMKPO.')

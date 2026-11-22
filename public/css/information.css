@@ -1,0 +1,927 @@
+/*
+ * Pusat Informasi PINTeR SMKPO (file-sharing-pinter-smpko, Informasi SMKPO).
+ * Builds on public/css/dashboard.css (colour variables, .dsb-btn); every class
+ * here is prefixed with "inf-". Document colours depend on the file type only.
+ * Grid/list: the documents are rendered twice (cards + table); ".inf--list"
+ * on #inf shows the table. Night mode overrides are at the bottom.
+ */
+
+.inf {
+    --inf-tap: 40px;
+    padding-top: 24px;
+    padding-bottom: 32px;
+    min-width: 0;
+}
+
+/* ---------- File type tones ---------- */
+
+.inf-kind--pdf        { --inf-tone: #c62828; --inf-tone-soft: #fdecea; }
+.inf-kind--word       { --inf-tone: #1d4ed8; --inf-tone-soft: #e8effc; }
+.inf-kind--excel      { --inf-tone: #15803d; --inf-tone-soft: #e6f4ea; }
+.inf-kind--powerpoint { --inf-tone: #b8430b; --inf-tone-soft: #fff0e6; }
+.inf-kind--image      { --inf-tone: #7e22ce; --inf-tone-soft: #f3e8fd; }
+.inf-kind--video      { --inf-tone: #0f766e; --inf-tone-soft: #e0f4f1; }
+.inf-kind--other      { --inf-tone: #5f6b7a; --inf-tone-soft: #eef1f5; }
+
+/* ---------- Hero (main page) ---------- */
+
+.inf-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 24px 28px;
+    border-radius: var(--dsb-radius);
+    background: linear-gradient(120deg, #003a73 0%, var(--dsb-brand) 45%, var(--dsb-brand-light) 100%);
+    color: #fff;
+    margin-bottom: 20px;
+}
+
+.inf-hero__text {
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.inf-hero__title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+}
+
+.inf-hero__sub {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: rgba(255, 255, 255, .88);
+}
+
+.inf-hero__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.inf-hero__stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 88px;
+    padding: 8px 14px;
+    border-radius: var(--dsb-radius-sm);
+    background: rgba(255, 255, 255, .14);
+    text-align: center;
+}
+
+.inf-hero__stat strong {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.inf-hero__stat span {
+    font-size: 12px;
+    color: rgba(255, 255, 255, .9);
+}
+
+/* ---------- Breadcrumb and folder header ---------- */
+
+.inf-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    min-width: 0;
+}
+
+.inf-back {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--dsb-line);
+    background: var(--dsb-surface);
+    color: var(--dsb-brand);
+    font-size: 18px;
+}
+
+.inf-back:hover,
+.inf-back:focus {
+    background: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+    text-decoration: none;
+}
+
+.inf-crumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--dsb-muted);
+}
+
+.inf-crumbs__list li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.inf-crumbs__list li + li::before {
+    content: "\203A";
+    padding: 0 8px;
+    color: var(--dsb-muted);
+}
+
+.inf-crumbs__list a {
+    color: var(--dsb-brand);
+    font-weight: 600;
+}
+
+.inf-folder-head {
+    margin-bottom: 16px;
+}
+
+.inf-folder-head__title {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--dsb-ink);
+    overflow-wrap: anywhere;
+}
+
+.inf-folder-head__title i {
+    color: #b7791f;
+}
+
+.inf-folder-head__meta {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--dsb-muted);
+}
+
+/* ---------- Toolbar: search, sort, type, view ---------- */
+
+.inf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.inf-search {
+    position: relative;
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.inf-search i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--dsb-muted);
+    font-size: 17px;
+    pointer-events: none;
+}
+
+.inf-search input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px 0 40px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius-sm);
+    background: var(--dsb-surface);
+    color: var(--dsb-ink);
+    font-size: 14px;
+}
+
+.inf-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    margin: 0;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius-sm);
+    background: var(--dsb-surface);
+    font-size: 14px;
+}
+
+.inf-select__label {
+    color: var(--dsb-muted);
+}
+
+.inf-select select {
+    height: 40px;
+    max-width: 150px;
+    border: 0;
+    background: transparent;
+    color: var(--dsb-ink);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.inf-submit {
+    height: 44px;
+}
+
+.inf-search input:focus,
+.inf-select:focus-within,
+.inf-viewtoggle__btn:focus-visible,
+.inf-btn:focus-visible,
+.inf-back:focus-visible,
+.inf-folder:focus-visible,
+.inf-reset:focus-visible {
+    outline: none;
+    border-color: var(--dsb-brand-light);
+    box-shadow: var(--dsb-focus);
+}
+
+.inf-select select:focus {
+    outline: none;
+}
+
+.inf-viewtoggle {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius-sm);
+    background: var(--dsb-surface);
+}
+
+.inf-viewtoggle[hidden] {
+    display: none;
+}
+
+.inf-viewtoggle__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dsb-muted);
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.inf-viewtoggle__btn:hover {
+    color: var(--dsb-brand);
+}
+
+.inf-viewtoggle__btn[aria-pressed="true"] {
+    background: var(--dsb-brand);
+    color: #fff;
+}
+
+/* ---------- Sections ---------- */
+
+.inf-section {
+    margin-bottom: 28px;
+}
+
+.inf-section__title {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--dsb-muted);
+}
+
+.inf-section__sub {
+    margin: -8px 0 12px;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+.inf-results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.inf-results-head .inf-section__sub {
+    margin-top: -6px;
+    overflow-wrap: anywhere;
+}
+
+.inf-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: var(--dsb-brand);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.inf-reset:hover {
+    background: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+    text-decoration: none;
+}
+
+.inf-meta {
+    display: block;
+    margin: 0;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+/* ---------- Folder cards ---------- */
+
+.inf-folders {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.inf-folders--results {
+    margin-bottom: 16px;
+}
+
+.inf-folder {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    background: var(--dsb-surface);
+    box-shadow: var(--dsb-shadow);
+    color: var(--dsb-ink);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.inf-folder:hover,
+.inf-folder:focus {
+    border-color: var(--dsb-brand-light);
+    color: var(--dsb-ink);
+    text-decoration: none;
+}
+
+.inf-folder__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: #fff4dc;
+    color: #b7791f;
+    font-size: 24px;
+}
+
+.inf-folder__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.inf-folder__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.inf-meta--origin {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- Document cards (grid) ---------- */
+
+.inf-files {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.inf-file {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    background: var(--dsb-surface);
+    box-shadow: var(--dsb-shadow);
+}
+
+.inf-file__thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 104px;
+    border-radius: var(--dsb-radius-sm);
+    background: var(--inf-tone-soft);
+    color: var(--inf-tone);
+    font-size: 40px;
+    overflow: hidden;
+}
+
+.inf-file__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.inf-file__body {
+    min-width: 0;
+}
+
+.inf-file__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--dsb-ink);
+    overflow-wrap: anywhere;
+}
+
+.inf-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--inf-tone-soft);
+    color: var(--inf-tone);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    line-height: 1.6;
+    vertical-align: 1px;
+    white-space: nowrap;
+}
+
+.inf-origin {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
+.inf-origin a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dsb-brand);
+    font-weight: 600;
+}
+
+.inf-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.inf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--inf-tap);
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--dsb-radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.inf-btn:hover,
+.inf-btn:focus {
+    text-decoration: none;
+}
+
+.inf-btn--soft {
+    background: var(--dsb-brand-soft);
+    color: var(--dsb-brand);
+}
+
+.inf-btn--soft:hover {
+    background: #d6e4f5;
+    color: var(--dsb-brand-dark);
+}
+
+.inf-btn--primary {
+    background: var(--dsb-brand);
+    color: #fff;
+}
+
+.inf-btn--primary:hover {
+    background: var(--dsb-brand-dark);
+    color: #fff;
+}
+
+.inf-nopreview {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--dsb-muted);
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+/* Not previewable: a short note, then a full-width download button. */
+.inf-actions--download {
+    grid-template-columns: 1fr;
+    gap: 6px;
+}
+
+/* ---------- Document table (list) ---------- */
+
+.inf-table-wrap {
+    display: none;
+    border: 1px solid var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    background: var(--dsb-surface);
+    box-shadow: var(--dsb-shadow);
+    overflow: hidden;
+}
+
+.inf--list .inf-files {
+    display: none;
+}
+
+.inf--list .inf-table-wrap {
+    display: block;
+}
+
+.inf-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+    color: var(--dsb-ink);
+    font-size: 14px;
+}
+
+.inf-table th {
+    padding: 10px 14px;
+    background: var(--dsb-surface-alt);
+    color: var(--dsb-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    border-bottom: 1px solid var(--dsb-line);
+}
+
+.inf-table td {
+    padding: 10px 14px;
+    border-top: 1px solid var(--dsb-line);
+    vertical-align: middle;
+}
+
+.inf-table tbody tr:first-child td {
+    border-top: 0;
+}
+
+.inf-col-type { width: 96px; }
+.inf-col-size { width: 100px; }
+.inf-col-date { width: 130px; }
+.inf-col-actions { width: 250px; }
+
+.inf-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.inf-row-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--inf-tone-soft);
+    color: var(--inf-tone);
+    font-size: 18px;
+}
+
+.inf-row-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.inf-row-title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.inf-row-sub {
+    display: none;
+    font-size: 12px;
+    color: var(--dsb-muted);
+}
+
+.inf-actions--compact {
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+}
+
+.inf-actions--compact .inf-btn {
+    min-height: 34px;
+    font-size: 13px;
+}
+
+.inf-actions--compact.inf-actions--download {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.inf-actions--compact .inf-nopreview {
+    justify-content: center;
+    text-align: center;
+}
+
+/* ---------- Empty state ---------- */
+
+.inf-empty {
+    padding: 36px 20px;
+    border: 1px dashed var(--dsb-line);
+    border-radius: var(--dsb-radius);
+    background: var(--dsb-surface);
+    text-align: center;
+    color: var(--dsb-muted);
+}
+
+.inf-empty i {
+    font-size: 40px;
+    color: var(--dsb-brand);
+}
+
+.inf-empty__title {
+    margin: 8px 0 4px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--dsb-ink);
+}
+
+.inf-empty__text {
+    margin: 0;
+    font-size: 14px;
+}
+
+.inf-empty__btn {
+    margin-top: 14px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1199.98px) {
+    .inf-folders,
+    .inf-files {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .inf-col-type { width: 80px; }
+    .inf-col-size { display: none; }
+}
+
+@media (max-width: 991.98px) {
+    .inf-folders,
+    .inf-files {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .inf-col-date { display: none; }
+    .inf-col-actions { width: 200px; }
+}
+
+@media (max-width: 767.98px) {
+    .inf {
+        padding-top: 16px;
+    }
+
+    .inf-hero {
+        padding: 20px;
+    }
+
+    .inf-hero__title {
+        font-size: 22px;
+    }
+
+    .inf-hero__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 8px;
+    }
+
+    .inf-search {
+        flex-basis: 100%;
+    }
+
+    .inf-select {
+        flex: 1 1 160px;
+        min-width: 0;
+    }
+
+    .inf-select select {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .inf-folders {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .inf-table thead {
+        display: none;
+    }
+
+    .inf-table,
+    .inf-table tbody,
+    .inf-table tr,
+    .inf-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .inf-table tr {
+        padding: 12px 14px;
+        border-top: 1px solid var(--dsb-line);
+    }
+
+    .inf-table tbody tr:first-child {
+        border-top: 0;
+    }
+
+    .inf-table td {
+        padding: 0;
+        border: 0;
+    }
+
+    .inf-table .inf-col-type,
+    .inf-table .inf-col-size,
+    .inf-table .inf-col-date {
+        display: none;
+    }
+
+    .inf-table td.inf-col-actions {
+        margin-top: 10px;
+    }
+
+    .inf-row-sub {
+        display: block;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .inf-select {
+        flex: 1 1 calc(50% - 5px);
+    }
+
+    .inf-files {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .inf-file__thumb {
+        height: 120px;
+    }
+
+    .inf-submit {
+        flex: 1 1 auto;
+    }
+}
+
+/* ---------- Night mode ---------- */
+
+.night-mode .inf-kind--pdf        { --inf-tone: #ff9a8f; --inf-tone-soft: #4a2321; }
+.night-mode .inf-kind--word       { --inf-tone: #9cbcff; --inf-tone-soft: #1f2d4d; }
+.night-mode .inf-kind--excel      { --inf-tone: #7fdc9c; --inf-tone-soft: #1d3b27; }
+.night-mode .inf-kind--powerpoint { --inf-tone: #ffb27a; --inf-tone-soft: #46301d; }
+.night-mode .inf-kind--image      { --inf-tone: #d3a8ff; --inf-tone-soft: #352650; }
+.night-mode .inf-kind--video      { --inf-tone: #6fe0d3; --inf-tone-soft: #133c38; }
+.night-mode .inf-kind--other      { --inf-tone: #c3ccd6; --inf-tone-soft: #3a3f47; }
+
+.night-mode .inf-hero {
+    background: linear-gradient(120deg, #0d2744 0%, #123a66 55%, #1b4f86 100%);
+}
+
+.night-mode .inf-folder__icon {
+    background: #46381a;
+    color: #f5c46b;
+}
+
+.night-mode .inf-folder-head__title i {
+    color: #f5c46b;
+}
+
+.night-mode .inf-btn--soft {
+    background: #1d3550;
+}
+
+.night-mode .inf-btn--soft:hover {
+    background: #26466a;
+}
+
+.night-mode .inf-btn--primary {
+    background: #1a6fc4;
+}
+
+.night-mode .inf-btn--primary:hover {
+    background: #2580d8;
+}
+
+.night-mode .inf-search input,
+.night-mode .inf-select,
+.night-mode .inf-viewtoggle,
+.night-mode .inf-back {
+    background: #2a2a2a;
+    border-color: #4a4a4a;
+}
+
+.night-mode .inf-select select option {
+    background: #2a2a2a;
+    color: var(--dsb-ink);
+}
+
+.night-mode .inf-viewtoggle__btn[aria-pressed="true"] {
+    background: #1a6fc4;
+}
+
+.night-mode .inf-empty {
+    border-color: #4a4a4a;
+}
+
+.night-mode .inf-empty i {
+    color: #8ec5ff;
+}
+
+/* night-mode.css forces every link to #c7c7c7/white with !important; restore readable colours. */
+.night-mode a.inf-folder,
+.night-mode a.inf-folder:hover {
+    color: var(--dsb-ink) !important;
+}
+
+.night-mode .inf-crumbs__list a,
+.night-mode .inf-origin a,
+.night-mode a.inf-reset,
+.night-mode a.inf-back,
+.night-mode a.inf-btn--soft {
+    color: #8ec5ff !important;
+}
+
+.night-mode a.inf-btn--primary,
+.night-mode a.inf-btn--primary:hover {
+    color: #fff !important;
+}
+
+.night-mode .inf-reset:hover,
+.night-mode .inf-back:hover {
+    background: #1d3550;
+}

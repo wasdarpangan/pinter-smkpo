@@ -33,13 +33,13 @@ function getProfilePhotoPath($data = null) {
         if (is_null($data->profile_photo_path)) {
             return 'https://ui-avatars.com/api/?background=004282&color=ffffff&size=48&name='.$data->name;
         } else {
-            return url('storage/profile/'.$data->profile_photo_path);
+            return route('file.profile_photo', ['filename' => $data->profile_photo_path]);
         }
     }else{
         if (is_null(session('profile_photo_path'))) {
             return 'https://ui-avatars.com/api/?background=004282&color=ffffff&size=48&name='.session('name');
         } else {
-            return url('storage/profile/'.session('profile_photo_path'));
+            return route('file.profile_photo', ['filename' => session('profile_photo_path')]);
         }
     }
 }
@@ -395,4 +395,17 @@ function getTelegramUser() {
 // Batas upload efektif per titik upload (lihat App\Services\Upload\UploadPolicy).
 function uploadPolicy(): \App\Services\Upload\UploadPolicy {
     return app(\App\Services\Upload\UploadPolicy::class);
+}
+// Hapus file upload yang tidak lagi dipakai (file lama setelah data tersimpan,
+// atau file baru setelah penyimpanan gagal). Kegagalan hapus hanya dilaporkan ke
+// log dan tidak mengubah hasil request.
+function discardStoredFile(?string $path, callable $delete): void {
+    if ($path === null || $path === '') {
+        return;
+    }
+    try {
+        $delete($path);
+    } catch (\Throwable $e) {
+        report($e);
+    }
 }

@@ -41,7 +41,7 @@
 			<td align="center" valign="middle">{{ $item->position }}</td>
 			<td align="center" valign="middle">
 				@if ($item->file_letter_assignment)
-					{{ url('storage/'.$item->file_letter_assignment) }}
+					{{ route('file.letter', ['user' => $item->id]) }}
 				@endif
 			</td>
 			<td align="center" valign="middle">{{ $item->last_login_at }}</td>

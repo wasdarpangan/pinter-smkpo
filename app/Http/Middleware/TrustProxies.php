@@ -28,4 +28,21 @@ class TrustProxies extends Middleware
      * @var int
      */
     protected $headers = Request::HEADER_X_FORWARDED_FOR;
+
+    /**
+     * Trusted headers for this request: X-Forwarded-For, plus X-Forwarded-Proto
+     * only when TRUSTED_PROXY_FORWARDED_PROTO is enabled (see config/trustedproxy.php).
+     *
+     * @return int
+     */
+    protected function headers()
+    {
+        $trustedHeaders = parent::headers();
+
+        if (config('trustedproxy.trust_forwarded_proto')) {
+            $trustedHeaders |= Request::HEADER_X_FORWARDED_PROTO;
+        }
+
+        return $trustedHeaders;
+    }
 }

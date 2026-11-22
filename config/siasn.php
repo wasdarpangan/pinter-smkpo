@@ -7,9 +7,13 @@ return [
     | SIASN (Sistem Informasi Aparatur Sipil Negara) API
     |--------------------------------------------------------------------------
     |
-    | Kredensial dan base URL untuk integrasi API SIASN.
-    | Nilai diambil dari environment variables — jangan pernah menuliskan
-    | kredensial langsung di source code.
+    | Kredensial dan base URL untuk integrasi API SIASN dari environment variables,
+    | jangan pernah menuliskan kredensial langsung di source code.
+    |
+    | Super Admin dapat mengisi set yang sama di Pengaturan -> SIASN (username dan
+    | password tersimpan terenkripsi). Isian Pengaturan dipakai bila username DAN
+    | password di sana terisi; selain itu seluruh set diambil dari nilai di bawah.
+    | Resolusinya ada di App\Services\Settings\AppCredentials::siasn().
     |
     */
 

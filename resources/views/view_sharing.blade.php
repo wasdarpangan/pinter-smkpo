@@ -1,102 +1,78 @@
 @extends('layouts.app')
+{{-- Redesigned page: keep it out of the global theme layer (public/css/theme.css). --}}
+@section('redesigned', 'true')
 
-@section('title', 'File Sharing')
+@section('title', $folder->title.' - Pusat Informasi')
+
+@section('css')
+    <link href="{{ asset('css/information.css') }}" rel="stylesheet">
+@endsection
 
 @section('content')
+@php
+    $parentFolder = end($breadcrumb) ?: null;
+    $backUrl = $parentFolder ? route('viewSmkpo', $parentFolder->id) : route('indexSmkpo');
+    $backLabel = $parentFolder ? $parentFolder->title : 'Pusat Informasi';
+@endphp
 <div class="row">
-    {{-- Breadcrumb navigation --}}
-    @if (!empty($data))
-        <div class="col-12 mb-2">
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb" style="background:transparent;padding-left:0;">
-                    <li class="breadcrumb-item"><a href="{{ url('file-sharing-pinter-smpko') }}">Pusat Informasi PINTeR SMKPO</a></li>
-                    @php
-                        $breadcrumb = [];
-                        $parent = $data;
-                        while (!empty($parent) && !empty($parent->parent_id)) {
-                            $parent = \App\Models\Sharing::where('id', $parent->parent_id)->first();
-                            if ($parent) {
-                                array_unshift($breadcrumb, $parent);
-                            }
-                        }
-                    @endphp
-                    @foreach ($breadcrumb as $crumb)
-                        <li class="breadcrumb-item"><a href="{{ url('file-sharing-pinter-smpko/view/'.$crumb->id) }}">{{ $crumb->title }}</a></li>
-                    @endforeach
-                    <li class="breadcrumb-item active" aria-current="page">{{ $data->title }}</li>
-                </ol>
-            </nav>
+    <div class="col-12 dsb inf" id="inf" lang="id">
+        @include('partials.information.view_mode')
+
+        <nav class="inf-crumbs" aria-label="Breadcrumb">
+            <a href="{{ $backUrl }}" class="inf-back" aria-label="Kembali ke {{ $backLabel }}" title="Kembali ke {{ $backLabel }}"><i class="uil uil-arrow-left" aria-hidden="true"></i></a>
+            <ol class="inf-crumbs__list">
+                <li><a href="{{ route('indexSmkpo') }}">Pusat Informasi</a></li>
+                @foreach ($breadcrumb as $crumb)
+                    <li><a href="{{ route('viewSmkpo', $crumb->id) }}">{{ $crumb->title }}</a></li>
+                @endforeach
+                <li aria-current="page">{{ $folder->title }}</li>
+            </ol>
+        </nav>
+
+        <div class="inf-folder-head">
+            <h2 class="inf-folder-head__title"><i class="uil uil-folder" aria-hidden="true"></i><span>{{ $folder->title }}</span></h2>
+            <p class="inf-folder-head__meta">
+                {{ number_format($folder->documentCount, 0, ',', '.') }} dokumen
+                @if ($folder->dateLabel() !== '')
+                    &middot; diperbarui <time datetime="{{ $folder->lastUpdate->toIso8601String() }}" title="{{ $folder->fullDateLabel() }}">{{ $folder->dateLabel() }}</time>
+                @endif
+            </p>
         </div>
-    @endif
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-file"></i> Pusat Informasi PINTeR SMKPO</h2>
+
+        @include('partials.information.toolbar', ['action' => route('viewSmkpo', $folder->id)])
+
+        @if ($searching)
+            @include('partials.information.results', ['scope' => 'folder ini', 'resetUrl' => route('viewSmkpo', $folder->id)])
+        @elseif (empty($listing['folders']) && empty($listing['files']))
+            @include('partials.information.empty', [
+                'icon' => 'uil-folder',
+                'title' => 'Folder ini masih kosong',
+                'text' => 'Belum ada dokumen di folder ini.',
+                'link' => $backUrl,
+                'linkText' => 'Kembali ke '.$backLabel,
+            ])
+        @else
+            @if (!empty($listing['folders']))
+                <section class="inf-section" aria-labelledby="inf-folders-title">
+                    <h3 class="inf-section__title" id="inf-folders-title">Folder</h3>
+                    <div class="inf-folders">
+                        @foreach ($listing['folders'] as $item)
+                            @include('partials.information.folder_card', ['item' => $item, 'showOrigin' => false])
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+            @if (!empty($listing['files']))
+                <section class="inf-section" aria-labelledby="inf-files-title">
+                    <h3 class="inf-section__title" id="inf-files-title">Dokumen</h3>
+                    @include('partials.information.documents', ['files' => $listing['files'], 'showOrigin' => false])
+                </section>
+            @endif
+        @endif
     </div>
-    <div class="col-md-12">
-        <div class="_14d25" style="min-height: 80vh;">
-            <div class="row">
-                @foreach ($folder as $item)
-                    <div class="col-lg-3 col-md-4">
-                        <div class="fcrse_1 mt-30 text-center" style="min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
-                            <a href="{{ url('file-sharing-pinter-smpko/view/'.$item->id) }}" class="fcrse_img">
-                                <i class="uil uil-folder" style="font-size:48px;color:#f7b731;"></i>
-                            </a>
-                            <div class="fcrse_content">
-                                <a href="{{ url('file-sharing-pinter-smpko/view/'.$item->id) }}" class="crse14s d-block text-center" style="font-weight:500;">{{ $item->title }}</a>
-                                <div class="vdtodt">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-                @foreach ($file as $item)
-                    <div class="col-lg-3 col-md-4">
-                        <div class="fcrse_1 mt-30 text-center" style="min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
-                            @php
-                                $ext = strtolower(pathinfo($item->file, PATHINFO_EXTENSION));
-                                $isImage = in_array($ext, ['jpg','jpeg','png','gif','bmp','webp']);
-                                $isVideo = in_array($ext, ['mp4','webm','ogg','mov','avi']);
-                                $isDoc = in_array($ext, ['pdf','doc','docx','xls','xlsx','ppt','pptx']);
-                            @endphp
-                            <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="fcrse_img">
-                                @if ($isImage)
-                                    <img src="{{ url('storage/'.$item->file) }}" alt="{{ $item->title }}" style="max-width:100%;max-height:120px;border-radius:8px;object-fit:cover;">
-                                @elseif ($isVideo)
-                                    <video src="{{ url('storage/'.$item->file) }}" style="max-width:100%;max-height:120px;border-radius:8px;object-fit:cover;" controls preload="metadata"></video>
-                                @elseif ($isDoc)
-                                    <i class="uil uil-file-alt" style="font-size:48px;color:#fd9644;"></i>
-                                @else
-                                    <i class="uil uil-file" style="font-size:48px;color:#4b7bec;"></i>
-                                @endif
-                            </a>
-                            <div class="fcrse_content">
-                                <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="crse14s d-block text-center" style="font-weight:500;">{{ $item->title }}</a>
-                                <div class="vdtodt">
-                                </div>
-                                <div class="d-flex flex-column align-items-center mt-2">
-                                    <a href="{{ route('file.preview', $item->id) }}" target="_blank" class="btn btn-success btn-sm flex-fill mb-2" style="min-width: 90px; max-width: 140px;">Preview</a>
-                                    <a href="{{ url('file-sharing-pinter-smpko/download/'.$item->id) }}" class="btn btn-primary btn-sm flex-fill" style="min-width: 90px; max-width: 140px;">Download</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>              
-        </div>              
-    </div>              
 </div>
 @endsection
 
-
-@section('css')
-    <link href="{{ asset('asse/css/style.css') }}" rel="stylesheet">
-    <link href="{{ asset('asse/css/responsive.css') }}" rel="stylesheet">
-    <link href="{{ asset('asse/css/night-mode.css') }}" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="{{ asset('asse/vendor/semantic/semantic.min.css') }}"> 
-@endsection
-
-
 @section('js')
-    <script src="{{ asset('asse/vendor/semantic/semantic.min.js') }}"></script>
-    <script src="{{ asset('asse/js/custom.js') }}"></script>
-    <script src="{{ asset('asse/js/night-mode.js') }}"></script>
+    <script src="{{ asset('js/information.js') }}"></script>
 @endsection

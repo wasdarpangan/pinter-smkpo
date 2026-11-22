@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
     <head>
         <meta charset="utf-8">
@@ -9,7 +9,13 @@
         <meta name="keywords" content="Wasdar, PO, Pangan Olahan, BPOM">
         <meta name="author" content="Direktorat Pengawasan Peredaran Pangan Olahan BPOM">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @include('partials.seo_noindex')
         <title>{{ config('app.name') }} - @yield('title')</title>
+
+        {{-- Apply the saved sidebar state before the first paint (no open-then-close flash). --}}
+        <script>
+            try { if (window.localStorage.getItem('pinterSidebarRail') === '1') { document.documentElement.classList.add('sidebar-rail'); } } catch (e) {}
+        </script>
         
         <!-- Favicon Icon -->
         <link rel="shortcut icon" href="{{ asset('img/favicon.ico') }}">
@@ -32,19 +38,23 @@
         <link href="{{ asset('asse/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
         <link rel="stylesheet" type="text/css" href="{{ asset('asse/vendor/semantic/semantic.min.css') }}">	
         <link href="{{ asset('asse/css/plugins/sweetalert/sweetalert.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/sidebar-rail.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/theme.css') }}" rel="stylesheet">
 
         @yield('css')
         
     </head>
 
-<body id="bodyApp">
+{{-- Class "thm" turns on the global theme layer (public/css/theme.css); redesigned pages opt out with @section('redesigned', 'true'). --}}
+<body id="bodyApp" class="{{ $__env->hasSection('redesigned') ? '' : 'thm' }}">
     <!-- Header Start -->
     <header class="header clearfix">
         <button type="button" id="toggleMenu" class="toggle_menu">
           <i class='uil uil-bars'></i>
         </button>
-        <button id="collapse_menu" class="collapse_menu">
-            <i class="uil uil-bars collapse_menu--icon "></i>
+        <button type="button" id="collapse_menu" class="collapse_menu" aria-controls="js-menu" aria-expanded="true" aria-label="Ciutkan menu">
+            <i class="uil uil-bars collapse_menu--icon " aria-hidden="true"></i>
             <span class="collapse_menu--label"></span>
         </button>
         <div class="main_logo" id="logo">
@@ -112,7 +122,8 @@
 							</a>
 						</div>
                         <a href="{{ url('profile/index') }}" class="item channel_item">Profil Saya</a>
-						<a href="{{ url('logout') }}" class="item channel_item">Keluar</a>
+						<a href="#" class="item channel_item" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">Keluar</a>
+						{{ html()->form('POST', url('logout'))->id('logout-form')->style('display: none')->open() }}{{ html()->form()->close() }}
 					</div>
 				</li>
             </ul>
@@ -120,57 +131,57 @@
     </header>
     <!-- Header End -->
     <!-- Left Sidebar Start -->
-    <nav class="vertical_nav">
+    <nav class="vertical_nav" aria-label="Menu utama">
         <div class="left_section menu_left" id="js-menu" >
             <div class="left_section">
                 <ul>
                     <li class="menu--item">
-                        <a href="{{ url('dashboard') }}" class="menu--link {{ Active::check('dashboard', true) }}" title="Dashboard">
-                            <i class="uil uil-apps menu--icon"></i>
+                        <a href="{{ url('dashboard') }}" class="menu--link {{ Active::check('dashboard', true) }}">
+                            <i class="uil uil-apps menu--icon" aria-hidden="true"></i>
                             <span class="menu--label">Dashboard</span>
                         </a>
                     </li>
                     <li class="menu--item">
-                        <a href="{{ url('event/index') }}" class="menu--link {{ Active::check('event', true) }}" title="Kalender Acara">
-                            <i class='uil uil-calendar-alt menu--icon'></i>
+                        <a href="{{ url('event/index') }}" class="menu--link {{ Active::check('event', true) }}">
+                            <i class='uil uil-calendar-alt menu--icon' aria-hidden="true"></i>
                             <span class="menu--label">Kalender Acara</span>
                         </a>
                     </li>
                     <li class="menu--item">
-                        <a href="{{ url('course/list') }}" class="menu--link {{ Active::check('course', true) }}" title="Course">
-                          <i class='uil uil-book-alt menu--icon'></i>
+                        <a href="{{ url('course/list') }}" class="menu--link {{ Active::check('course', true) }}">
+                          <i class='uil uil-book-alt menu--icon' aria-hidden="true"></i>
                           <span class="menu--label">Pelatihan</span>
                         </a>
                     </li>
                     <li class="menu--item">
-                        <a href="{{ url('mycourse/index') }}" class="menu--link {{ Active::check('mycourse', true) }}" title="My Course">
-                          <i class='uil uil-file-alt menu--icon'></i>
+                        <a href="{{ url('mycourse/index') }}" class="menu--link {{ Active::check('mycourse', true) }}">
+                          <i class='uil uil-file-alt menu--icon' aria-hidden="true"></i>
                           <span class="menu--label">Pelatihan Saya</span>
                         </a>
                     </li>
                     <li class="menu--item">
-                        <a href="{{ url('mycertificate/index') }}" class="menu--link {{ Active::check('mycertificate', true) }}" title="My Certificates">
-                          <i class='uil uil-award menu--icon'></i>
+                        <a href="{{ url('mycertificate/index') }}" class="menu--link {{ Active::check('mycertificate', true) }}">
+                          <i class='uil uil-award menu--icon' aria-hidden="true"></i>
                           <span class="menu--label">Sertifikat Saya</span>
                         </a>
                     </li>
                     <li class="menu--item">
                         @if (isAdmin())
-                            <a href="{{ url('ticket/list') }}" class="menu--link {{ Active::check('ticket', true) }}" title="List Ticket">
-                              <i class='uil uil-windsock menu--icon'></i>
+                            <a href="{{ url('ticket/list') }}" class="menu--link {{ Active::check('ticket', true) }}">
+                              <i class='uil uil-windsock menu--icon' aria-hidden="true"></i>
                               <span class="menu--label">Tiket Laporan</span>
                             </a>
                         @else
-                            <a href="{{ url('ticket/index') }}" class="menu--link {{ Active::check('ticket', true) }}" title="My Ticket">
-                              <i class='uil uil-windsock menu--icon'></i>
+                            <a href="{{ url('ticket/index') }}" class="menu--link {{ Active::check('ticket', true) }}">
+                              <i class='uil uil-windsock menu--icon' aria-hidden="true"></i>
                               <span class="menu--label">Tiket Laporan</span>
                             </a>
                         @endif
                     </li>
                     @if (!isAdmin())
                     <li class="menu--item">
-                        <a href="{{ url('file-sharing-pinter-smpko') }}" class="menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
-                            <i class='uil uil-file menu--icon'></i>
+                        <a href="{{ url('file-sharing-pinter-smpko') }}" class="menu--link {{ Active::check('file-sharing-pinter-smpko', true) }}">
+                            <i class='uil uil-file menu--icon' aria-hidden="true"></i>
                             <span class="menu--label">Informasi SMKPO</span>
                         </a>
                     </li>
@@ -181,17 +192,18 @@
                 <div class="left_section pt-2">
                     <ul>
                         <li class="menu--item">
-                            <a href="{{ url('management/user/index') }}" class="menu--link {{ Active::check('management/user', true) }}" title="Daftar Pengguna">
-                                <i class='uil uil-users-alt menu--icon'></i>
+                            <a href="{{ url('management/user/index') }}" class="menu--link {{ Active::check('management/user', true) }}">
+                                <i class='uil uil-users-alt menu--icon' aria-hidden="true"></i>
                                 <span class="menu--label">Pengguna</span>
                             </a>
                         </li>
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['monitoring']) }}">
-                            <label class="menu--link {{ Active::check('monitoring', true) }}" title="Monitoring">
-                                <i class='uil uil-desktop-alt menu--icon'></i>
+                            <label class="menu--link {{ Active::check('monitoring', true) }}" tabindex="0" role="button" aria-expanded="false" aria-controls="sub_menu_monitoring">
+                                <i class='uil uil-desktop-alt menu--icon' aria-hidden="true"></i>
                                 <span class="menu--label">Pemantauan</span>
                             </label>
-                            <ul class="sub_menu">
+                            <ul class="sub_menu" id="sub_menu_monitoring">
+                                <li class="sub_menu--title" aria-hidden="true">Pemantauan</li>
                                 <li class="sub_menu--item">
                                     <a href="{{ url('monitoring/course/index') }}" class="sub_menu--link {{ Active::check('monitoring/course', true) }}">Pelatihan</a>
                                 </li>
@@ -207,11 +219,12 @@
                             </ul>
                         </li>
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['master']) }}">
-                            <label class="menu--link {{ Active::check('master', true) }}" title="Master">
-                                <i class='uil uil-database-alt menu--icon'></i>
+                            <label class="menu--link {{ Active::check('master', true) }}" tabindex="0" role="button" aria-expanded="false" aria-controls="sub_menu_master">
+                                <i class='uil uil-database-alt menu--icon' aria-hidden="true"></i>
                                 <span class="menu--label">Master</span>
                             </label>
-                            <ul class="sub_menu">
+                            <ul class="sub_menu" id="sub_menu_master">
+                                <li class="sub_menu--title" aria-hidden="true">Master</li>
                                 <li class="sub_menu--item">
                                     <a href="{{ url('master/course/category/index') }}" class="sub_menu--link {{ Active::check('master/course/category/index', true) }}">Kategori Pelatihan</a>
                                 </li>
@@ -228,16 +241,20 @@
                         </li>
                         @if (isSuperAdmin())
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['setting']) }}">
-                            <label class="menu--link {{ Active::check('setting', true) }}" title="Setting">
-                                <i class='uil uil-cog menu--icon'></i>
+                            <label class="menu--link {{ Active::check('setting', true) }}" tabindex="0" role="button" aria-expanded="false" aria-controls="sub_menu_setting">
+                                <i class='uil uil-cog menu--icon' aria-hidden="true"></i>
                                 <span class="menu--label">Pengaturan</span>
                             </label>
-                            <ul class="sub_menu">
+                            <ul class="sub_menu" id="sub_menu_setting">
+                                <li class="sub_menu--title" aria-hidden="true">Pengaturan</li>
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/app/index') }}" class="sub_menu--link {{ Active::check('setting/app', true) }}">App</a>
                                 </li>
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/watzap/index') }}" class="sub_menu--link {{ Active::check('setting/watzap', true) }}">Whatsapp</a>
+                                </li>
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('setting/siasn/index') }}" class="sub_menu--link {{ Active::check('setting/siasn', true) }}">SIASN</a>
                                 </li>
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/upload/index') }}" class="sub_menu--link {{ Active::check('setting/upload', true) }}">Batas Upload</a>
@@ -249,11 +266,12 @@
                         </li>
                         @endif
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing', 'sharing/document', 'file-sharing-pinter-smpko']) }}">
-                            <label class="menu--link {{ Active::check('sharing|sharing/document|file-sharing-pinter-smpko', true) }}" title="Informasi SMKPO">
-                                <i class='uil uil-file menu--icon'></i>
+                            <label class="menu--link {{ Active::check('sharing|sharing/document|file-sharing-pinter-smpko', true) }}" tabindex="0" role="button" aria-expanded="false" aria-controls="sub_menu_sharing">
+                                <i class='uil uil-file menu--icon' aria-hidden="true"></i>
                                 <span class="menu--label">Informasi SMKPO</span>
                             </label>
-                            <ul class="sub_menu">
+                            <ul class="sub_menu" id="sub_menu_sharing">
+                                <li class="sub_menu--title" aria-hidden="true">Informasi SMKPO</li>
                                 {{-- <li class="sub_menu--item">
                                     <a href="{{ url('sharing/dashboard/index') }}" class="sub_menu--link {{ Active::check('sharing/dashboard', true) }}">Dashboard</a>
                                 </li> --}}
@@ -266,8 +284,8 @@
                             </ul>
                         </li>
                         <li class="menu--item">
-                            <a href="{{ url('logs/index') }}" class="menu--link {{ Active::check('logs', true) }}" title="Logs">
-                                <i class='uil uil-compact-disc menu--icon'></i>
+                            <a href="{{ url('logs/index') }}" class="menu--link {{ Active::check('logs', true) }}">
+                                <i class='uil uil-compact-disc menu--icon' aria-hidden="true"></i>
                                 <span class="menu--label">Logs</span>
                             </a>
                         </li>
@@ -276,39 +294,18 @@
             @endif
         </div>
     </nav>
+    <div id="sidebar-rail-tooltip" class="rail-tooltip" aria-hidden="true" hidden></div>
     <!-- Left Sidebar End -->
     <!-- Body Start -->
-    <div class="wrapper">
-        <div class="sa4d25">
+    <div class="wrapper app-shell">
+        <div class="sa4d25 thm-c app-shell__main">
             <div class="container-fluid" id="container-main">           
                 
                 @yield('content')
 
             </div>
         </div>
-        <footer class="footer mt-40">
-            <div class="container-fluid">
-                <div style="padding: 20px 0;">
-                    <div class="row">
-                        <div class="col-md-8">
-                            <ul class="fotb_left">
-                                <li>
-                                    <a href="{{ url('/') }}">
-                                        <div class="footer_logo">
-                                            <img src="{{ asset('asse/images/bpom-white.png') }}" alt="">
-                                        </div>
-                                    </a>
-                                </li>
-                                <li>
-                                    <p>© <script>document.write(new Date().getFullYear())</script> <a href="https://peredaranpangan.pom.go.id/" target="_blank" class="text-white"><strong>Direktorat Pengawasan Peredaran Pangan Olahan BPOM</strong></a>. All Rights Reserved.</p>
-                                    <p class="mt-1"><a href="{{ url('syarat-ketentuan') }}" target="_blank" rel="noopener" class="text-white">Syarat &amp; Ketentuan</a> &middot; <a href="{{ url('kebijakan-privasi') }}" target="_blank" rel="noopener" class="text-white">Kebijakan Privasi</a></p>
-                                </li>
-                            </ul>
-                        </div>                    
-                    </div>
-                </div>
-            </div>
-        </footer>
+        @include('layouts.footer')
     </div>
     <!-- Body End -->
     <div class="modal" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">  
@@ -361,6 +358,20 @@
             });
         });
 
+    </script>
+
+    <script type="text/javascript">
+        // Row menus of admin table cards: fixed positioning, so a menu near the edge of the card
+        // (last row, single result, phone width) is not clipped by the card's overflow.
+        // $.fn.dropdown belongs to Semantic UI here, so the Bootstrap class is used directly.
+        $(function () {
+            if (!window.bootstrap || !window.bootstrap.Dropdown) { return; }
+            $('.thm-table-card--admin [data-toggle="dropdown"]').each(function () {
+                if (!$(this).data('bs.dropdown')) {
+                    $(this).data('bs.dropdown', new window.bootstrap.Dropdown(this, { boundary: 'window', popperConfig: { positionFixed: true } }));
+                }
+            });
+        });
     </script>
 
     @include('partials.cookie_notice')

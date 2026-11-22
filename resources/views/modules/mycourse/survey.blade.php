@@ -3,107 +3,98 @@
 @section('title', 'Feedback Pelatihan')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Feedback Pelatihan</h2>
+<div class="dsb mc">
+    <div class="mc-head">
+        <div>
+            <h2 class="thm-page-header__title"><i class="uil uil-comment-alt-edit" aria-hidden="true"></i> Feedback Pelatihan</h2>
+            <p class="thm-page-header__subtitle">{{ $cu->course->title }} &middot; isi feedback untuk mendapatkan sertifikat.</p>
+        </div>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form Feedback Pelatihan</h2>
+
+    <div class="row">@include('layouts.notification')</div>
+
+    {{ html()->form('POST', url('mycourse/survey_submit'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+    {{ html()->hidden('id', $cu->id) }}
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Penilaian</h3>
+            <p class="thm-form__desc">Beri nilai 1 sampai 5 bintang untuk setiap pernyataan.</p>
+            @foreach ($items as $item)
+                <fieldset class="thm-field mc-rate">
+                    <legend class="thm-field__label">{{ $item->survey->label }} <span class="thm-field__req">*</span></legend>
+                    <input type="hidden" name="poin[{{ $item->id }}]" value="">
+                    <div class="rating">
+                        @foreach ([5, 4, 3, 2, 1] as $star)
+                            <input type="radio" name="poin[{{ $item->id }}]" value="{{ $star }}" id="{{ $item->id }}_{{ $star }}" {{ ($item->poin == $star) ? 'checked' : '' }}><label for="{{ $item->id }}_{{ $star }}" title="{{ $star }} bintang"><span class="sr-only">{{ $star }} bintang</span>☆</label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endforeach
+            @error('poin')
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Ulasan</h3>
+            <p class="thm-form__desc">Ulasan tampil di halaman detail pelatihan.</p>
+            <div class="thm-field">
+                <label class="thm-field__label" for="feedback">Review Pelatihan <span class="thm-field__req">*</span></label>
+                {{ html()->textarea('feedback', $cu->feedback)->attributes(['class' => $errors->has('feedback') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Ceritakan pengalaman Anda mengikuti pelatihan ini', 'rows' => '4', 'id' => 'feedback']) }}
+                @error('feedback')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
-            <div class="statement_content">
-                {{ html()->form('POST', url('mycourse/survey_submit'))->attributes(['id' => 'my-form'])->open() }}
-                {{ html()->hidden('id', $cu->id) }}
-                @foreach ($items as $key => $item)
-                    <div class="row mb-3">
-                        <div class="col-md-12">
-                            <label class="form-label font-weight-bold">{{ $item->survey->label }} <span class="text-danger">*</span></label>
-                            <input type="hidden" name="poin[{{ $item->id }}]" value="">
-                            <div class="rating">
-                                <input type="radio" name="poin[{{ $item->id }}]" value="5" id="{{ $item->id }}_5" {{ ($item->poin==5) ? 'checked' : '' }}><label for="{{ $item->id }}_5">☆</label>
-                                <input type="radio" name="poin[{{ $item->id }}]" value="4" id="{{ $item->id }}_4" {{ ($item->poin==4) ? 'checked' : '' }}><label for="{{ $item->id }}_4">☆</label>
-                                <input type="radio" name="poin[{{ $item->id }}]" value="3" id="{{ $item->id }}_3" {{ ($item->poin==3) ? 'checked' : '' }}><label for="{{ $item->id }}_3">☆</label>
-                                <input type="radio" name="poin[{{ $item->id }}]" value="2" id="{{ $item->id }}_2" {{ ($item->poin==2) ? 'checked' : '' }}><label for="{{ $item->id }}_2">☆</label>
-                                <input type="radio" name="poin[{{ $item->id }}]" value="1" id="{{ $item->id }}_1" {{ ($item->poin==1) ? 'checked' : '' }}><label for="{{ $item->id }}_1">☆</label>
-                            </div>
-                            {!! $errors->first('poin', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <hr>
-                @endforeach
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <label class="form-label font-weight-bold">Review Pelatihan <span class="text-danger">*</span></label>
-                        {{ html()->textarea('feedback', $cu->feedback)->attributes(['class' => $errors->has('feedback') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Isi disini', 'rows' => '3']) }}
-                        {!! $errors->first('feedback', '<div class="invalid-feedback">:message</div>') !!}
-                    </div>
+            <div class="thm-field">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="customCheck1" name="feedback_secret" {{ ($cu->feedback_secret) ? 'checked' : '' }}>
+                    <label class="custom-control-label" for="customCheck1">Sembunyikan nama saya di halaman ulasan</label>
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input" id="customCheck1" name="feedback_secret" {{ ($cu->feedback_secret) ? 'checked' : '' }}>
-                            <label class="custom-control-label" for="customCheck1">Sembuyikan nama saya dalam halaman review</label>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
-                </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>            
+        <div class="thm-form__actions">
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-message" aria-hidden="true"></i> Kirim feedback</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 
 @section('css')
+    <link href="{{ asset('css/mycourse.css') }}" rel="stylesheet">
     <style type="text/css">
+        .mc-rate { margin: 0 0 18px; padding: 0; border: 0; }
         .rating {
-            display: flex;
+            display: inline-flex;
             flex-direction: row-reverse;
-            justify-content: left;
+            justify-content: flex-end;
         }
-
-        .rating > input { display: none; }
-
+        .rating > input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+        }
         .rating > label {
             position: relative;
-            width: 1.2em;
-            font-size: 1.8vw;
-            color: #FFD600;
+            width: 1.3em;
+            margin: 0;
+            font-size: 30px;
+            line-height: 1;
+            color: #d9a400;
             cursor: pointer;
         }
-
-        .rating > label::before { 
-          content: "\2605";
-          position: absolute;
-          opacity: 0;
+        .rating > label::before {
+            content: "\2605";
+            position: absolute;
+            opacity: 0;
         }
-
         .rating > label:hover:before,
-        .rating > label:hover ~ label:before {
+        .rating > label:hover ~ label:before,
+        .rating > input:checked ~ label:before {
             opacity: 1 !important;
         }
-
-        .rating > input:checked ~ label:before {
-            opacity:1;
-        }
-
         .rating:hover > input:checked ~ label:before { opacity: 0.4; }
-
-        h1, p { text-align: center; }
-        h1 { margin-top:150px; }
-        p { font-size: 1.2rem; }
-
-        @media only screen and (max-width: 600px) {
-            h1 { font-size: 14px; }
-            p { font-size: 12px; }
+        .rating > input:focus-visible + label {
+            border-radius: 6px;
+            box-shadow: var(--dsb-focus);
         }
     </style>
-@endsection
-
-@section('js')
-    
 @endsection

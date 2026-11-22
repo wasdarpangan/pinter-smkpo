@@ -1,69 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.auth')
 
-	<head>
+@section('title', 'Pendaftaran Sukses')
+@section('auth_split', 'true')
 
-		<meta charset="utf-8">      
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
-		<meta name="viewport" content="width=device-width, shrink-to-fit=9">
-		<meta name="description" content="Aplikasi Pembelajaran Direktorat Pengawasan Peredaran Pangan Olahan BPOM">
-		<meta name="keywords" content="Wasdar, PO, Pangan Olahan, BPOM">
-		<meta name="author" content="Direktorat Pengawasan Peredaran Pangan Olahan BPOM">
-		<meta name="csrf-token" content="{{ csrf_token() }}">
-		<title>Pendaftaran Sukses | {{ config('app.name') }}</title>
-		
-		<!-- Favicon Icon -->
-		<link rel="shortcut icon" href="{{ asset('asse/images/favicon.ico') }}">
-		
-		<!-- Stylesheets -->
-		<link href="http://fonts.googleapis.com/css?family=Roboto:400,700,500" rel="stylesheet">
-		<link href="{{ asset('asse/vendor/unicons-2.0.1/css/unicons.css') }}" rel="stylesheet">
-		<link href="{{ asset('asse/css/vertical-responsive-menu.min.css') }}" rel="stylesheet">
-		<link href="{{ asset('asse/css/style.css') }}" rel="stylesheet">
-		<link href="{{ asset('asse/css/responsive.css') }}" rel="stylesheet">
-		
-		<!-- Vendor Stylesheets -->
-		<link href="{{ asset('asse/vendor/fontawesome-free/css/all.min.css') }}" rel="stylesheet">
-		<link href="{{ asset('asse/vendor/OwlCarousel/assets/owl.carousel.css') }}" rel="stylesheet">
-		<link href="{{ asset('asse/vendor/OwlCarousel/assets/owl.theme.default.min.css') }}" rel="stylesheet">
-		<link href="{{ asset('asse/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
-		<link rel="stylesheet" type="text/css" href="{{ asset('asse/vendor/semantic/semantic.min.css') }}"> 
-		
-	</head> 
+@section('content')
+<div class="thm-auth__head">
+    <span class="thm-auth__done" aria-hidden="true"><i class="uil uil-check"></i></span>
+    <h1 class="thm-auth__title">Pendaftaran berhasil</h1>
+    <p class="thm-auth__lead">Pendaftaran akunmu berhasil dikirim!</p>
+</div>
 
-<body class="coming_soon_style">
-	
-	<!-- Body Start -->
-	<div class="wrapper coming_soon_wrapper">		
-		<div class="container">
-			<div class="row">
-				<div class="col-md-12">
-					<div class="cmtk_group">
-						<div class="ct-logo">
-							<a href="{{ url('/') }}"><img src="{{ asset('asse/images/bpom-white.png') }}" alt=""></a>
-						</div>
-						<div class="cmtk_dt">
-							<h1 class="thnk_coming_title" style="font-size: 5em;">Pendaftaran Berhasil</h1>
-							<h4 class="thnk_title1">Pendaftaran Akunmu Berhasil Dikirim!</h4>
-							<p class="thnk_des">Tunggu proses verifikasi data dari Admin, informasi hasil verifikasi akan dikirim melalui Nomor WA yang telah kamu masukkan sebelumnya.</p>
-						</div>
-						<div class="tc_footer_main">
-							<div class="tc_footer_right">
-								<p>@include('layouts.copyright')</p>
-							</div>
-						</div>
-					</div> 	
-				</div>	
-			</div>	
-		</div>		
-	</div>	
-	<!-- Body End -->
+<div class="thm-auth__note">
+    <i class="uil uil-whatsapp" aria-hidden="true"></i>
+    <div>Tunggu proses verifikasi data dari Admin, informasi hasil verifikasi akan dikirim melalui Nomor WA yang telah kamu masukkan sebelumnya.</div>
+</div>
 
-	<script src="{{ asset('asse/js/jquery-3.3.1.min.js') }}"></script>
-    <script src="{{ asset('asse/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ asset('asse/vendor/OwlCarousel/owl.carousel.js') }}"></script>
-    <script src="{{ asset('asse/vendor/semantic/semantic.min.js') }}"></script>
-    <script src="{{ asset('asse/js/custom.js') }}"></script>    
-	
-</body>
-</html>
+<a href="{{ url('login') }}" class="btn btn-primary btn-block login-btn">Ke halaman Masuk</a>
+<p class="thm-auth__alt"><a href="{{ url('/') }}">Kembali ke beranda</a></p>
+@endsection

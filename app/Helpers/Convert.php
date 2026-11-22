@@ -90,6 +90,33 @@ function intervalTime($datetime) {
     return $result;
 }
 
+// Short "how long ago" label, like a social media feed: under 1 minute "Baru saja",
+// under 1 hour "X menit lalu", under 24 hours "X jam lalu", 24-48 hours "1 hari lalu",
+// older: the date ("12 Nov 2026"). A time in the future (clock skew) counts as "Baru saja".
+function shortRelativeTime($datetime, $now = null) {
+    if (!$datetime) {
+        return '';
+    }
+    $time = Carbon::parse($datetime);
+    $now = $now ? Carbon::parse($now) : Carbon::now();
+    $seconds = $now->getTimestamp() - $time->getTimestamp();
+
+    if ($seconds < 60) {
+        return 'Baru saja';
+    }
+    if ($seconds < 3600) {
+        return intdiv($seconds, 60).' menit lalu';
+    }
+    if ($seconds < 86400) {
+        return intdiv($seconds, 3600).' jam lalu';
+    }
+    if ($seconds < 2 * 86400) {
+        return '1 hari lalu';
+    }
+
+    return $time->format('j').' '.getIndonesianMonth($time->format('n'), false).' '.$time->format('Y');
+}
+
 function getDiffInDays($datetime1, $datetime2=null) {
     if (is_null($datetime2)) $datetime2 = Carbon::now();
     // Whole days, always positive: Carbon 3 returns a signed float.

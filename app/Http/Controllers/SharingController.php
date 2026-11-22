@@ -11,6 +11,8 @@ use Illuminate\Support\Arr;
 use App\Models\User;
 use App\Models\Roles;
 use App\Models\Sharing;
+use App\Services\Sharing\InformationLibrary;
+use App\Services\Storage\FileQuarantine;
 use DB, Storage, Log;
 
 class SharingController extends Controller
@@ -27,7 +29,24 @@ class SharingController extends Controller
             case 'index':
                 $data = Sharing::whereNull('deleted_at')->whereNull('parent_id')->get();
 
-                return view('modules.sharing.dashboard.'.$action, compact('data'));
+                // Same visibility as the Pusat Informasi page: an entry counts only when it and
+                // every folder above it are active. Public = category 1; every other value counts
+                // as Private, like the Public/Private badge in the document lists, so
+                // documents = public + private also holds for old rows saved with other values.
+                $library = InformationLibrary::load();
+                $libraryStats = $library->stats();
+                $public = 0;
+                foreach (array_chunk($library->documentIds(), 500) as $chunk) {
+                    $public += Sharing::whereIn('id', $chunk)->where('category', 1)->count();
+                }
+                $stats = [
+                    'documents' => $libraryStats['documents'],
+                    'public' => $public,
+                    'private' => $libraryStats['documents'] - $public,
+                    'folders' => $libraryStats['folders'],
+                ];
+
+                return view('modules.sharing.dashboard.'.$action, compact('data', 'stats'));
             
                 break;
             default:
@@ -72,9 +91,12 @@ class SharingController extends Controller
             case 'store-category':
                 $request->validate([
                     'title' => 'required|max:500',
-                    'category' => 'required|integer',
+                    // 1 = Public, 0 = Private (the only two options of the form).
+                    'category' => 'required|integer|in:0,1',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'category.integer' => 'Pilih Public atau Private.',
+                    'category.in' => 'Pilih Public atau Private.',
                 ]);
 
                 DB::beginTransaction();
@@ -101,9 +123,12 @@ class SharingController extends Controller
             case 'update-category':
                 $request->validate([
                     'title' => 'required|max:500',
-                    'category' => 'required|integer',
+                    // 1 = Public, 0 = Private (the only two options of the form).
+                    'category' => 'required|integer|in:0,1',
                 ], [
                     'required' => 'Wajib diisi!',
+                    'category.integer' => 'Pilih Public atau Private.',
+                    'category.in' => 'Pilih Public atau Private.',
                 ]);
 
                 DB::beginTransaction();
@@ -130,6 +155,10 @@ class SharingController extends Controller
                 $categori = Sharing::uuid($request->id);
                 // Files go into a folder entry, never into another file.
                 if (!empty($categori->file) || !is_null($categori->deleted_at)) {
+                    abort(404);
+                }
+                // A folder below a deleted folder is gone too (same rule as the Pusat Informasi page).
+                if (InformationLibrary::load()->folder($categori->id) === null) {
                     abort(404);
                 }
 
@@ -167,6 +196,19 @@ class SharingController extends Controller
                     'parent_id' => $categori->id
                 ]);
 
+                // The folder (or a folder above it) may have been deleted while the file
+                // was being stored: undo the upload so no public file is left behind.
+                if (InformationLibrary::load()->folder($categori->id) === null) {
+                    $save->deleted_at = date('Y-m-d H:i:s');
+                    $save->save();
+                    app(FileQuarantine::class)->blockPublicFile($save->file, 'sharing_document', $save->id);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Folder sudah dihapus. File tidak disimpan.',
+                    ], 409);
+                }
+
                 return response()->json(['success'=>true,'id'=>$save->id,'title'=>$save->title,'path'=>$save->file]);
                 break;
             case 'delete_file':
@@ -175,20 +217,16 @@ class SharingController extends Controller
                 $data->deleted_at = date('Y-m-d H:i:s');
                 $data->save();
 
+                // The old /storage URL of a deleted file answers 404 (file moved to quarantine).
+                app(FileQuarantine::class)->blockPublicFile($data->file, 'sharing_document', $data->id);
+
                 return response()->json(['success'=>true]);
                 break;
             case 'destroy-category':
-                $id = getDecryptId($request->id);
-                $data = Sharing::uuid($id);
-                $data->deleted_at = date('Y-m-d H:i:s');
-                $data->save();
-                return response()->json(['status' => 'OK']);
-                break;
             case 'destroy-category-parent':
                 $id = getDecryptId($request->id);
                 $data = Sharing::uuid($id);
-                $data->deleted_at = date('Y-m-d H:i:s');
-                $data->save();
+                $this->deleteWithContents($data);
                 return response()->json(['status' => 'OK']);
                 break;
             default:
@@ -196,5 +234,78 @@ class SharingController extends Controller
                 break;
 
         }
+    }
+
+    /**
+     * Delete a folder together with everything below it (sub folders included).
+     * Every folder below is walked, also folders deleted earlier, so active
+     * documents left inside them are caught. Active rows are marked deleted in
+     * one transaction; afterwards their public files are moved to quarantine
+     * like delete_file, so the old /storage URLs answer 404. The walk is repeated
+     * until nothing active is found, which catches an upload that was saved
+     * while the delete ran (upload checks the folder again after saving).
+     * A file that cannot be moved does not undo the delete (FileQuarantine
+     * reports it and files:purge-deleted picks it up later).
+     */
+    private function deleteWithContents(Sharing $folder): void
+    {
+        $quarantine = app(FileQuarantine::class);
+        $first = [];
+        if (is_null($folder->deleted_at)) {
+            $first[$folder->id] = $folder->file ?: null;
+        }
+
+        for ($round = 0; $round < 5; $round++) {
+            $active = $first + $this->activeContents($folder->id);
+            $first = [];
+            if (!$active) {
+                break;
+            }
+            $now = date('Y-m-d H:i:s');
+            DB::transaction(function () use ($active, $now) {
+                foreach (array_chunk(array_keys($active), 500) as $chunk) {
+                    Sharing::whereIn('id', $chunk)->whereNull('deleted_at')->update([
+                        'deleted_at' => $now,
+                        'updated_by' => session('id'),
+                    ]);
+                }
+            });
+            foreach ($active as $id => $file) {
+                if ($file) {
+                    $quarantine->blockPublicFile($file, 'sharing_document', $id);
+                }
+            }
+        }
+    }
+
+    /**
+     * Active entries anywhere below a folder, also below folders that are
+     * already deleted.
+     *
+     * @return array<string, string|null> id => file path (null for a folder)
+     */
+    private function activeContents(string $folderId): array
+    {
+        $active = [];
+        $seen = [$folderId => true];
+        $level = [$folderId];
+        while ($level) {
+            $children = Sharing::whereIn('parent_id', $level)->get(['id', 'file', 'deleted_at']);
+            $level = [];
+            foreach ($children as $child) {
+                if (isset($seen[$child->id])) {
+                    continue;
+                }
+                $seen[$child->id] = true;
+                if (is_null($child->deleted_at)) {
+                    $active[$child->id] = $child->file ?: null;
+                }
+                if (empty($child->file)) {
+                    $level[] = $child->id;
+                }
+            }
+        }
+
+        return $active;
     }
 }

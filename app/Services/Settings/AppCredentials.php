@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Credentials that exist both in the environment and in Pengaturan (tabel apps):
- * WatZap and SMTP. Rule: the environment wins when it is filled; otherwise the
- * values saved by Super Admin are used (decrypted, cached in Redis for 60 minutes).
+ * WatZap, SMTP and SIASN. Rule: the values saved by Super Admin win when they are filled
+ * (decrypted, cached in Redis for 60 minutes); otherwise the environment is used.
  *
  * Each credential set comes from one source only, never mixed: an env API key is
  * never paired with a number key from the database.
@@ -35,6 +35,9 @@ class AppCredentials
     /** @var bool */
     private $mailApplied = false;
 
+    /** @var array|null resolved SIASN set, memoized so login and lookup share one base URL */
+    private $siasn;
+
     public function __construct(AppSettingCache $cache)
     {
         $this->cache = $cache;
@@ -42,6 +45,7 @@ class AppCredentials
 
     /**
      * Active WatZap credentials, or null when neither source has an API key.
+     * The API key saved in Pengaturan wins; WATZAP_API_KEY is used when it is empty.
      *
      * With the env API key the number key is the first license returned by
      * "checking_key" for that key (cached); with the database key it is the saved one.
@@ -50,28 +54,29 @@ class AppCredentials
      */
     public function watzap(bool $withNumberKey = true): ?array
     {
-        $envKey = trim((string) config('whatsapp.api_key'));
-        if ($envKey !== '') {
-            return [
-                'api_key' => $envKey,
-                'number_key' => $withNumberKey ? $this->envNumberKey($envKey) : null,
-                'source' => self::SOURCE_ENV,
-            ];
-        }
-
         // Trimmed here once, so validate_number, send_message and the status checks
         // all send identical keys (old or directly edited rows may carry spaces).
         $stored = $this->stored();
         $apiKey = trim((string) ($stored['api_key_watzap'] ?? ''));
-        if ($apiKey === '') {
+        if ($apiKey !== '') {
+            $numberKey = trim((string) ($stored['number_key_watzap'] ?? ''));
+
+            return [
+                'api_key' => $apiKey,
+                'number_key' => $numberKey !== '' ? $numberKey : null,
+                'source' => self::SOURCE_DATABASE,
+            ];
+        }
+
+        $envKey = trim((string) config('whatsapp.api_key'));
+        if ($envKey === '') {
             return null;
         }
-        $numberKey = trim((string) ($stored['number_key_watzap'] ?? ''));
 
         return [
-            'api_key' => $apiKey,
-            'number_key' => $numberKey !== '' ? $numberKey : null,
-            'source' => self::SOURCE_DATABASE,
+            'api_key' => $envKey,
+            'number_key' => $withNumberKey ? $this->envNumberKey($envKey) : null,
+            'source' => self::SOURCE_ENV,
         ];
     }
 
@@ -125,9 +130,11 @@ class AppCredentials
     }
 
     /**
-     * SMTP fallback: when MAIL_HOST is empty, host/port/username/password come from
-     * the database. Mailer, encryption and sender (MAIL_MAILER, MAIL_ENCRYPTION,
-     * MAIL_FROM_*) always come from the environment.
+     * SMTP resolution: when Host Mail is filled in Pengaturan, host/port/username/
+     * password come from the database (an empty port falls back to MAIL_PORT);
+     * otherwise MAIL_HOST and friends from the environment are used. Mailer,
+     * encryption and sender (MAIL_MAILER, MAIL_ENCRYPTION, MAIL_FROM_*) always come
+     * from the environment.
      *
      * Runs once per request/job; the env values are kept in config('mail.env_smtp')
      * so a long-running worker can switch back when the saved values are cleared.
@@ -144,15 +151,8 @@ class AppCredentials
         }
         $env = (array) config('mail.env_smtp');
 
-        if (trim((string) ($env['host'] ?? '')) !== '') {
-            config(['mail.settings_source' => self::SOURCE_ENV]);
-
-            return;
-        }
-
         $stored = $this->stored();
         $smtp = $env;
-        $source = null;
         if (trim((string) ($stored['host_mail'] ?? '')) !== '') {
             $smtp['host'] = (string) $stored['host_mail'];
             if (($stored['port_mail'] ?? '') !== '' && $stored['port_mail'] !== null) {
@@ -161,6 +161,10 @@ class AppCredentials
             $smtp['username'] = $stored['user_mail'] ?? null;
             $smtp['password'] = $stored['password_mail'] ?? null;
             $source = self::SOURCE_DATABASE;
+        } elseif (trim((string) ($env['host'] ?? '')) !== '') {
+            $source = self::SOURCE_ENV;
+        } else {
+            $source = null;
         }
 
         if ($smtp !== (array) config('mail.mailers.smtp')) {
@@ -168,6 +172,16 @@ class AppCredentials
             Mail::purge('smtp');
         }
         config(['mail.settings_source' => $source]);
+    }
+
+    /**
+     * The SMTP mailer configuration currently in use (after applyMailFallback()),
+     * or null when SMTP is not configured. Used to send a notice through the
+     * previous SMTP after the SMTP credentials were changed.
+     */
+    public function activeSmtp(): ?array
+    {
+        return $this->mailSource() === null ? null : (array) config('mail.mailers.smtp');
     }
 
     public function mailSource(): ?string
@@ -178,7 +192,64 @@ class AppCredentials
     }
 
     /**
-     * Call after Super Admin saved Pengaturan App/Whatsapp so the next request uses
+     * The SIASN set in use: base URL, username, password and their source. The single
+     * place SIASN credentials are chosen (login, employee lookup, Pengaturan status).
+     *
+     * - Pengaturan counts only when username AND password are both filled (after trim).
+     *   Then both come from Pengaturan, and the base URL too when it is filled there;
+     *   an empty base URL in Pengaturan falls back to SIASN_BASE_URL / the config default.
+     * - Otherwise the whole set comes from the environment (SIASN_BASE_URL,
+     *   SIASN_USERNAME, SIASN_PASSWORD); a base URL saved in Pengaturan is never paired
+     *   with env credentials.
+     * - Neither complete: source null ("Belum dikonfigurasi"); base_url still holds the
+     *   env/default address and username/password are null.
+     *
+     * A failed SIASN response never switches the source. Memoized per request/job,
+     * so the login and the employee lookup of one process use the same base URL.
+     *
+     * @return array{base_url: string, username: string|null, password: string|null, source: string|null}
+     */
+    public function siasn(): array
+    {
+        if ($this->siasn !== null) {
+            return $this->siasn;
+        }
+
+        $envBaseUrl = trim((string) config('siasn.base_url'));
+        $stored = $this->stored();
+        $storedUsername = trim((string) ($stored['siasn_username'] ?? ''));
+        $storedPassword = (string) ($stored['siasn_password'] ?? '');
+
+        if ($storedUsername !== '' && trim($storedPassword) !== '') {
+            $storedBaseUrl = trim((string) ($stored['siasn_base_url'] ?? ''));
+
+            return $this->siasn = [
+                'base_url' => $storedBaseUrl !== '' ? $storedBaseUrl : $envBaseUrl,
+                'username' => $storedUsername,
+                'password' => $storedPassword,
+                'source' => self::SOURCE_DATABASE,
+            ];
+        }
+
+        $envUsername = trim((string) config('siasn.username'));
+        $envPassword = (string) config('siasn.password');
+        $envComplete = $envUsername !== '' && trim($envPassword) !== '';
+
+        return $this->siasn = [
+            'base_url' => $envBaseUrl,
+            'username' => $envComplete ? $envUsername : null,
+            'password' => $envComplete ? $envPassword : null,
+            'source' => $envComplete ? self::SOURCE_ENV : null,
+        ];
+    }
+
+    public function siasnSource(): ?string
+    {
+        return $this->siasn()['source'];
+    }
+
+    /**
+     * Call after Super Admin saved Pengaturan App/Whatsapp/SIASN so the next request uses
      * the new values instead of waiting for the cache TTL.
      *
      * @return bool false when a Redis could not be cleared (old values may stay up to 60 minutes)
@@ -186,6 +257,7 @@ class AppCredentials
     public function forget(): bool
     {
         $this->stored = null;
+        $this->siasn = null;
         $this->envNumberKeys = [];
         $this->mailApplied = false;
         EmailChannel::forgetAvailability();
@@ -220,6 +292,9 @@ class AppCredentials
             'password_mail' => $apps->password_mail ?? null,
             'api_key_watzap' => $apps->api_key_watzap ?? null,
             'number_key_watzap' => $apps->number_key_watzap ?? null,
+            'siasn_base_url' => $apps->siasn_base_url ?? null,
+            'siasn_username' => $apps->siasn_username ?? null,
+            'siasn_password' => $apps->siasn_password ?? null,
         ];
         $this->cache->put(self::CACHE_APPS, $this->stored);
 

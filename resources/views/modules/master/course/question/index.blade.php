@@ -3,114 +3,98 @@
 @section('title', 'Daftar Bank Soal')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Daftar Bank Soal</h2>
+@php($backUrl = !empty($course->course_id) ? url('master/course/'.$course->course_id.'/sub/index') : url('master/course/index'))
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            @if (!empty($course->course_id))
+                <li><a href="{{ $backUrl }}">Sub Pembelajaran</a></li>
+            @endif
+            <li>{{ $course->title }}</li>
+            <li aria-current="page">Bank Soal</li>
+        </ol>
+        <h2 class="thm-page-header__title">Daftar Bank Soal</h2>
+        <p class="thm-page-header__subtitle">Soal untuk {{ $course->title }}. Tambah soal dengan mengunggah format soal (Excel).</p>
     </div>
-    <div class="col-md-12">
-        <div class="card_dash1">
-            <div class="card_dash_left1">
-                <i class="uil uil-database-alt"></i>
-                <h1>Daftar Bank Soal</h1>
-            </div>
-            <div class="card_dash_right1">
-                <button class="create_btn_dash" onclick="window.location.href = '{{ url('files/format-soal.xlsx') }}';"><i class="fas fa-download mr-1"></i> Download Format Soal</button>
-                <button class="create_btn_dash" style="background: #019b43 !important" onclick="window.location.href = '{{ url('master/course/'.$course->id.'/question/form_upload') }}';"><i class="fas fa-upload mr-1"></i> Upload Format Soal</button>
-                @if (!empty($course->course_id))
-                    <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/'.$course->course_id.'/sub/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
-                @else
-                    <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
-                @endif
-            </div>
-        </div>
+    <div class="thm-page-header__actions">
+        <a href="{{ $backUrl }}" class="btn btn-secondary"><i class="uil uil-arrow-left" aria-hidden="true"></i> Kembali</a>
+        <a href="{{ url('files/format-soal.xlsx') }}" class="btn btn-secondary"><i class="uil uil-file-download" aria-hidden="true"></i> Download Format Soal</a>
+        <a href="{{ url('master/course/'.$course->id.'/question/form_upload') }}" class="btn btn-primary"><i class="uil uil-upload" aria-hidden="true"></i> Upload Format Soal</a>
     </div>
 </div>
-<div class="row mt-30">
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 50vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>{{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                <div class="row">
-                    <div class="col-md-6 mb-2 form-inline">
-                        <label class="my-1 mr-2">Tampilkan Data</label>
-                        <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
-                            @foreach ($list['limit'] as $limit_val)
-                                <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="table-responsive" style="border: none">
-                    <table class="table table-bordered ucp-table earning__table">
-                        <thead>
-                            <tr>
-                                <th class="text-center align-middle" rowspan="2">No</th>
-                                <th class="text-left align-middle">Tipe</th>
-                                <th class="text-left align-middle">Pertanyaan</th>
-                                <th class="text-left align-middle">Pilihan Jawaban</th>
-                                <th class="text-center align-middle" rowspan="2">Jawaban Benar</th>
-                                <th class="text-center align-middle" rowspan="2">Aksi</th>
-                            </tr>
-                            <tr>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Tipe Soal" name="type" id="type" value="{{ $param['type'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Pertanyaan" name="label" id="label" value="{{ $param['label'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Pilihan Jawaban" name="answers" id="answers" value="{{ $param['answers'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            
-                            @forelse ($items as $key => $item)
-                                <tr>
-                                    <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
-                                    <td class="text-center align-middle">{{ $item->type }}</td>
-                                    <td class="text-left align-middle">{!! nl2br(e($item->label)) !!}</td>
-                                    <td class="text-left align-middle">
-                                        @foreach (json_decode($item->answers, true) as $key2 => $answer)
-                                            Opsi {{ $answer['order'] }}. {{ $answer['label'] }}<br>
-                                        @endforeach
-                                    </td>
-                                    <td class="text-center align-middle">Opsi {{ $item->correct_answer }}</td>
-                                    <td class="text-center align-middle">
-                                        <div class="btn-group">
-                                            <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
-                                                Opsi
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-right">
-                                                {{-- <a class="dropdown-item" href="{{ url('master/course/'.$course->id.'/content/edit?id='.$item->id) }}">Ubah</a> --}}
-                                                {{-- <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('master/course/'.$course->id.'/content/detail?id='.$item->id) }}')">Detail</a> --}}
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td class="text-center text-muted" colspan="6">- Data tidak tersedia -</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                {{ $items->appends(request()->query())->links('modules.general.pagination') }}
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-card p-0 thm-table-card thm-table-card--admin">
+    <div class="thm-toolbar">
+        <div class="thm-toolbar__field">
+            <label class="thm-toolbar__label" for="type">Tipe</label>
+            <input class="form-control" autocomplete="off" type="text" placeholder="Tipe soal" name="type" id="type" value="{{ $param['type'] }}" onchange="updateFilter()">
+        </div>
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="label">Pertanyaan</label>
+            <div class="thm-search">
+                <i class="uil uil-search" aria-hidden="true"></i>
+                <input class="form-control" autocomplete="off" type="text" placeholder="Cari pertanyaan" name="label" id="label" value="{{ $param['label'] }}" onchange="updateFilter()">
             </div>
         </div>
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="answers">Pilihan Jawaban</label>
+            <input class="form-control" autocomplete="off" type="text" placeholder="Cari pilihan jawaban" name="answers" id="answers" value="{{ $param['answers'] }}" onchange="updateFilter()">
+        </div>
     </div>
+    <div class="table-responsive">
+        @if ($items->isEmpty())
+            <div class="thm-empty">
+                <i class="uil uil-question-circle thm-empty__icon" aria-hidden="true"></i>
+                <p class="thm-empty__title">Belum ada soal</p>
+                <p class="thm-empty__text">Unggah format soal untuk menambahkan soal ke bank soal.</p>
+                <a href="{{ url('master/course/'.$course->id.'/question/form_upload') }}" class="btn btn-primary thm-empty__action"><i class="uil uil-upload" aria-hidden="true"></i> Upload Format Soal</a>
+            </div>
+        @else
+            <table class="table ucp-table mb-0 thm-stack-table">
+                <thead>
+                    <tr>
+                        <th class="text-center">No</th>
+                        <th>Tipe</th>
+                        <th>Pertanyaan</th>
+                        <th>Pilihan jawaban</th>
+                        <th class="text-center">Jawaban benar</th>
+                        <th class="text-right"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($items as $key => $item)
+                        <tr>
+                            <td class="text-center thm-stack-table__hide">{{ $items->firstItem() + $key }}</td>
+                            <td class="text-nowrap" data-label="Tipe">{{ $item->type }}</td>
+                            <td class="thm-cell-wrap" data-label="Pertanyaan">{!! nl2br(e($item->label)) !!}</td>
+                            <td class="thm-cell-wrap" data-label="Pilihan jawaban">
+                                <span>
+                                    @foreach (json_decode($item->answers, true) as $key2 => $answer)
+                                        <span class="d-block">Opsi {{ $answer['order'] }}. {{ $answer['label'] }}</span>
+                                    @endforeach
+                                </span>
+                            </td>
+                            <td class="text-center text-nowrap" data-label="Jawaban benar"><span class="thm-badge thm-badge--success">Opsi {{ $item->correct_answer }}</span></td>
+                            <td class="text-right" data-label="Aksi">
+                                <div class="dropdown">
+                                    <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk soal nomor {{ $items->firstItem() + $key }}">
+                                        <i class="uil uil-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item thm-danger" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+    @include('modules.general.pagination_table', ['paginator' => $items, 'noun' => 'soal', 'limits' => $list['limit'], 'limit' => $param['limit']])
 </div>
 @endsection
 

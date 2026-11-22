@@ -27,4 +27,13 @@
 
 return [
     'proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'),
+
+    /*
+    | Opt-in: also trust X-Forwarded-Proto from the proxies above, so links
+    | follow the scheme the visitor really used (https behind a TLS-terminating
+    | proxy, http through a local SSH tunnel). Off by default: enable it only
+    | where the same app is reached both ways. X-Forwarded-Host and -Port stay
+    | untrusted.
+    */
+    'trust_forwarded_proto' => (bool) env('TRUSTED_PROXY_FORWARDED_PROTO', false),
 ];

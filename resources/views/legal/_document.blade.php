@@ -1,5 +1,7 @@
 {{-- Kerangka bersama halaman Syarat & Ketentuan dan Kebijakan Privasi (publik, tanpa login). --}}
 @extends('layouts.auth')
+{{-- Redesigned page: keep it out of the global theme layer (public/css/theme.css). --}}
+@section('redesigned', 'true')
 
 @section('content')
 @include('legal._style')

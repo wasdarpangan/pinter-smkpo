@@ -55,7 +55,7 @@ class AdminPrivilegeTest extends TestCase
 
     public static function settingPages(): array
     {
-        return [['setting/app/index'], ['setting/watzap/index'], ['setting/watzap/info']];
+        return [['setting/app/index'], ['setting/watzap/index'], ['setting/watzap/info'], ['setting/siasn/index']];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('settingPages')]
@@ -92,6 +92,21 @@ class AdminPrivilegeTest extends TestCase
         $this->assertNull($fresh->number_key_watzap);
         $this->assertSame($apps->name, $fresh->name);
         $this->assertNull($fresh->host_mail);
+    }
+
+    public function test_an_admin_cannot_clear_the_credentials_with_a_direct_request()
+    {
+        Apps::first()->forceFill(['host_mail' => 'smtp.db.test', 'api_key_watzap' => 'key-db', 'number_key_watzap' => 'number-db'])->save();
+
+        foreach (['Admin', 'Peserta'] as $role) {
+            $user = $this->user($role);
+            $this->as($user)->post('/setting/app/clear_credentials', ['current_password' => 'password'])->assertForbidden();
+            $this->as($user)->post('/setting/watzap/clear_credentials', ['current_password' => 'password'])->assertForbidden();
+        }
+
+        $fresh = Apps::first();
+        $this->assertSame('smtp.db.test', $fresh->host_mail);
+        $this->assertSame('key-db', $fresh->api_key_watzap);
     }
 
     public function test_the_settings_menu_is_shown_to_super_admin_only()

@@ -1,0 +1,198 @@
+/*
+ * Sidebar icon rail (layouts/app). Loaded after the template CSS.
+ *
+ * <html class="sidebar-rail"> is set by the inline script in the <head> of
+ * layouts/app (from localStorage) and toggled by asse/js/vertical-responsive-menu.min.js.
+ * Every rail rule is scoped to >= 992px, so the phone/tablet drawer (#toggleMenu)
+ * is never affected by the saved desktop state.
+ * Colours come from css/dashboard.css (--dsb-*), including its night-mode values.
+ */
+
+:root {
+    --rail-width: 64px;
+    --rail-accent: var(--dsb-brand);
+    --rail-tooltip-bg: var(--dsb-ink);
+    --rail-tooltip-ink: var(--dsb-surface);
+}
+
+.night-mode {
+    --rail-accent: var(--dsb-brand-light);
+    --rail-tooltip-bg: #f1f1f1;
+    --rail-tooltip-ink: #1f2933;
+}
+
+/* Keyboard focus is visible in both modes (the template removes outlines). */
+.vertical_nav .menu--link:focus-visible,
+.vertical_nav .sub_menu--link:focus-visible {
+    outline: 2px solid var(--rail-accent);
+    outline-offset: -2px;
+}
+
+/* Floating sub menu title: only used in rail mode. */
+.sub_menu--title {
+    display: none;
+}
+
+/* Tooltip element lives outside the nav so the nav overflow never clips it. */
+.rail-tooltip {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    html.sidebar-rail .vertical_nav {
+        width: var(--rail-width);
+    }
+
+    html.sidebar-rail .wrapper {
+        margin-left: var(--rail-width);
+    }
+
+    html.sidebar-rail .menu_left,
+    html.sidebar-rail .menu_left:hover {
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    html.sidebar-rail .menu_left::-webkit-scrollbar {
+        display: none;
+    }
+
+    html.sidebar-rail .vertical_nav .menu--link {
+        position: relative;
+    }
+
+    html.sidebar-rail .vertical_nav .menu--icon {
+        float: none;
+        width: var(--rail-width);
+    }
+
+    /* Name stays readable by screen readers, only hidden visually. */
+    html.sidebar-rail .vertical_nav .menu--label {
+        position: absolute !important;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /* Active item: brand bar on the left. */
+    html.sidebar-rail .vertical_nav .menu--link.active {
+        box-shadow: inset 3px 0 0 var(--rail-accent);
+    }
+
+    /* Items with a sub menu: small dot instead of the caret. */
+    html.sidebar-rail .vertical_nav .menu--item__has_sub_menu .menu--link:after {
+        content: "";
+        top: 11px;
+        right: 16px;
+        width: 6px;
+        height: 6px;
+        line-height: 0;
+        border-radius: 50%;
+        background: var(--rail-accent);
+    }
+
+    /* The accordion state (menu--subitens__opened) is ignored in rail mode. */
+    html.sidebar-rail .vertical_nav .menu--subitens__opened {
+        background: transparent;
+    }
+
+    html.sidebar-rail .vertical_nav .sub_menu,
+    html.sidebar-rail .vertical_nav .menu--subitens__opened .sub_menu {
+        display: none;
+    }
+
+    /* Floating sub menu, positioned by JS next to the rail. */
+    html.sidebar-rail .vertical_nav .menu--flyout__opened .sub_menu {
+        display: block;
+        position: fixed;
+        z-index: 1001;
+        min-width: 200px;
+        max-width: 280px;
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+        padding: 6px 0;
+        background: var(--dsb-surface);
+        border: 1px solid var(--dsb-line);
+        border-radius: var(--dsb-radius-sm);
+        box-shadow: 0 8px 24px rgba(16, 42, 67, .18);
+        line-height: 36px;
+        /* Positioned by JS: never animate top/left (template CSS transitions "all"). */
+        transition: none;
+    }
+
+    html.sidebar-rail .vertical_nav .menu--flyout__opened > .menu--link {
+        background: var(--dsb-brand-soft) !important;
+    }
+
+    html.sidebar-rail .vertical_nav .sub_menu--title {
+        display: block;
+        padding: 4px 16px 2px;
+        line-height: 24px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--dsb-muted);
+        white-space: nowrap;
+    }
+
+    html.sidebar-rail .vertical_nav .sub_menu--link {
+        padding-left: 16px;
+        padding-right: 16px;
+        color: var(--dsb-ink);
+        white-space: nowrap;
+    }
+
+    html.sidebar-rail .vertical_nav .sub_menu--link:hover,
+    html.sidebar-rail .vertical_nav .sub_menu--link.active {
+        color: var(--rail-accent) !important;
+        background: var(--dsb-brand-soft);
+    }
+
+    html.sidebar-rail .vertical_nav .sub_menu--link.active {
+        font-weight: 500;
+        box-shadow: inset 3px 0 0 var(--rail-accent);
+    }
+
+    html.sidebar-rail .rail-tooltip.is-visible {
+        display: block;
+        position: fixed;
+        z-index: 1002;
+        transform: translateY(-50%);
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: var(--rail-tooltip-bg);
+        color: var(--rail-tooltip-ink);
+        font-size: 13px;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: none;
+        box-shadow: 0 4px 12px rgba(16, 42, 67, .2);
+    }
+
+    html.sidebar-rail .rail-tooltip.is-visible:before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: -5px;
+        margin-top: -5px;
+        border-width: 5px 5px 5px 0;
+        border-style: solid;
+        border-color: transparent var(--rail-tooltip-bg) transparent transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vertical_nav,
+    .wrapper {
+        transition: none !important;
+    }
+}

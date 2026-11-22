@@ -3,103 +3,93 @@
 @section('title', $title.' Sub Pembelajaran')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> {{ $title }} Pembelajaran</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            <li><a href="{{ url('master/course/'.$course->id.'/sub/index') }}">{{ $course->title }}</a></li>
+            <li aria-current="page">{{ $title }} Sub Pembelajaran</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Sub Pembelajaran</h2>
+        <p class="thm-page-header__subtitle">Sub pembelajaran pada pelatihan {{ $course->title }}.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Sub Pembelajaran > {{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                @if ($action == 'create')
-                    {{ html()->form('POST', url('master/course/'.$course->id.'/sub/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                @else
-                    {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/sub/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                    {{ html()->hidden('id', $data->id) }}
-                @endif
-                <div class="row mb-3">
-                    <div class="col-md-2">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-10">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Judul Sub Pembelajaran <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Judul Sub Pembelajaran', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('title', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap thm-form-wrap--wide">
+    @if ($action == 'create')
+        {{ html()->form('POST', url('master/course/'.$course->id.'/sub/store'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+    @else
+        {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/sub/update'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        {{ html()->hidden('id', $data->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Informasi utama</h3>
+            <p class="thm-form__desc">Judul dan deskripsi ditampilkan kepada peserta.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="order">Urutan <span class="thm-field__req">*</span></label>
+                    {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'form-control is-invalid' : 'form-control', 'id' => 'order', 'placeholder' => 'Urutan', 'autocomplete' => "off"]) }}
+                    @error('order')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Deskripsi <span class="text-danger">*</span></label>
-                            <div class="ui left icon form swdh19">
-                                {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'autocomplete' => "off", 'placeholder' => 'Deskripsi Sub Pembelajaran', 'rows' => '5']) }}
-                            </div>
-                            {!! $errors->first('description', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="lesson_hours">Jam Pelajaran</label>
+                    {{ html()->text('lesson_hours', null)->attributes(['class' => $errors->has('lesson_hours') ? 'form-control is-invalid' : 'form-control', 'id' => 'lesson_hours', 'placeholder' => 'Jam Pelajaran', 'autocomplete' => "off"]) }}
+                    @error('lesson_hours')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Ada Kuis? <span class="text-danger">*</span></label>
-                            <div class="ui hj145 dropdown prompt srch_explore @error('has_quiz') is-invalid @enderror selection" style="width:100%">
-                                {{ html()->select('has_quiz', ['Ya' => 'Ya', 'Tidak' => 'Tidak'], $has_quiz)->attributes(['class' => $errors->has('has_quiz') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose ..') }}
-                                <i class="dropdown icon"></i>
-                                <div class="default text">Choose ...</div>
-                                <div class="menu" tabindex="-1">
-                                    @foreach (['Ya' => 'Ya', 'Tidak' => 'Tidak'] as $key => $item)
-                                        <div class="item" data-value="{{ $key }}">{{ $item }}</div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            {!! $errors->first('has_quiz', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        @if ($action == 'create')
-                            <label class="form-label font-weight-bold">Gambar <span class="text-danger">*</span></label>
-                        @else
-                            <label class="form-label font-weight-bold">Gambar</label> <small>(Kosongkan jika tidak memperbarui)</small>
-                        @endif
-                        <div class="ui search focus">
-                            <div class="ui left icon input swdh19">
-                                {{ html()->file('image')->attributes(array_merge(['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control'], uploadPolicy()->attributes('sub_image'))) }}
-                            </div>
-                            <small class="text-muted">{{ uploadPolicy()->hint('sub_image') }} Ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Download Gambar Default</a></small>
-                            {!! $errors->first('image', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Jam Pelajaran</label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('lesson_hours', null)->attributes(['class' => $errors->has('lesson_hours') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jam Pelajaran', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('lesson_hours', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="title">Judul Sub Pembelajaran <span class="thm-field__req">*</span></label>
+                    {{ html()->text('title', null)->attributes(['class' => $errors->has('title') ? 'form-control is-invalid' : 'form-control', 'id' => 'title', 'placeholder' => 'Judul Sub Pembelajaran', 'autocomplete' => "off"]) }}
+                    @error('title')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('master/course/'.$course->id.'/sub/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="description">Deskripsi <span class="thm-field__req">*</span></label>
+                    {{ html()->textarea('description', null)->attributes(['class' => $errors->has('description') ? 'form-control is-invalid' : 'form-control', 'id' => 'description', 'autocomplete' => "off", 'placeholder' => 'Deskripsi Sub Pembelajaran', 'rows' => '5']) }}
+                    @error('description')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Kuis &amp; gambar</h3>
+            <p class="thm-form__desc">Pilih "Ya" bila sub pembelajaran ini memiliki kuis dan bank soal sendiri.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="has_quiz">Ada Kuis? <span class="thm-field__req">*</span></label>
+                    {{ html()->select('has_quiz', ['Ya' => 'Ya', 'Tidak' => 'Tidak'], $has_quiz)->attributes(['class' => $errors->has('has_quiz') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'has_quiz'])->placeholder('Pilih ...') }}
+                    @error('has_quiz')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    @if ($action == 'create')
+                        <label class="thm-field__label" for="image">Gambar <span class="thm-field__req">*</span></label>
+                    @else
+                        <label class="thm-field__label" for="image">Gambar</label>
+                    @endif
+                    {{ html()->file('image')->attributes(array_merge(['class' => $errors->has('image') ? 'form-control is-invalid' : 'form-control', 'id' => 'image'], uploadPolicy()->attributes('sub_image'))) }}
+                    <small class="thm-field__hint">
+                        @if ($action != 'create')Kosongkan jika tidak memperbarui. @endif{{ uploadPolicy()->hint('sub_image') }} Ukuran dimensi rekomendasi 480X270 pixel! <a href="{{url('/')}}/img/default_image.png">Download Gambar Default</a>
+                    </small>
+                    @error('image')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('master/course/'.$course->id.'/sub/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

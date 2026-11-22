@@ -30,6 +30,11 @@ class MutatingActionMethodTest extends TestCase
         foreach (['store-category', 'update-category', 'upload', 'delete_file', 'destroy-category', 'destroy-category-parent'] as $a) $urls[] = "sharing/document/{$a}";
         $urls[] = 'setting/app/update';
         $urls[] = 'setting/watzap/update';
+        $urls[] = 'setting/app/clear_credentials';
+        $urls[] = 'setting/watzap/clear_credentials';
+        $urls[] = 'setting/siasn/update';
+        $urls[] = 'setting/siasn/clear_credentials';
+        $urls[] = 'setting/siasn/test_connection';
         $urls[] = 'setting/upload/update';
         foreach (['store', 'update', 'delete', 'update_status'] as $a) $urls[] = "ticket/{$a}";
         foreach (['like', 'comment'] as $a) $urls[] = "course/{$a}";

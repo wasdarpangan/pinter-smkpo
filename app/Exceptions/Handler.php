@@ -4,6 +4,7 @@ namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Exceptions\PostTooLargeException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -27,6 +28,9 @@ class Handler extends ExceptionHandler
         'password',
         'password_confirmation',
         'otp',
+        // Pengaturan -> SIASN: the service account is never kept in the session.
+        'siasn_username',
+        'siasn_password',
     ];
 
     /**
@@ -49,6 +53,15 @@ class Handler extends ExceptionHandler
             }
 
             return response()->view('errors.413', ['exception' => new PostTooLargeException($message)], 413);
+        });
+
+        // "Keluar" from a page left open until the session expired: the CSRF token no
+        // longer matches (419). Nothing is logged out here; the login page sends a
+        // still logged-in user to the dashboard, everyone else sees the login form.
+        $this->renderable(function (HttpExceptionInterface $e, $request) {
+            if ($e->getStatusCode() === 419 && $request->is('logout')) {
+                return redirect('login');
+            }
         });
     }
 }

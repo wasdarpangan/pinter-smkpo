@@ -13,7 +13,9 @@ use Tests\TestCase;
  * Kalender kegiatan: Admin/Super Admin mengelola di master/event/*, semua user
  * yang login melihat di event/index. Tanggal divalidasi di server, filter bulan
  * memakai irisan rentang, kegiatan terhapus tidak bisa dibuka lagi, dan
- * deskripsi tampil sebagai teks.
+ * deskripsi tampil sebagai teks. Halaman Kalender Acara (Kalender + Agenda)
+ * hanya mengubah tampilan: kategori tetap teks bebas, warna dan filter
+ * kategori dihitung untuk tampilan saja (App\Support\EventCategory).
  */
 class EventManagementTest extends TestCase
 {
@@ -390,5 +392,192 @@ class EventManagementTest extends TestCase
         $this->assertStringNotContainsString('</script><script>alert(2)', $content);
         $this->assertStringNotContainsString('<b>Judul</b>', $content);
         $this->assertStringNotContainsString('html: info.event', $content);
+    }
+
+    public function test_participant_can_open_the_calendar_page()
+    {
+        $this->event();
+
+        $response = $this->as($this->user('Peserta'))->get('/event/index')->assertOk();
+
+        $response->assertSee('Kalender Acara')
+            ->assertSee('Jadwal pelatihan, webinar, dan kegiatan')
+            ->assertSee('role="tablist"', false)
+            ->assertSee('>Kalender</button>', false)
+            ->assertSee('>Agenda</button>', false)
+            ->assertSee('Acara mendatang')
+            ->assertSee('Lihat semua di Agenda')
+            ->assertSee('Tampilkan acara yang sudah lewat')
+            ->assertSee('css/event-calendar.css', false)
+            ->assertDontSee('Kalender Acara Aplikasi');
+        $this->assertSame(1, substr_count($response->getContent(), '<h2'));
+        $this->assertSame(now()->toDateString(), $response->viewData('today'));
+    }
+
+    public function test_calendar_page_loads_no_cdn_script()
+    {
+        $content = $this->as($this->user('Peserta'))->get('/event/index')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('moment.js', $content);
+        $this->assertStringNotContainsString('moment.min.js', $content);
+        $this->assertStringNotContainsString('sweetalert2', $content);
+        $this->assertStringNotContainsString('icon: "info"', $content);
+        $this->assertStringNotContainsString('timeGridWeek', $content);
+        $this->assertStringNotContainsString('timeGridDay', $content);
+    }
+
+    public function test_calendar_escapes_title_description_and_category()
+    {
+        // Disisipkan langsung ke DB, melewati sanitasi form.
+        $this->event([
+            'title' => '<b>Judul</b><script>alert(1)</script>',
+            'description' => '<img src=x onerror=alert(2)>',
+            'category' => '<i onmouseover=alert(3)>Kat</i>',
+        ]);
+
+        $response = $this->as($this->user('Peserta'))->get('/event/index')->assertOk();
+        $content = $response->getContent();
+
+        $this->assertStringNotContainsString('<b>Judul</b>', $content);
+        $this->assertStringNotContainsString('<script>alert(1)', $content);
+        $this->assertStringNotContainsString('<img src=x', $content);
+        $this->assertStringNotContainsString('<i onmouseover', $content);
+        // Chip filter: label dan atribut di-escape oleh Blade.
+        $response->assertSee('&lt;i onmouseover=alert(3)&gt;Kat&lt;/i&gt;', false);
+        $response->assertSee('data-category="&lt;i onmouseover=alert(3)&gt;kat&lt;/i&gt;"', false);
+        // Data acara di JSON: tanda < > & ' " di-escape sebagai \uXXXX.
+        $this->assertStringContainsString('\u003Cb\u003EJudul\u003C\/b\u003E', $content);
+        // Teks dipasang lewat textContent, tidak lewat innerHTML.
+        $this->assertStringNotContainsString('innerHTML', $content);
+        $this->assertStringNotContainsString('insertAdjacentHTML', $content);
+    }
+
+    public function test_free_text_category_is_shown_as_is_and_grouped_only_for_display()
+    {
+        $this->event(['title' => 'A', 'category' => 'Rapat Koordinasi Wilayah']);
+        $this->event(['title' => 'B', 'category' => 'Webinar']);
+        $this->event(['title' => 'C', 'category' => ' webinar ']);
+        $this->event(['title' => 'D', 'category' => 'WEBINAR']);
+        $this->event(['title' => 'E', 'category' => 'Webinar Nasional']);
+        $this->event(['title' => 'F', 'category' => 'Pelatihan']);
+
+        $response = $this->as($this->user('Peserta'))->get('/event/index')->assertOk();
+
+        // Nilai kategori di data acara tetap apa adanya.
+        $categories = collect($response->viewData('data'))->pluck('extendedProps.category', 'title');
+        $this->assertSame(' webinar ', $categories['C']);
+        $this->assertSame('WEBINAR', $categories['D']);
+        $this->assertSame('Rapat Koordinasi Wilayah', $categories['A']);
+        $this->assertSame(' webinar ', Event::where('title', 'C')->value('category'));
+
+        $props = collect($response->viewData('data'))->pluck('extendedProps', 'title');
+        $this->assertSame('webinar', $props['C']['category_key']);
+        $this->assertSame('webinar', $props['D']['category_key']);
+        $this->assertSame('webinar', $props['C']['tone']);
+        $this->assertSame('webinar', $props['E']['tone']);
+        $this->assertSame('pelatihan', $props['F']['tone']);
+        $this->assertSame('neutral', $props['A']['tone']);
+
+        // Chip: huruf besar/kecil dan spasi tepi diabaikan; kategori lain tetap tampil.
+        $chips = collect($response->viewData('categories'))->keyBy('key');
+        $this->assertSame(['pelatihan', 'webinar', 'rapat koordinasi wilayah', 'webinar nasional'], $chips->keys()->all());
+        $this->assertSame(3, $chips['webinar']['count']);
+        $this->assertSame('Rapat Koordinasi Wilayah', $chips['rapat koordinasi wilayah']['label']);
+        $response->assertSee('>Semua</button>', false)
+            ->assertSee('data-category="webinar"', false)
+            ->assertSee('Rapat Koordinasi Wilayah')
+            ->assertSee('evc-tone--neutral', false);
+        $this->assertSame(1, substr_count($response->getContent(), 'data-category="webinar"'));
+    }
+
+    public function test_deleted_event_is_not_on_the_calendar_page()
+    {
+        $this->event(['title' => 'Masih Aktif', 'category' => 'Pelatihan']);
+        $this->event(['title' => 'Acara Terhapus Lama', 'category' => 'Kategori Terhapus', 'deleted_at' => now()]);
+
+        $response = $this->as($this->user('Peserta'))->get('/event/index')->assertOk();
+
+        $this->assertSame(['Masih Aktif'], collect($response->viewData('data'))->pluck('title')->all());
+        $response->assertDontSee('Acara Terhapus Lama')->assertDontSee('Kategori Terhapus');
+    }
+
+    public function test_calendar_sends_the_inclusive_end_date_for_display()
+    {
+        $this->event(['title' => 'Tiga Hari', 'start_date' => '2026-11-24', 'end_date' => '2026-11-26']);
+        $this->event(['title' => 'Tanpa Selesai', 'start_date' => '2026-11-27', 'end_date' => null]);
+
+        $data = collect($this->as($this->user('Peserta'))->get('/event/index')->assertOk()->viewData('data'))->keyBy('title');
+
+        $this->assertSame('2026-11-27', $data['Tiga Hari']['end']);
+        $this->assertSame('2026-11-26', $data['Tiga Hari']['extendedProps']['end_date']);
+        $this->assertSame('2026-11-28', $data['Tanpa Selesai']['end']);
+        $this->assertSame('2026-11-27', $data['Tanpa Selesai']['extendedProps']['end_date']);
+    }
+
+    public function test_calendar_page_shows_today_with_the_application_time_zone()
+    {
+        $response = $this->as($this->user('Peserta'))->get('/event/index')->assertOk();
+
+        $label = now('Asia/Jakarta')->locale('id')->translatedFormat('l, j M Y');
+        $response->assertSee('Hari ini: '.$label.' &middot; WIB (UTC+7)', false);
+        $this->assertSame('WIB (UTC+7)', $response->viewData('timezoneLabel'));
+    }
+
+    public function test_calendar_today_follows_the_configured_time_zone()
+    {
+        config(['app.timezone' => 'Asia/Makassar']);
+
+        $response = $this->as($this->user('Peserta'))->get('/event/index')->assertOk();
+
+        $this->assertSame(now('Asia/Makassar')->toDateString(), $response->viewData('today'));
+        $response->assertSee('WITA (UTC+8)');
+    }
+
+    public static function timeZones(): array
+    {
+        return [
+            'WIB' => ['Asia/Jakarta', 'WIB (UTC+7)'],
+            'WIB Pontianak' => ['Asia/Pontianak', 'WIB (UTC+7)'],
+            'WITA' => ['Asia/Makassar', 'WITA (UTC+8)'],
+            'WIT' => ['Asia/Jayapura', 'WIT (UTC+9)'],
+            'UTC' => ['UTC', 'UTC (UTC+0)'],
+            'setengah jam' => ['Asia/Kolkata', 'Asia/Kolkata (UTC+5:30)'],
+            'negatif' => ['America/Sao_Paulo', 'America/Sao_Paulo (UTC-3)'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('timeZones')]
+    public function test_time_zone_label(string $zone, string $label)
+    {
+        $this->assertSame($label, \App\Http\Controllers\EventController::timezoneLabel(now($zone)));
+    }
+
+    public function test_see_all_in_agenda_is_a_plain_hash_link()
+    {
+        $this->event();
+
+        $this->as($this->user('Peserta'))->get('/event/index')->assertOk()
+            ->assertSee('<a href="#agenda" class="evc-more" data-tab-target="agenda">Lihat semua di Agenda', false);
+    }
+
+    public function test_detail_dialog_list_only_holds_term_and_definition()
+    {
+        $content = $this->as($this->user('Peserta'))->get('/event/index')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('/<dl class="evc-dialog__body">(.*?)<\/dl>/s', $content, $match));
+        $rows = preg_replace(['/<dt>.*?<\/dt>/s', '/<dd[^>]*><\/dd>/'], '', $match[1]);
+        // Tanpa dt/dd, setiap div baris harus kosong.
+        $this->assertSame(3, preg_match_all('/<div class="evc-dialog__row">\s*<\/div>/', $rows));
+    }
+
+    public function test_calendar_page_has_the_day_list_dialog_for_phones()
+    {
+        $this->event();
+
+        $this->as($this->user('Peserta'))->get('/event/index')->assertOk()
+            ->assertSee('<dialog class="evc-dialog" id="evc-day-dialog" aria-labelledby="evc-day-title">', false)
+            ->assertSee('<ul class="evc-list" id="evc-day-list"></ul>', false)
+            ->assertSee('Ketuk tanggal untuk melihat acaranya.')
+            ->assertDontSee('acara ditandai garis warna');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Landing\LandingStatistics;
 use App\Services\Privacy\PendingRegistrationPurger;
+use App\Services\Storage\DeletedFilePurger;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,6 +19,7 @@ class LandingController extends Controller
         // The daily purge of unfinished registrations piggybacks on page visits
         // (there is no cron). "/" used to be the login page, so keep triggering it here.
         app(PendingRegistrationPurger::class)->scheduleDailyPurge();
+        app(DeletedFilePurger::class)->scheduleDailyPurge();
 
         $statistics = $landingStatistics->get();
 

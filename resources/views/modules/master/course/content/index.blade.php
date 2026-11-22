@@ -3,129 +3,120 @@
 @section('title', 'Daftar Materi')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> Daftar Materi</h2>
+@php
+    $backUrl = !empty($course->course_id) ? url('master/course/'.$course->course_id.'/sub/index') : url('master/course/index');
+@endphp
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            @if (!empty($course->course_id))
+                <li><a href="{{ $backUrl }}">Sub Pembelajaran</a></li>
+            @endif
+            <li>{{ $course->title }}</li>
+            <li aria-current="page">Materi</li>
+        </ol>
+        <h2 class="thm-page-header__title">Daftar Materi</h2>
+        <p class="thm-page-header__subtitle">Materi pembelajaran pada {{ $course->title }}.</p>
     </div>
-    <div class="col-md-12">
-        <div class="card_dash1">
-            <div class="card_dash_left1">
-                <i class="uil uil-database-alt"></i>
-                <h1>Daftar Materi</h1>
-            </div>
-            <div class="card_dash_right1">
-                <button class="create_btn_dash" onclick="window.location.href = '{{ url('master/course/'.$course->id.'/content/create') }}';">Tambah Materi</button>
-                @if (!empty($course->course_id))
-                    <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/'.$course->course_id.'/sub/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
-                @else
-                    <button class="create_btn_dash" style="background: #004282 !important" onclick="window.location.href = '{{ url('master/course/index') }}';"><i class="fa fa-arrow-left"></i> Kembali</button>
-                @endif
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row mt-30">
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 50vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Daftar Materi Pembelajaran {{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                <div class="row">
-                    <div class="col-md-6 mb-2 form-inline">
-                        <label class="my-1 mr-2">Tampilkan Data</label>
-                        <select class="custom-select my-1 mr-sm-2" id="limit" onchange="updateFilter()">
-                            @foreach ($list['limit'] as $limit_val)
-                                <option value="{{ $limit_val }}" {{ ($limit_val == $param['limit']) ? 'selected' : '' }}>{{ $limit_val }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="table-responsive" style="border: none">
-                    <table class="table table-bordered ucp-table earning__table">
-                        <thead>
-                            <tr>
-                                <th class="text-center align-middle" rowspan="2">No</th>
-                                <th class="text-left align-middle">Judul Materi</th>
-                                <th class="text-left align-middle">Deskripsi</th>
-                                <th class="text-center align-middle" rowspan="2">File<br>Materi</th>
-                                <th class="text-center align-middle" rowspan="2">File<br>Size</th>
-                                <th class="text-center align-middle" rowspan="2">File<br>Ext</th>
-                                <th class="text-center align-middle" rowspan="2">Tipe</th>
-                                <th class="text-center align-middle" rowspan="2">Aksi</th>
-                            </tr>
-                            <tr>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Judul Materi" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                                <th class="text-center align-middle">
-                                    <div class="ui left icon input swdh19">
-                                        <input class="prompt srch_explore" autocomplete="off" type="text" placeholder="Deskripsi" name="description" id="description" value="{{ $param['description'] }}" onchange="updateFilter()">															
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($items as $key => $item)
-                                @php
-                                    if (count($item->courseUserContents) > 0) {
-                                        $open = 'Akan menghapus materi ini?<br><br>Materi pada transaksi masing-masing peserta akan ikut terhapus juga!';
-                                    } else {
-                                        $open = 'You won`t be able to revert this!';
-                                    }
-                                @endphp
-                                <tr>
-                                    <td class="text-center align-middle">{{ $items->firstItem() + $key }}</td>
-                                    <td class="text-left align-middle">{{ $item->title }}</td>
-                                    <td class="text-left align-middle">{!! nl2br(e($item->description)) !!}</td>
-                                    <td class="text-center align-middle">
-                                        @if ($item->file)
-                                            <a href="{{ url('master/course/'.$course->id.'/content/file?id='.$item->id) }}" class="btn btn-sm btn-success" target="_blank" rel="noopener"><i class="fa fa-download"></i></a>
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        @if ($item->file_size)
-                                            {{ number_format(getSizeMb($item->file_size), 2) }} MB
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">{{ $item->file_type ? '.'.$item->file_type : '' }}</td>
-                                    <td class="text-center align-middle">
-                                        {{ $item->type }}
-                                        @if ($item->duration_iframe)
-                                            ({{ ($item->duration_iframe / 60) }} Menit)
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <div class="btn-group">
-                                            <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false">
-                                                Opsi
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-right">
-                                                <a class="dropdown-item" href="{{ url('master/course/'.$course->id.'/content/edit?id='.$item->id) }}">Ubah</a>
-                                                {{-- <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('master/course/'.$course->id.'/content/detail?id='.$item->id) }}')">Detail</a> --}}
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="swalDelete('{{ $open }}','{{ getEncryptId($item->id) }}')">Hapus</a>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td class="text-center text-muted" colspan="8">- Data tidak tersedia -</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                {{ $items->appends(request()->query())->links('modules.general.pagination') }}
-            </div>
-        </div>
+    <div class="thm-page-header__actions">
+        <a href="{{ $backUrl }}" class="btn btn-secondary"><i class="uil uil-arrow-left" aria-hidden="true"></i> Kembali</a>
+        <a href="{{ url('master/course/'.$course->id.'/content/create') }}" class="btn btn-primary"><i class="uil uil-plus" aria-hidden="true"></i> Tambah Materi</a>
     </div>
 </div>
-
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-card p-0 thm-table-card thm-table-card--admin">
+    <div class="thm-toolbar">
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="title">Judul</label>
+            <div class="thm-search">
+                <i class="uil uil-search" aria-hidden="true"></i>
+                <input class="form-control" autocomplete="off" type="text" placeholder="Cari judul materi" name="title" id="title" value="{{ $param['title'] }}" onchange="updateFilter()">
+            </div>
+        </div>
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="description">Deskripsi</label>
+            <input class="form-control" autocomplete="off" type="text" placeholder="Cari deskripsi" name="description" id="description" value="{{ $param['description'] }}" onchange="updateFilter()">
+        </div>
+    </div>
+    <div class="table-responsive">
+        @if ($items->isEmpty())
+            <div class="thm-empty">
+                <i class="uil uil-book-open thm-empty__icon" aria-hidden="true"></i>
+                <p class="thm-empty__title">Belum ada materi</p>
+                <p class="thm-empty__text">Materi akan tampil di sini setelah ditambahkan.</p>
+                <a href="{{ url('master/course/'.$course->id.'/content/create') }}" class="btn btn-primary thm-empty__action"><i class="uil uil-plus" aria-hidden="true"></i> Tambah Materi</a>
+            </div>
+        @else
+            <table class="table ucp-table mb-0 thm-stack-table">
+                <thead>
+                    <tr>
+                        <th class="text-center">No</th>
+                        <th>Materi</th>
+                        <th>Tipe</th>
+                        <th class="text-center">File</th>
+                        <th class="text-right">Ukuran</th>
+                        <th class="text-right"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($items as $key => $item)
+                        @php
+                            if (count($item->courseUserContents) > 0) {
+                                $open = 'Akan menghapus materi ini?<br><br>Materi pada transaksi masing-masing peserta akan ikut terhapus juga!';
+                            } else {
+                                $open = 'You won`t be able to revert this!';
+                            }
+                        @endphp
+                        <tr>
+                            <td class="text-center thm-stack-table__hide">{{ $items->firstItem() + $key }}</td>
+                            <td class="thm-cell-wrap" data-label="Materi">
+                                <span class="thm-cell-main__title">{{ $item->title }}</span>
+                                <span class="thm-cell-main__sub">{!! nl2br(e($item->description)) !!}</span>
+                            </td>
+                            <td data-label="Tipe">
+                                <span class="thm-badge thm-badge--info">{{ $item->type }}</span>
+                                @if ($item->duration_iframe)
+                                    <small class="d-block text-muted mt-1">{{ ($item->duration_iframe / 60) }} Menit</small>
+                                @endif
+                            </td>
+                            <td class="text-center" data-label="File">
+                                @if ($item->file)
+                                    <a href="{{ url('master/course/'.$course->id.'/content/file?id='.$item->id) }}" class="btn btn-sm btn-info" target="_blank" rel="noopener" aria-label="Unduh file materi {{ $item->title }}"><i class="uil uil-file-download" aria-hidden="true"></i>{{ $item->file_type ? ' .'.$item->file_type : '' }}</a>
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td class="text-right text-nowrap" data-label="Ukuran">
+                                @if ($item->file_size)
+                                    {{ number_format(getSizeMb($item->file_size), 2) }} MB
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td class="text-right" data-label="Aksi">
+                                <div class="dropdown">
+                                    <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk {{ $item->title }}">
+                                        <i class="uil uil-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item" href="{{ url('master/course/'.$course->id.'/content/edit?id='.$item->id) }}">Ubah</a>
+                                        {{-- <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('master/course/'.$course->id.'/content/detail?id='.$item->id) }}')">Detail</a> --}}
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item thm-danger" href="javascript:void(0);" onclick="swalDelete('{{ $open }}','{{ getEncryptId($item->id) }}')">Hapus</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+    @include('modules.general.pagination_table', ['paginator' => $items, 'noun' => 'materi', 'limits' => $list['limit'], 'limit' => $param['limit']])
+</div>
 @endsection
 
 @section('css')

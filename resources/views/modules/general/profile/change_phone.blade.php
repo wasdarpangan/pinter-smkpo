@@ -3,140 +3,91 @@
 @section('title', 'Ubah Nomor HP')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12">
-        <h2 class="setting-title"><i class="uil uil-cog"></i> Pengaturan</h2>
-        <div class="top_countries mb-2">
-            <div class="setting_tabs">
-                <ul class="nav nav-pills mb-2 mt-2 ml-2" id="pills-tab" role="tablist">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{url('profile/edit')}}">Profil</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active" href="{{url('profile/change_phone')}}">Ubah Nomor HP</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{url('profile/verify_email')}}">Verifikasi Email</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{url('profile/password')}}">Kata Sandi</a>
-                    </li>
-                </ul>
-            </div>
+<div class="dsb mc">
+    <div class="thm-page-header mb-3">
+        <div>
+            <h2 class="thm-page-header__title"><i class="uil uil-cog" aria-hidden="true"></i> Pengaturan Akun</h2>
+            <p class="thm-page-header__subtitle">Ganti nomor WhatsApp dengan verifikasi OTP ke nomor baru.</p>
         </div>
-        <div class="tab-content" style="min-height: 100vh;">
-            <div class="top_countries">
-                <div class="statement_content">
-                    @if (session()->has('success'))
-                        <div class="alert alert-success alert-dismissible fade show text-left" role="alert">
-                            <h3 class="alert-heading mb-1">Sukses!</h3>
-                            {!! session('success') !!}
-                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </div>
-                    @endif
-                    @if (session()->has('warning'))
-                        <div class="alert alert-warning alert-dismissible fade show text-left" role="alert">
-                            <h3 class="alert-heading mb-1">Peringatan!</h3>
-                            {!! session('warning') !!}
-                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </div>
-                    @endif
-                    @if (session()->has('failed'))
-                        <div class="alert alert-danger alert-dismissible fade show text-left" role="alert">
-                            <h3 class="alert-heading mb-1">Gagal!</h3>
-                            {!! session('failed') !!}
-                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
-                        </div>
-                    @endif
+    </div>
+    @include('modules.general.profile._tabs', ['active' => 'change_phone'])
+    <div class="row">@include('layouts.notification')</div>
+    @include('auth.partials.alerts')
 
-                    <h4 class="card-title mb-2">Ubah Nomor WhatsApp</h4>
-                    <p class="text-muted">
-                        Nomor HP hanya dapat diubah setelah Anda memasukkan kata sandi dan memverifikasi
-                        kode OTP yang dikirim ke <b>nomor baru</b>. Nomor lama Anda akan diberi tahu setelah
-                        perubahan berhasil.
-                    </p>
-                    <p class="mb-4">Nomor terdaftar saat ini : <b>{{ $user->phone_number }}</b>
-                        @if ($user->phone_number_verified_at)
-                            <span class="text-success fw-bold">(Terverifikasi)</span>
-                        @else
-                            <span class="text-warning fw-bold">(Belum Terverifikasi)</span>
-                        @endif
-                    </p>
+    @php($pendingPhoneNumber = session('change_phone_pending'))
+    <div class="thm-form mc-narrow">
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Ubah Nomor WhatsApp</h3>
+            <p class="thm-form__desc">
+                Nomor HP hanya dapat diubah setelah Anda memasukkan kata sandi dan memverifikasi
+                kode OTP yang dikirim ke <b>nomor baru</b>. Nomor lama Anda akan diberi tahu setelah
+                perubahan berhasil.
+            </p>
+            <dl class="thm-kv mb-3">
+                <dt>Nomor terdaftar saat ini</dt>
+                <dd><b>{{ $user->phone_number }}</b> @if ($user->phone_number_verified_at)<span class="thm-badge thm-badge--success">Terverifikasi</span>@else<span class="thm-badge thm-badge--warning">Belum Terverifikasi</span>@endif</dd>
+            </dl>
 
-                    @php($pendingPhoneNumber = session('change_phone_pending'))
-
-                    @if (empty($pendingPhoneNumber))
-                        {{ html()->form('POST', url('profile/change_phone/send_otp'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
-                            <div class="row mb-4">
-                                <label class="col-sm-3 col-form-label">Kata Sandi Anda <span class="text-danger">*</span></label>
-                                <div class="col-sm-9">
-                                    <div class="ui search focus">
-                                        <div class="ui left icon input swdh19">
-                                            {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi Anda', 'id' => 'myPasswordOld']) }}
-                                        </div>
-                                        {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row mb-4">
-                                <label class="col-sm-3 col-form-label">Nomor WhatsApp Baru <span class="text-danger">*</span></label>
-                                <div class="col-sm-9">
-                                    <div class="ui search focus">
-                                        <div class="ui left icon input swdh19">
-                                            {{ html()->text('new_phone_number', old('new_phone_number'))->attributes(['class' => $errors->has('new_phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Contoh : 081234567890', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)']) }}
-                                        </div>
-                                        {!! $errors->first('new_phone_number', '<div class="invalid-feedback">:message</div>') !!}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row justify-content-end">
-                                <div class="col-sm-9">
-                                    <div>
-                                        <button type="submit" class="btn btn-danger w-md" id="btn-submit"><i class="fa fa-paper-plane"></i> Kirim Kode OTP ke Nomor Baru</button>
-                                    </div>
-                                </div>
-                            </div>
-                        {{ html()->closeModelForm() }}
-                    @else
-                        <div class="alert alert-info text-left" role="alert">
-                            Kode OTP sudah dikirim ke nomor baru <b>{{ $pendingPhoneNumber }}</b>. Masukkan kode tersebut di bawah ini.
-                        </div>
-                        {{ html()->form('POST', url('profile/change_phone/verify'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
-                            <div class="row mb-4">
-                                <label class="col-sm-3 col-form-label">Kode OTP <span class="text-danger">*</span></label>
-                                <div class="col-sm-9">
-                                    <div class="ui search focus">
-                                        <div class="ui left icon input swdh19">
-                                            {{ html()->text('otp', '')->attributes(['class' => 'prompt srch_explore', 'placeholder' => 'Masukkan kode OTP', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)']) }}
-                                        </div>
-                                        {!! $errors->first('otp', '<div class="invalid-feedback">:message</div>') !!}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row justify-content-end">
-                                <div class="col-sm-9">
-                                    <div>
-                                        <button type="submit" class="btn btn-danger w-md" id="btn-submit"><i class="fa fa-save"></i> Simpan Nomor Baru</button>
-                                    </div>
-                                </div>
-                            </div>
-                        {{ html()->closeModelForm() }}
-                    @endif
+            @if (empty($pendingPhoneNumber))
+                {{ html()->form('POST', url('profile/change_phone/send_otp'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
+                <div class="thm-field">
+                    <label class="thm-field__label" for="myPasswordOld">Kata Sandi Anda <span class="thm-field__req">*</span></label>
+                    <div class="thm-password">
+                        {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Kata Sandi Anda', 'id' => 'myPasswordOld']) }}
+                        <button type="button" class="thm-password__toggle" data-password-toggle="myPasswordOld" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+                    </div>
+                    @error('password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-            </div>
+                    <div class="thm-field">
+                        <label class="thm-field__label" for="new_phone_number">Nomor WhatsApp Baru <span class="thm-field__req">*</span></label>
+                        {{ html()->text('new_phone_number', old('new_phone_number'))->attributes(['class' => $errors->has('new_phone_number') ? 'form-control is-invalid' : 'form-control', 'id' => 'new_phone_number', 'placeholder' => 'Contoh : 081234567890', 'inputmode' => 'numeric', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)']) }}
+                        @error('new_phone_number')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="mc-form-submit">
+                        <button type="submit" class="btn btn-primary" id="btn-submit"><i class="uil uil-message" aria-hidden="true"></i> Kirim Kode OTP ke Nomor Baru</button>
+                    </div>
+                {{ html()->closeModelForm() }}
+            @else
+                <div class="alert alert-info text-left" role="alert">
+                    Kode OTP sudah dikirim ke nomor baru <b>{{ $pendingPhoneNumber }}</b>. Masukkan kode tersebut di bawah ini.
+                </div>
+                {{ html()->form('POST', url('profile/change_phone/verify'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->open() }}
+                    <div class="thm-field">
+                        <label class="thm-field__label" for="otp">Kode OTP <span class="thm-field__req">*</span></label>
+                        {{ html()->text('otp', '')->attributes(['class' => $errors->has('otp') ? 'form-control is-invalid' : 'form-control', 'id' => 'otp', 'placeholder' => 'Masukkan kode OTP', 'inputmode' => 'numeric', 'autocomplete' => 'one-time-code', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)']) }}
+                        @error('otp')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="mc-form-submit">
+                        <button type="submit" class="btn btn-primary" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan Nomor Baru</button>
+                    </div>
+                {{ html()->closeModelForm() }}
+            @endif
         </div>
     </div>
 </div>
 @endsection
 
 @section('css')
+    <link href="{{ asset('css/mycourse.css') }}" rel="stylesheet">
 @endsection
 
 @section('js')
+    <script type="text/javascript">
+        // Show/hide password button next to the field.
+        $('[data-password-toggle]').on('click', function () {
+            var input = document.getElementById($(this).data('password-toggle'));
+            if (!input) { return; }
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            $(this).attr('aria-pressed', show ? 'true' : 'false')
+                .attr('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi')
+                .find('i').toggleClass('uil-eye', !show).toggleClass('uil-eye-slash', show);
+        });
+    </script>
 @endsection

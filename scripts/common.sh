@@ -194,6 +194,24 @@ ensure_storage_directories() {
     done
 }
 
+# Writes REDIS_PASSWORD from .env to .secrets/redis_password (folder 700, file
+# 600, no trailing newline). docker-compose.yml mounts only this file into the
+# Redis container, so Redis never sees the other secrets in .env. Rewritten on
+# every ./build.sh run; an empty file means Redis runs without a password.
+write_redis_password_secret() {
+    local directory="$PROJECT_ROOT/.secrets" value temporary_file
+    value="$(read_env_value REDIS_PASSWORD)"
+    [ "$value" = "null" ] && value=""
+    (
+        umask 077
+        mkdir -p "$directory"
+        chmod 700 "$directory"
+        temporary_file="$(mktemp "$directory/redis_password.XXXXXX")"
+        printf '%s' "$value" > "$temporary_file"
+        mv -f "$temporary_file" "$directory/redis_password"
+    )
+}
+
 # Makes public/storage a relative symlink to storage/app/public.
 # A stale symlink (for example after moving the repository) is replaced;
 # a real directory is never deleted.

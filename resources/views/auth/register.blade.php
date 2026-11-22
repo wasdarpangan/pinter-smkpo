@@ -1,259 +1,174 @@
 @extends('layouts.auth')
 
 @section('title', 'Register')
+@section('auth_split', 'true')
+@section('auth_wide', 'true')
 
 @section('content')
-<div class="col-lg-6 col-md-8">
-    <div class="sign_form" style="text-align: left;">
-        <h2>Selamat Datang di {{ config('app.name') }}</h2>
-        <p>Daftar dan Mulai Belajar!</p>
-        
-        @if (session()->has('success'))
-            <div class="alert alert-success alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Sukses!</h3>
-                {!! session('success') !!}
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        @endif
-        
-        @if (session()->has('failed'))
-            <div class="alert alert-danger alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Gagal!</h3>
-                {!! session('failed') !!}
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        @endif
-
-        @if (session()->has('warning'))
-            <div class="alert alert-warning alert-dismissible fade show text-left" role="alert">
-                <h3 class="alert-heading mb-1">Perhatian!</h3>
-                {!! session('warning') !!}
-                <br><a href="{{ url('login') }}" class="alert-link">Masuk ke halaman Login</a>
-                &middot; <a href="{{ url('password/reset') }}" class="alert-link">Lupa Password</a>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        @endif
-
-        {{ html()->form('POST', url('register'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}
-            <div class="ui search focus mt-15">
-                <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                    {{ html()->select('type', $data['type_regis'], null)->attributes(['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '', 'id' => 'type'])->placeholder('- Pilih Jenis Pendaftaran-') }}
-                    <i class="dropdown icon"></i>
-                    <div class="default text">Pilih Jenis Pendaftaran</div>
-                    <div class="menu" tabindex="-1">
-                        @foreach ($data['type_regis'] as $item)
-                            <div class="item" data-value="{{$item}}">{{$item}}</div>
-                        @endforeach
-                    </div>
-                </div>
-                {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15" id="regis_type_detail" style="display: none;">
-                <div class="ui hj145 dropdown prompt srch_explore @error('type_detail') is-invalid @enderror selection" style="width:100%">
-                    {{ html()->select('type_detail', $data['type_regis_detail'], null)->attributes(['class' => $errors->has('type_detail') ? 'prompt srch_explore is-invalid' : '', 'id' => 'type_detail'])->placeholder('- Pilih Jenis Pelaku Usaha-') }}
-                    <i class="dropdown icon"></i>
-                    <div class="default text">Pilih Jenis Pelaku Usaha</div>
-                    <div class="menu" tabindex="-1">
-                        @foreach ($data['type_regis_detail'] as $item)
-                            <div class="item" data-value="{{$item}}">{{$item}}</div>
-                        @endforeach
-                    </div>
-                </div>
-                {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15" id="nip_pegawas" style="display: none;">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('nip') is-invalid @enderror" maxlength="18" type="text" name="nip" id="nip" placeholder="Masukan NIP Pengawas" 
-                        {{-- @if(ENV('APP_ENV') == 'local')
-                            value="123456789012345678"
-                        @else --}}
-                            value="{{ old('nip') }}"
-                        {{-- @endif --}}
-                        onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
-                    <div class="form-control-counter" id="btn-cek-siasn" data-purpose="form-control-counter" onclick="check_siasn();">
-                        <span class="fa fa-search"></span> SIASN
-                    </div>
-                    <i class="uil uil-user icon icon2"></i>                    
-                </div>
-                {!! $errors->first('nip', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('name') is-invalid @enderror" type="text" name="name" placeholder="Nama Lengkap" 
-                    {{-- @if(ENV('APP_ENV') == 'local')
-                        value="Zoel"
-                    @else --}}
-                        value="{{ old('name') }}"
-                    {{-- @endif --}}
-                    >															
-                    <i class="uil uil-user icon icon2"></i>                    
-                </div>
-                {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('nik') is-invalid @enderror" type="text" maxlength="18" name="nik" placeholder="Nomor Induk Kependudukan (NIK)" 
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="9876543210987654" --}}
-                    {{-- @else --}}
-                        value="{{ old('nik') }}"
-                    {{-- @endif --}}
-                    onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
-                    <i class="uil uil-file icon icon2"></i>                    
-                </div>
-                {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('address') is-invalid @enderror" type="text" name="address" placeholder="Alamat Lengkap" 
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="Dummy Address, 123 Main St" --}}
-                    {{-- @else --}}
-                        value="{{ old('address') }}"
-                    {{-- @endif --}}
-                    >															
-                    <i class="uil uil-location-pin-alt icon icon2"></i>                    
-                </div>
-                {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('email') is-invalid @enderror" type="email" name="email" placeholder="Email Yang Masih Aktif" 
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="katsurito12@gmail.com" --}}
-                    {{-- @else --}}
-                        value="{{ old('email') }}"
-                    {{-- @endif --}}
-                    >															
-                    <i class="uil uil-fast-mail-alt icon icon2"></i>                    
-                </div>
-                {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('phone_number') is-invalid @enderror" maxlength="15" type="text" name="phone_number" id="phone_number" placeholder="Nomor WhatsApp Yang Masih Aktif" 
-                    {{-- @if(ENV('APP_ENV') == 'local')
-                        value="081937405027"
-                    @else --}}
-                        value="{{ old('phone_number') }}"
-                    {{-- @endif --}}
-                    onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">															
-                    <div class="form-control-counter" id="btn-cek-wa" data-purpose="form-control-counter" onclick="check_contact();">
-                        <span class="fa fa-search"></span> Cek Nomor
-                    </div>
-                    <i class="uil uil-whatsapp icon icon2"></i>                    
-                </div>
-                <small class="text-muted">Nomor ini akan digunakan sebagai media notifikasi!</small>
-                {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
-            </div>        
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('company_name') is-invalid @enderror" type="text" name="company_name" placeholder="Nama Perusahaan Anda" 
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="Dummy Company Inc." --}}
-                    {{-- @else --}}
-                        value="{{ old('company_name') }}"
-                    {{-- @endif --}}
-                    >															
-                    <i class="uil uil-building icon icon2"></i>                    
-                </div>
-                {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('position') is-invalid @enderror" type="text" name="position" placeholder="Jabatan Anda" 
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="Dummy Position" --}}
-                    {{-- @else --}}
-                        value="{{ old('position') }}"
-                    {{-- @endif --}}
-                    maxlength="350">															
-                    <i class="uil uil-user-times icon icon2"></i>                    
-                </div>
-                {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input type="file" title="Surat Penugasan" class="prompt srch_explore @error('file_letter_assignment') is-invalid @enderror" name="file_letter_assignment" {!! uploadPolicy()->attributesHtml('register_letter') !!}>
-                    <i class="uil uil-link-h icon icon2"></i>                    
-                </div>
-                <small class="text-muted">Upload <b>Surat Penugasan</b>. {{ uploadPolicy()->hint('register_letter') }}</small>
-                {!! $errors->first('file_letter_assignment', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password') is-invalid @enderror" type="password" name="password" placeholder="Kata Sandi" id="myPassword"
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="Password8!@" --}}
-                    {{-- @endif --}}
-                    >
-                    <i class="uil uil-key-skeleton-alt icon icon2"></i>
-                </div>
-                <small class="text-muted">Kata Sandi minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
-                {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui form mt-2 checkbox_sign">
-                <div class="inline field">
-                    <div class="ui checkbox mncheck">
-                        <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                        <label class="text-muted">Tampilkan Kata Sandi</label>
-                    </div>
-                </div>
-            </div>
-            <div class="ui search focus mt-15">
-                <div class="ui left icon input swdh95">
-                    <input class="prompt srch_explore @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" placeholder="Konfirmasi Kata Sandi (Ketik Ulang Kata Sandi)" id="myPasswordConfirm"
-                    {{-- @if(ENV('APP_ENV') == 'local') --}}
-                        {{-- value="Password8!@" --}}
-                    {{-- @endif --}}
-                    >
-                    <i class="uil uil-key-skeleton-alt icon icon2"></i>
-                </div>
-                {!! $errors->first('password_confirmation', '<div class="invalid-feedback">:message</div>') !!}
-            </div>
-            <div class="ui form mt-2 checkbox_sign">
-                <div class="inline field">
-                    <div class="ui checkbox mncheck">
-                        <input type="checkbox" tabindex="0" class="hidden" id="showPasswordConfirm" onchange="eyePasswordConfirm()">
-                        <label class="text-muted">Tampilkan Konfirmasi Kata Sandi</label>
-                    </div>
-                </div>
-            </div>
-            <div class="mt-15 text-left">
-                <div class="custom-control custom-checkbox">
-                    <input type="checkbox" class="custom-control-input @error('terms') is-invalid @enderror" name="terms" value="1" id="terms" required {{ old('terms') ? 'checked' : '' }}>
-                    <label class="custom-control-label text-muted" for="terms">
-                        Saya telah membaca dan menyetujui
-                        <a href="{{ url('syarat-ketentuan') }}" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a>
-                        serta
-                        <a href="{{ url('kebijakan-privasi') }}" target="_blank" rel="noopener">Kebijakan Privasi</a>
-                        {{ config('app.name') }}, termasuk pemrosesan data pribadi saya sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
-                    </label>
-                </div>
-                @error('terms')
-                    <small class="text-danger" role="alert">{{ $message }}</small>
-                @enderror
-            </div>
-            <div class="ui search focus mt-15">
-                {!! Captcha::display() !!}
-                @error('g-recaptcha-response')
-                    <small class="text-danger" role="alert">{{ $message }}</small>
-                @enderror
-            </div>
-            <div class="ui search focus mt-15">
-                <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Kirim</button>
-            </div>
-        {{ html()->closeModelForm() }}
-        <p class="mb-0 mt-30">Sudah memiliki akun? <a href="{{ url('login') }}">Masuk</a></p>
-    </div>
-    <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>
+<div class="thm-auth__head">
+    <h1 class="thm-auth__title">Daftar</h1>
+    <p class="thm-auth__lead">Buat akun {{ config('app.name') }} dan mulai belajar. Kolom bertanda <span class="thm-field__req">*</span> wajib diisi.</p>
 </div>
+
+@include('auth.partials.alerts', ['warningLinks' => true])
+
+{{ html()->form('POST', url('register'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}
+    <fieldset class="thm-auth__group">
+        <legend class="thm-auth__group-title">Jenis pendaftaran</legend>
+        <div class="thm-field">
+            <label class="thm-field__label" for="type">Jenis pendaftaran <span class="thm-field__req">*</span></label>
+            {{ html()->select('type', $data['type_regis'], null)->attributes(['class' => $errors->has('type') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'type'])->placeholder('Pilih jenis pendaftaran') }}
+            @error('type')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field" id="regis_type_detail" style="display: none;">
+            <label class="thm-field__label" for="type_detail">Jenis pelaku usaha <span class="thm-field__req">*</span></label>
+            {{ html()->select('type_detail', $data['type_regis_detail'], null)->attributes(['class' => $errors->has('type_detail') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'type_detail'])->placeholder('Pilih jenis pelaku usaha') }}
+            @error('type_detail')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field" id="nip_pegawas" style="display: none;">
+            <label class="thm-field__label" for="nip">NIP Pengawas <span class="thm-field__req">*</span></label>
+            <div class="input-group">
+                <input class="form-control @error('nip') is-invalid @enderror" maxlength="18" type="text" inputmode="numeric" name="nip" id="nip" placeholder="18 digit NIP" value="{{ old('nip') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-primary" id="btn-cek-siasn" onclick="check_siasn();"><span class="fa fa-search"></span> SIASN</button>
+                </div>
+            </div>
+            <small class="thm-field__hint">Data pegawai diambil dari SIASN dan dikunci setelah terverifikasi.</small>
+            @error('nip')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+    </fieldset>
+
+    <fieldset class="thm-auth__group">
+        <legend class="thm-auth__group-title">Data diri</legend>
+        <div class="thm-field">
+            <label class="thm-field__label" for="name">Nama lengkap <span class="thm-field__req">*</span></label>
+            <input class="form-control @error('name') is-invalid @enderror" type="text" name="name" id="name" placeholder="Contoh: Rina Kartika" value="{{ old('name') }}" autocomplete="name">
+            @error('name')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field">
+            <label class="thm-field__label" for="nik">NIK <span class="thm-field__req">*</span></label>
+            <input class="form-control @error('nik') is-invalid @enderror" type="text" inputmode="numeric" maxlength="18" name="nik" id="nik" placeholder="Nomor Induk Kependudukan" value="{{ old('nik') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)">
+            @error('nik')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field">
+            <label class="thm-field__label" for="address">Alamat lengkap <span class="thm-field__req">*</span></label>
+            <input class="form-control @error('address') is-invalid @enderror" type="text" name="address" id="address" placeholder="Alamat sesuai domisili" value="{{ old('address') }}" autocomplete="street-address">
+            @error('address')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+    </fieldset>
+
+    <fieldset class="thm-auth__group">
+        <legend class="thm-auth__group-title">Kontak</legend>
+        <div class="thm-field">
+            <label class="thm-field__label" for="email">Email aktif <span class="thm-field__req">*</span></label>
+            <input class="form-control @error('email') is-invalid @enderror" type="email" name="email" id="email" placeholder="Contoh: nama@contoh.go.id" value="{{ old('email') }}" autocomplete="email">
+            @error('email')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field">
+            <label class="thm-field__label" for="phone_number">Nomor WhatsApp aktif <span class="thm-field__req">*</span></label>
+            <div class="input-group">
+                <input class="form-control @error('phone_number') is-invalid @enderror" maxlength="15" type="text" inputmode="numeric" name="phone_number" id="phone_number" placeholder="Contoh: 081234567890" value="{{ old('phone_number') }}" onkeypress="return (event.charCode >= 48 && event.charCode <= 57)" autocomplete="tel">
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-primary" id="btn-cek-wa" onclick="check_contact();"><span class="fa fa-search"></span> Cek Nomor</button>
+                </div>
+            </div>
+            <small class="thm-field__hint">Nomor ini akan digunakan sebagai media notifikasi!</small>
+            @error('phone_number')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+    </fieldset>
+
+    <fieldset class="thm-auth__group">
+        <legend class="thm-auth__group-title">Instansi / perusahaan</legend>
+        <div class="thm-field">
+            <label class="thm-field__label" for="company_name">Nama perusahaan / instansi <span class="thm-field__req">*</span></label>
+            <input class="form-control @error('company_name') is-invalid @enderror" type="text" name="company_name" id="company_name" placeholder="Nama perusahaan Anda" value="{{ old('company_name') }}" autocomplete="organization">
+            @error('company_name')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field">
+            <label class="thm-field__label" for="position">Jabatan <span class="thm-field__req">*</span></label>
+            <input class="form-control @error('position') is-invalid @enderror" type="text" name="position" id="position" placeholder="Jabatan Anda" value="{{ old('position') }}" maxlength="350" autocomplete="organization-title">
+            @error('position')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field">
+            <label class="thm-field__label" for="file_letter_assignment">Surat Penugasan <span class="thm-field__req">*</span></label>
+            <input type="file" class="form-control @error('file_letter_assignment') is-invalid @enderror" name="file_letter_assignment" id="file_letter_assignment" {!! uploadPolicy()->attributesHtml('register_letter') !!}>
+            <small class="thm-field__hint">Upload <b>Surat Penugasan</b>. {{ uploadPolicy()->hint('register_letter') }}</small>
+            @error('file_letter_assignment')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+    </fieldset>
+
+    <fieldset class="thm-auth__group">
+        <legend class="thm-auth__group-title">Kata sandi</legend>
+        <div class="thm-field">
+            <label class="thm-field__label" for="myPassword">Kata sandi <span class="thm-field__req">*</span></label>
+            <div class="thm-password">
+                <input class="form-control @error('password') is-invalid @enderror" type="password" name="password" id="myPassword" placeholder="Kata sandi" autocomplete="new-password">
+                <button type="button" class="thm-password__toggle" data-password-toggle="myPassword" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+            </div>
+            <small class="thm-field__hint">Kata Sandi minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
+            @error('password')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="thm-field">
+            <label class="thm-field__label" for="myPasswordConfirm">Konfirmasi kata sandi <span class="thm-field__req">*</span></label>
+            <div class="thm-password">
+                <input class="form-control @error('password_confirmation') is-invalid @enderror" type="password" name="password_confirmation" id="myPasswordConfirm" placeholder="Ketik ulang kata sandi" autocomplete="new-password">
+                <button type="button" class="thm-password__toggle" data-password-toggle="myPasswordConfirm" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+            </div>
+            @error('password_confirmation')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+    </fieldset>
+
+    <div class="thm-field">
+        <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input @error('terms') is-invalid @enderror" name="terms" value="1" id="terms" required {{ old('terms') ? 'checked' : '' }}>
+            <label class="custom-control-label" for="terms">
+                Saya telah membaca dan menyetujui
+                <a href="{{ url('syarat-ketentuan') }}" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a>
+                serta
+                <a href="{{ url('kebijakan-privasi') }}" target="_blank" rel="noopener">Kebijakan Privasi</a>
+                {{ config('app.name') }}, termasuk pemrosesan data pribadi saya sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
+            </label>
+        </div>
+        @error('terms')
+            <small class="text-danger" role="alert">{{ $message }}</small>
+        @enderror
+    </div>
+    <div class="thm-field">
+        {!! Captcha::display() !!}
+        @error('g-recaptcha-response')
+            <small class="text-danger" role="alert">{{ $message }}</small>
+        @enderror
+    </div>
+    <button class="btn btn-primary btn-block login-btn" type="submit" id="btn-submit">Kirim pendaftaran</button>
+{{ html()->closeModelForm() }}
+
+<p class="thm-auth__alt">Sudah punya akun? <a href="{{ url('login') }}">Masuk</a></p>
 <input type="hidden" id="isNotProduction" value="{{$data['is_not_production']}}">
 @endsection
 
@@ -350,14 +265,8 @@ function check_telegram(number) {
             "_token": "{{ csrf_token() }}",
         },
         success: function(data) {
-            console.log(data);
             if (data.status == 'OK') {
-                swal({
-                    title: "Telegram Valid!",
-                    text: "<b>Bot Telegram : "+data.title+"</b>",
-                    type: "success",
-                    html: true
-                });
+                swal("Telegram Valid!", "Bot Telegram terhubung.", "success");
             } else {
                 swal("Gagal", data.message+" !!", "error");
             }
@@ -415,24 +324,6 @@ function check_siasn() {
                 $('#btn-cek-siasn').prop('disabled', false);
             }
         });
-    }
-}
-
-function eyePassword() {
-    var show = $('#showPassword').prop('checked');
-    if (show) {
-        document.getElementById('myPassword').type = "text";
-    } else {
-        document.getElementById('myPassword').type = "password";
-    }
-}
-
-function eyePasswordConfirm() {
-    var show = $('#showPasswordConfirm').prop('checked');
-    if (show) {
-        document.getElementById('myPasswordConfirm').type = "text";
-    } else {
-        document.getElementById('myPasswordConfirm').type = "password";
     }
 }
 

@@ -40,7 +40,7 @@
                     </div>
                 </div>
                 <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit">Kirim</button>
+                    <button class="btn btn-primary" type="submit" id="btn-submit">Kirim</button>
                 </div>
                 {{ html()->closeModelForm() }}
             </div>

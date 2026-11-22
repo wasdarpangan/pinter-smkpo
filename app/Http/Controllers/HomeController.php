@@ -9,11 +9,15 @@ use Illuminate\Support\Str;
 use App\Models\User;
 use App\Models\Course;
 use App\Models\CourseUser;
+use App\Models\CourseUserComment;
 use App\Models\Visitor;
 use App\Jobs\SendOtpMessage;
 use App\Services\Otp\EmailVerification;
 use App\Services\Otp\OtpSender;
 use App\Services\Otp\OtpService;
+use App\Services\Dashboard\DashboardStatistics;
+use App\Services\Learning\LearningGate;
+use App\Services\Upload\PrivateUploadFile;
 use DB, Storage;
 
 class HomeController extends Controller
@@ -24,84 +28,73 @@ class HomeController extends Controller
         visitor()->visit();
     }
 
-    public function dashboard(Request $request)
+    public function dashboard(Request $request, DashboardStatistics $statistics)
     {
         $data['total_course'] = Course::whereNull('deleted_at')->whereNotNull('published_at')->whereNull('course_id')->count();
         $data['total_certificate'] = CourseUser::whereNull('deleted_at')->whereNotNull('certificate_number')->count();
         $data['total_course_new'] = Course::whereRaw("deleted_at is null and course_id is null and DATE_PART('day', now()::timestamp - created_at::timestamp)<=3")->whereNotNull('published_at')->count();
+        // Same rule as the mycourse/index list: main enrolments only (a "Many" enrolment
+        // also has one course_users row per sub-course), course not deleted. Courses that
+        // were unpublished after enrolment still count: the participant can finish them.
         $data['total_mycourse'] = CourseUser::whereNull('deleted_at')
+                                    ->whereNull('course_user_id')
                                     ->whereHas('course', function ($query) {
-                                        return $query->whereNull('deleted_at')->whereNotNull('published_at');
+                                        return $query->whereNull('deleted_at');
                                     })->where('user_id', session('id'))->count();
-        $data['total_mycourse_new'] = CourseUser::whereRaw("deleted_at is null and user_id=? and DATE_PART('day', now()::timestamp - created_at::timestamp)<=3", [session('id')])
+        $data['total_mycourse_new'] = CourseUser::whereRaw("deleted_at is null and course_user_id is null and user_id=? and DATE_PART('day', now()::timestamp - created_at::timestamp)<=3", [session('id')])
                                     ->whereHas('course', function ($query) {
-                                        return $query->whereNull('deleted_at')->whereNotNull('published_at');
+                                        return $query->whereNull('deleted_at');
                                     })->count();
-        $data['best_people_now'] = CourseUser::whereRaw("deleted_at is null and DATE_PART('day', now()::timestamp - feedback_at::timestamp) = 0")
+        // Same selection as before (feedback given in the period, course published and
+        // not deleted); only the order changed, see bestPeopleOrder().
+        $data['best_people_now'] = $this->bestPeopleOrder(CourseUser::whereRaw("deleted_at is null and DATE_PART('day', now()::timestamp - feedback_at::timestamp) = 0")
                                     ->whereHas('course', function ($query) {
                                         return $query->whereNull('deleted_at')->whereNotNull('published_at');
-                                    })->whereNotNull('feedback_at')->orderBy('score_post','desc')->limit(5)->get();
-        $data['best_people_weekly'] = CourseUser::whereRaw("deleted_at is null and DATE_PART('day', now()::timestamp - feedback_at::timestamp) <=7")
+                                    })->whereNotNull('feedback_at'))->limit(5)->get();
+        $data['best_people_weekly'] = $this->bestPeopleOrder(CourseUser::whereRaw("deleted_at is null and DATE_PART('day', now()::timestamp - feedback_at::timestamp) <=7")
                                     ->whereHas('course', function ($query) {
                                         return $query->whereNull('deleted_at')->whereNotNull('published_at');
-                                    })->whereNotNull('feedback_at')->orderBy('score_post','desc')->limit(5)->get();
-        $data['best_people_month'] = CourseUser::whereRaw("deleted_at is null and to_char(feedback_at,'YYYY-MM')='".date('Y-m')."'")
+                                    })->whereNotNull('feedback_at'))->limit(5)->get();
+        $data['best_people_month'] = $this->bestPeopleOrder(CourseUser::whereRaw("deleted_at is null and to_char(feedback_at,'YYYY-MM') = ?", [date('Y-m')])
                                     ->whereHas('course', function ($query) {
                                         return $query->whereNull('deleted_at')->whereNotNull('published_at');
-                                    })->whereNotNull('feedback_at')->orderBy('score_post','desc')->limit(5)->get();
+                                    })->whereNotNull('feedback_at'))->limit(5)->get();
         // dd(session()->all());
         if(isAdmin()){
-            $year_filter = $request->year ?? 'All';
-            $yearQuery = DB::table('courses')->whereNull('deleted_at')->whereNull('course_id')->whereNotNull('published_at');
-            if ($year_filter !== 'All') {
-                $yearQuery->whereRaw("to_char(created_at,'YYYY') = ?", [$year_filter]);
-            }
-            $year = CourseUser::whereNull('deleted_at')->selectRaw("to_char(created_at,'YYYY') as year")->groupByRaw('to_char(created_at,\'YYYY\')')->orderByRaw('to_char(created_at,\'YYYY\') asc')->pluck('year')->toArray();
+            $year_filter = is_string($request->year) && $request->year !== '' ? $request->year : 'All';
+            // Year filter = creation year of the course; the options come from the same column.
+            $year = $statistics->courseYears();
             $year[] = 'All';
-            $month = listMonth();
-            $data['popular_course'] = DB::table('course_users as cu')
-                        ->join('courses as c', 'c.id', '=', 'cu.course_id')
-                        ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null".($year_filter !== 'All' ? " and to_char(c.created_at,'YYYY') = ?" : ""), $year_filter !== 'All' ? [(string) $year_filter] : [])
-                        ->selectRaw("c.id, c.title, c.description, c.image, r.label as category")
-                        ->groupByRaw("c.id, c.title, c.description, c.image, category")
-                        ->orderBy('c.created_at', 'desc')
-                        ->limit(6)
-                        ->get();
-            $data['user_course'] = DB::table('course_users as cu')
-                        ->join('courses as c', 'c.id', '=', 'cu.course_id')
-                        ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->leftJoin('users as u', 'u.id', '=', 'cu.user_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null")
-                        ->selectRaw("u.id, u.name, u.position,u.profile_photo_path")
-                        ->groupByRaw("u.id, u.name, u.position,u.profile_photo_path")
-                        ->limit(6)
-                        ->get();
-            $data['visit_now'] = DB::table('visits as v')      
-                        ->whereRaw("to_char(v.created_at,'YYYY-MM-DD')='".date('Y-m-d')."' ")                  
-                        ->selectRaw("to_char(v.created_at,'YYYY-MM-DD') as now")
-                        ->groupByRaw('to_char(v.created_at,\'YYYY-MM-DD\')')                   
-                        ->count();
-            $data['visit_month'] = DB::table('visits as v')      
-                        ->whereRaw("to_char(v.created_at,'YYYY-MM')='".date('Y-m')."' ")                  
-                        ->selectRaw("to_char(v.created_at,'YYYY-MM') as now")
-                        ->groupByRaw('to_char(v.created_at,\'YYYY-MM\')')                   
-                        ->count();
-            $data['all_course'] = Course::whereNull('deleted_at')->whereNotNull('published_at')->whereNull('course_id')->get();
-            $data['visit_all'] = $data['visit_all'] = DB::table('visits as v')->count();;
+            // Sorted by number of participants / courses followed (main enrolments only).
+            $data['popular_course'] = $statistics->popularCourses($year_filter, 5);
+            $data['user_course'] = $statistics->popularUsers(5);
+            $data['visit_now'] = DB::table('visits as v')->whereRaw("to_char(v.created_at,'YYYY-MM-DD') = ?", [date('Y-m-d')])->count();
+            $data['visit_month'] = DB::table('visits as v')->whereRaw("to_char(v.created_at,'YYYY-MM') = ?", [date('Y-m')])->count();
+            $data['all_course'] = $statistics->effectivenessCourses($year_filter);
+            $data['visit_all'] = DB::table('visits as v')->count();
 
             $data['total_user'] = User::whereNull('deleted_at')->where('status','Aktif')->count();
 
             return view('dashboard_admin',compact('data','year','year_filter'));
         }else{
+            // Main enrolments only (sub-course rows belong to their parent).
             $data['last_course'] = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null and cu.user_id=?", [session('id')])
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null and cu.course_user_id is null and cu.user_id=?", [session('id')])
                         ->selectRaw("cu.id,c.id as c_id, c.title, c.description, c.image, cu.created_at, r.label as category")
                         ->orderBy('cu.created_at', 'desc')
-                        ->limit(5)
+                        ->limit(3)
                         ->get();
+            // Real progress from course_user_contents.is_done, the same numbers as the learning page.
+            $gate = app(LearningGate::class);
+            $enrolments = CourseUser::with('course')->whereIn('id', $data['last_course']->pluck('id'))->get()->keyBy('id');
+            $data['progress'] = [];
+            foreach ($data['last_course'] as $item) {
+                if ($enrolments->has($item->id)) {
+                    $data['progress'][$item->id] = $gate->progress($enrolments[$item->id]);
+                }
+            }
             $data['new_course'] = DB::table('courses as c')->leftJoin('references as r', 'r.id', '=', 'c.category_id')
                         ->whereRaw("c.deleted_at is null and c.course_id is null and c.published_at is not null")
                         ->selectRaw("c.*, r.label as category")
@@ -109,7 +102,18 @@ class HomeController extends Controller
                         ->limit(3)
                         ->get();
 
-            $data['feeback'] = CourseUser::whereRaw("deleted_at is null and status='Feedback' and user_id=?",[session('id')])->whereNull('feedback_at')->orderBy('updated_at','asc')->first();
+            $data['total_my_certificate'] = CourseUser::whereNull('deleted_at')
+                                    ->where('user_id', session('id'))
+                                    ->whereNotNull('certificate_number')
+                                    ->whereHas('course', function ($query) {
+                                        return $query->whereNull('deleted_at')->whereNotNull('published_at');
+                                    })->count();
+            $data['total_review'] = userCourse(session('id'), 'review');
+            $data['phone_verified'] = User::whereKey(session('id'))->whereNotNull('phone_number_verified_at')->exists();
+
+            $feedbackPending = CourseUser::whereRaw("deleted_at is null and status='Feedback' and user_id=?",[session('id')])->whereNull('feedback_at');
+            $data['feedback_count'] = (clone $feedbackPending)->count();
+            $data['feeback'] = $feedbackPending->orderBy('updated_at','asc')->first();
             
             return view('dashboard',compact('data'));
         }
@@ -121,19 +125,25 @@ class HomeController extends Controller
         switch ($action) {
             case 'index':
                 $user = User::findOrFail(session('id'));
-                // $data['total_mycourse'] = CourseUser::whereNull('deleted_at')->where('user_id', session('id'))->count();
-                $data['total_mycourse'] = DB::table('course_users as cu')
-                        ->join('courses as c', 'c.id', '=', 'cu.course_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?", [session('id')])
-                        ->count();
+                // Main enrolments in not deleted courses (published or not), the same rule as
+                // mycourse/index and "Pembelajaran saya" on the dashboard; the header count is
+                // the number of items in the list.
                 $data['total_mycourse_detail'] = DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->leftJoin('references as r', 'r.id', '=', 'c.category_id')
-                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and c.published_at is not null and cu.user_id=?", [session('id')])
-                        ->selectRaw("cu.id, c.title, c.description, c.image, cu.created_at, r.label as category")
+                        ->whereRaw("cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?", [session('id')])
+                        ->selectRaw("cu.id, c.id as c_id, c.title, c.description, c.image, c.published_at, cu.created_at, r.label as category")
                         ->orderBy('cu.created_at', 'desc')
                         ->get();
+                $data['total_mycourse'] = $data['total_mycourse_detail']->count();
                 $certificates = CourseUser::with(['course'])->whereNull('deleted_at')->where('user_id', session('id'))->where('certificate', true)->orderBy('created_at', 'desc')->get();
+                // Display only (profile cards): the participant's own reviews (feedback given on a
+                // main enrolment) and own comments, both in courses that are not deleted.
+                $activeCourse = fn ($query) => $query->whereNull('deleted_at');
+                $data['total_review'] = CourseUser::whereNull('deleted_at')->whereNull('course_user_id')->where('user_id', session('id'))
+                        ->whereNotNull('feedback')->whereHas('course', $activeCourse)->count();
+                $data['total_comment'] = CourseUserComment::whereNull('deleted_at')->where('user_id', session('id'))
+                        ->whereHas('course', $activeCourse)->count();
                 return view('modules.general.profile.'.$action,compact('user','data','certificates'));
                 break;
 
@@ -172,30 +182,38 @@ class HomeController extends Controller
                 $user->company_name = getTextSanitation($request->company_name);
                 $user->position = getTextSanitation($request->position);
 
-                if ($request->hasFile('profile_photo_path')) {
-                    // Signature, size and script checks are done by the validation rules (AllowedUpload).
+                // The old photo is only deleted once the new file and the user are
+                // saved; on failure the new file is removed and the error is raised as before.
+                $files = app(PrivateUploadFile::class);
+                $newPhotoPath = null;
+                $oldPhotoPath = null;
+                try {
+                    if ($request->hasFile('profile_photo_path')) {
+                        // Signature, size and script checks are done by the validation rules (AllowedUpload).
 
-                    if ($user->profile_photo_path) {
-                        $filepath = 'profile/'.$user->profile_photo_path;
-                        $file_exist = Storage::exists($filepath);
-                        if ($file_exist) {
-                            Storage::delete($filepath);
-                        }  
+                        // Private disk, served by PrivateFileController (login required).
+                        $uploaded = $request->file('profile_photo_path');
+                        $extension = $uploaded->getClientOriginalExtension();
+                        $filename = Str::uuid()->toString().'.'.$extension;
+
+                        $newPhotoPath = $files->storeOrFail(PrivateUploadFile::PROFILE, $uploaded, $filename);
+
+                        $oldPhotoPath = $files->profilePath($user->profile_photo_path);
+                        $user->profile_photo_path = $filename;
                     }
 
-                    $uploaded = $request->file('profile_photo_path');
-                    $extension = $uploaded->getClientOriginalExtension();
-                    $filename = Str::uuid()->toString().'.'.$extension;
-                    $destinationPath = 'profile/'.$filename;
-
-                    Storage::put($destinationPath,file_get_contents($request->file('profile_photo_path')->getRealPath()));
-
-                    $user->profile_photo_path = $filename;
-
-                    session(['profile_photo_path'=>$filename]);
+                    $user->save();
+                } catch (\Throwable $e) {
+                    discardStoredFile($newPhotoPath, [$files, 'delete']);
+                    throw $e;
                 }
 
-                $user->save();
+                if ($newPhotoPath !== null) {
+                    session(['profile_photo_path'=>$user->profile_photo_path]);
+                    if ($oldPhotoPath !== $newPhotoPath) {
+                        discardStoredFile($oldPhotoPath, [$files, 'delete']);
+                    }
+                }
 
                 session(['nip'=>$user->nip]);
                 session(['name'=>$user->name]);
@@ -454,5 +472,18 @@ class HomeController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Leaderboard order: rows with a post-test score first, highest score first.
+     * Rows without a score (PostgreSQL puts NULL first on DESC) come after them.
+     * Equal scores: earliest feedback first, then the row id, so the order is stable.
+     */
+    private function bestPeopleOrder($query)
+    {
+        return $query->orderByRaw('CASE WHEN score_post IS NULL THEN 1 ELSE 0 END')
+                     ->orderBy('score_post', 'desc')
+                     ->orderBy('feedback_at', 'asc')
+                     ->orderBy('id', 'asc');
     }
 }

@@ -33,4 +33,19 @@ return [
     // Public landing page ("/"), per IP. Kept loose because many visitors can
     // share one office network; it only stops a single client hammering the page.
     'landing_per_minute' => (int) env('RATE_LIMIT_LANDING_PER_MINUTE') ?: 120,
+
+    // Login form submit (POST /login), per minute. The first limit applies to one
+    // username (email/No WA) from one IP and stops password guessing on an account;
+    // the second applies to all logins from one IP. Raise the per-IP limit when many
+    // participants log in at the same time from one office network.
+    'login_per_minute' => (int) env('RATE_LIMIT_LOGIN_PER_MINUTE') ?: 5,
+    'login_per_minute_per_ip' => (int) env('RATE_LIMIT_LOGIN_PER_MINUTE_PER_IP') ?: 60,
+
+    // Password confirmation before Super Admin saves or clears the SMTP/WatZap/SIASN
+    // credentials in Pengaturan: failed attempts per account per 15 minutes.
+    'credential_confirm_per_15_minutes' => (int) env('RATE_LIMIT_CREDENTIAL_CONFIRM_PER_15_MINUTES') ?: 5,
+
+    // "Tes koneksi" in Pengaturan -> SIASN (a login attempt to the SIASN gateway),
+    // per Super Admin account per minute.
+    'siasn_connection_test_per_minute' => (int) env('RATE_LIMIT_SIASN_CONNECTION_TEST_PER_MINUTE') ?: 5,
 ];

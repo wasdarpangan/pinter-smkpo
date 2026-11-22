@@ -1,179 +1,139 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Pengguna')
+@section('title', $title.' Pengguna')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-users-alt"></i> Daftar Pengguna</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li><a href="{{ url('management/user/index') }}">Pengguna</a></li>
+            <li aria-current="page">{{ $title }}</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Pengguna</h2>
+        <p class="thm-page-header__subtitle">Lengkapi data akun pengguna aplikasi {{ config('app.name') }}. Isian bertanda <span class="thm-field__req">*</span> wajib diisi.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Pengguna Aplikasi {{ config('app.name') }}</h2>
-            </div>
-            <div class="statement_content">
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap thm-form-wrap--wide">
+    @if ($title == 'Tambah')
+        {{ html()->form('POST', url('management/user/store'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+    @else
+        {{ html()->modelForm($user, 'POST', url('management/user/update'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+        {{ html()->hidden('id', $user->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Akun</h3>
+            <p class="thm-form__desc">Dipakai untuk masuk ke aplikasi dan menerima notifikasi.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="phone_number">Nomor WhatsApp <span class="thm-field__req">*</span></label>
+                    {{ html()->text('phone_number', null)->attributes(['class' => $errors->has('phone_number') ? 'form-control is-invalid' : 'form-control', 'id' => 'phone_number', 'placeholder' => 'Contoh: 081234432567', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)', 'autocomplete' => "off"]) }}
+                    <small class="thm-field__hint">Nomor WhatsApp yang masih aktif, dipakai sebagai media notifikasi. <a href="javascript:void(0);" data-toggle="modal" data-target="#waInformation">Info</a></small>
+                    @error('phone_number')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="email">Email <span class="thm-field__req">*</span></label>
+                    {{ html()->text('email', null)->attributes(['class' => $errors->has('email') ? 'form-control is-invalid' : 'form-control', 'id' => 'email', 'placeholder' => 'Email aktif', 'autocomplete' => "off"]) }}
+                    @error('email')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
                 @if ($title == 'Tambah')
-                    {{ html()->form('POST', url('management/user/store'))->attributes(['id' => 'my-form'])->open() }}
+                    <div class="thm-field">
+                        <label class="thm-field__label" for="myPassword">Kata Sandi <span class="thm-field__req">*</span></label>
+                        <div class="thm-password">
+                            {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Kata Sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
+                            <button type="button" class="thm-password__toggle" data-password-toggle="myPassword" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+                        </div>
+                        <small class="thm-field__hint">Minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial.</small>
+                        @error('password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
                 @else
-                    {{ html()->modelForm($user, 'POST', url('management/user/update'))->attributes(['id' => 'my-form'])->open() }}
-                    {{ html()->hidden('id', $user->id) }}
+                    <div class="thm-field">
+                        <label class="thm-field__label" for="myPassword">Kata Sandi</label>
+                        <div class="thm-password">
+                            {{ html()->password('new_password')->attributes(['class' => $errors->has('new_password') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Kosongi jika tidak ganti kata sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
+                            <button type="button" class="thm-password__toggle" data-password-toggle="myPassword" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
+                        </div>
+                        <small class="thm-field__hint">Kosongkan jika tidak mengganti kata sandi. Minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial.</small>
+                        @error('new_password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
                 @endif
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Nomor WhatsApp <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#waInformation"><i class="fas fa-info-circle"></i></a></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('phone_number', null)->attributes(['class' => $errors->has('phone_number') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor WhatsApp Yang Masih Aktif', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('phone_number', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Email <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('email', null)->attributes(['class' => $errors->has('email') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Email Aktif', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('email', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    @if ($title == 'Tambah')
-                        <div class="col-md-4">
-                            <div class="ui search focus">
-                                <label class="form-label font-weight-bold">Kata Sandi <span class="text-danger">*</span> <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
-                                <div class="ui left icon input swdh19">
-                                    {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kata Sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
-                                </div>
-                                <div class="ui form mt-2 checkbox_sign">
-                                    <div class="inline field">
-                                        <div class="ui checkbox mncheck">
-                                            <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                                            <label class="text-muted">Tampilkan Kata Sandi</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                {!! $errors->first('password', '<div class="invalid-feedback">:message</div>') !!}
-                            </div>                            
-                        </div>
-                    @else
-                        <div class="col-md-4">
-                            <div class="ui search focus">
-                                <label class="form-label font-weight-bold">Kata Sandi <a href="javascript:void(0);" class="ml-2"  data-toggle="modal" data-target="#passwordInformation"><i class="fas fa-info-circle"></i></a></label>
-                                <div class="ui left icon input swdh19">
-                                    {{ html()->password('new_password')->attributes(['class' => $errors->has('new_password') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kosongi jika tidak ganti kata sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
-                                </div>
-                                <div class="ui form mt-2 checkbox_sign">
-                                    <div class="inline field">
-                                        <div class="ui checkbox mncheck">
-                                            <input type="checkbox" tabindex="0" class="hidden" id="showPassword" onchange="eyePassword()">
-                                            <label class="text-muted">Tampilkan Kata Sandi</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                {!! $errors->first('new_password', '<div class="invalid-feedback">:message</div>') !!}
-                            </div>
-                        </div>
-                    @endif
+                <div class="thm-field">
+                    <label class="thm-field__label" for="role">Peran <span class="thm-field__req">*</span></label>
+                    {{ html()->select('role', $list['role'], null)->attributes(['class' => $errors->has('role') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'role'])->placeholder('Pilih peran') }}
+                    @error('role')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Nama Lengkap <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('name', null)->attributes(['class' => $errors->has('name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Lengkap', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('name', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">NIK <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('nik', null)->attributes(['class' => $errors->has('nik') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nomor Induk Kependudukan (NIK)', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('nik', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Peran <span class="text-danger">*</span></label>
-                            <div class="ui hj145 dropdown prompt srch_explore @error('role') is-invalid @enderror selection" style="width:100%">
-                                {{ html()->select('role', $list['role'], null)->attributes(['class' => $errors->has('role') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore'])->placeholder('Choose please..') }}
-                                <i class="dropdown icon"></i>
-                                <div class="default text">Silahkan pilih</div>
-                                <div class="menu" tabindex="-1">
-                                    @foreach ($list['role'] as $key => $item)
-                                        <div class="item" data-value="{{$key}}">{{$item}}</div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            {!! $errors->first('role', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Alamat Lengkap <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('address', null)->attributes(['class' => $errors->has('address') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Alamat Lengkap', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('address', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Tipe Pendaftaran <span class="text-danger">*</span></label>
-                            <div class="ui search focus">
-                                <div class="ui hj145 dropdown prompt srch_explore @error('type') is-invalid @enderror selection" style="width:100%">
-                                    {{ html()->select('type', $list['type_regis'], null)->attributes(['class' => $errors->has('type') ? 'prompt srch_explore is-invalid' : '', 'id' => 'type'])->placeholder('- Pilih Jenis Pendaftaran-') }}
-                                    <i class="dropdown icon"></i>
-                                    <div class="default text">Pilih Jenis Pendaftaran</div>
-                                    <div class="menu" tabindex="-1">
-                                        @foreach ($list['type_regis'] as $item)
-                                            <div class="item" data-value="{{$item}}">{{$item}}</div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                                {!! $errors->first('type', '<div class="invalid-feedback">:message</div>') !!}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Nama Perusahaan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('company_name', null)->attributes(['class' => $errors->has('company_name') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Nama Perusahaan', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('company_name', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Jabatan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('position', null)->attributes(['class' => $errors->has('position') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Jabatan', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('position', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
-                </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>            
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Data diri</h3>
+            <p class="thm-form__desc">Sesuai identitas resmi pengguna.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="name">Nama Lengkap <span class="thm-field__req">*</span></label>
+                    {{ html()->text('name', null)->attributes(['class' => $errors->has('name') ? 'form-control is-invalid' : 'form-control', 'id' => 'name', 'placeholder' => 'Nama Lengkap', 'autocomplete' => "off"]) }}
+                    @error('name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="nik">NIK <span class="thm-field__req">*</span></label>
+                    {{ html()->text('nik', null)->attributes(['class' => $errors->has('nik') ? 'form-control is-invalid' : 'form-control', 'id' => 'nik', 'placeholder' => 'Nomor Induk Kependudukan (NIK)', 'onkeypress' => 'return (event.charCode >= 48 && event.charCode <= 57)', 'autocomplete' => "off"]) }}
+                    @error('nik')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="address">Alamat Lengkap <span class="thm-field__req">*</span></label>
+                    {{ html()->text('address', null)->attributes(['class' => $errors->has('address') ? 'form-control is-invalid' : 'form-control', 'id' => 'address', 'placeholder' => 'Alamat Lengkap', 'autocomplete' => "off"]) }}
+                    @error('address')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Pendaftaran dan instansi</h3>
+            <p class="thm-form__desc">Jenis pendaftaran serta perusahaan atau instansi tempat pengguna bekerja.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="type">Tipe Pendaftaran <span class="thm-field__req">*</span></label>
+                    {{ html()->select('type', $list['type_regis'], null)->attributes(['class' => $errors->has('type') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'type'])->placeholder('Pilih jenis pendaftaran') }}
+                    @error('type')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="company_name">Nama Perusahaan <span class="thm-field__req">*</span></label>
+                    {{ html()->text('company_name', null)->attributes(['class' => $errors->has('company_name') ? 'form-control is-invalid' : 'form-control', 'id' => 'company_name', 'placeholder' => 'Nama Perusahaan', 'autocomplete' => "off"]) }}
+                    @error('company_name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="position">Jabatan <span class="thm-field__req">*</span></label>
+                    {{ html()->text('position', null)->attributes(['class' => $errors->has('position') ? 'form-control is-invalid' : 'form-control', 'id' => 'position', 'placeholder' => 'Jabatan', 'autocomplete' => "off"]) }}
+                    @error('position')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('management/user/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 
 <div class="modal fade" id="passwordInformation" tabindex="-1" aria-labelledby="passwordInformationLabel" aria-hidden="true">
@@ -191,7 +151,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -235,13 +195,15 @@
             });
         });
 
-        function eyePassword() {
-            var show = $('#showPassword').prop('checked');
-            if (show) {
-                document.getElementById('myPassword').type = "text";
-            } else {
-                document.getElementById('myPassword').type = "password";
-            }
-        }
+        // Show/hide password button next to the field.
+        $('[data-password-toggle]').on('click', function () {
+            var input = document.getElementById($(this).data('password-toggle'));
+            if (!input) { return; }
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            $(this).attr('aria-pressed', show ? 'true' : 'false')
+                .attr('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi')
+                .find('i').toggleClass('uil-eye', !show).toggleClass('uil-eye-slash', show);
+        });
     </script>
 @endsection

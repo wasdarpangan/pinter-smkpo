@@ -1,87 +1,78 @@
 @extends('layouts.app')
 
-@section('title', 'Form Verifikasi')
+@section('title', 'Verifikasi Pengguna')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-users-alt"></i> Form Verifikasi</h2>
+@php($tone = ['Aktif' => 'success', 'Pengajuan' => 'warning', 'Ditolak' => 'danger'][$user->status] ?? 'neutral')
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li><a href="{{ url('management/user/index') }}">Pengguna</a></li>
+            <li aria-current="page">Verifikasi</li>
+        </ol>
+        <h2 class="thm-page-header__title">Verifikasi Pengguna</h2>
+        <p class="thm-page-header__subtitle">Periksa data pendaftaran dan dokumen surat penugasan, lalu pilih hasil verifikasi.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form Verifikasi Pengguna Aplikasi {{ config('app.name') }}</h2>
-            </div>
-            <div class="statement_content">
-                {{ html()->form('POST', url('management/user/verification'))->attributes(['id' => 'my-form'])->open() }}
-                {{ html()->hidden('id', $user->id) }}
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Email</span>
-                        <p>{{ $user->email }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Nama Pengguna</span>
-                        <p>{{ $user->name }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">NIK</span>
-                        <p>{{ $user->nik }}</p>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">No WA</span>
-                        <p>{{ $user->phone_number }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Alamat</span>
-                        <p>{{ $user->address }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Perusahaan</span>
-                        <p>{{ $user->company_name }}</p>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Peran</span>
-                        <p>{{ $user->role }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Status</span>
-                        <p>{{ $user->status }}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Waktu Registrasi</span>
-                        <p>{{ $user->created_at ? IndonesianDateTime($user->created_at).' WIB' : '-' }}</p>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Dokumen Surat Penugasan</span>
-                        <p>
-                            @if ($user->file_letter_assignment)
-                                <a href="{{ url('storage/'.$user->file_letter_assignment) }}" class="btn btn-sm btn-success mt-2" target="_blank">Lihat Dokumen</a>
-                            @else
-                                <span class="badge badge-danger mt-2">Tidak ada dokumen</span>
-                            @endif
-                        </p>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label font-weight-bold">Hasil Verifikasi <span class="text-danger">*</span></label>
-                        {{ html()->select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null)->attributes(['class' => 'form-control', 'required'])->placeholder('Choose please..') }}
-                    </div>
-                </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('management/user/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
-                </div>
-                {{ html()->closeModelForm() }}
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap thm-form-wrap--wide">
+    {{ html()->form('POST', url('management/user/verification'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+    {{ html()->hidden('id', $user->id) }}
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Data pendaftaran</h3>
+            <p class="thm-form__desc">Data yang diisi pengguna saat mendaftar di aplikasi {{ config('app.name') }}.</p>
+            <div class="thm-detail-grid mb-3">
+                <dl class="thm-kv">
+                    <dt>Email</dt>
+                    <dd>{{ $user->email }}</dd>
+                    <dt>Nama Pengguna</dt>
+                    <dd>{{ $user->name }}</dd>
+                    <dt>NIK</dt>
+                    <dd>{{ $user->nik }}</dd>
+                    <dt>No WA</dt>
+                    <dd>{{ $user->phone_number }}</dd>
+                    <dt>Alamat</dt>
+                    <dd>{{ $user->address }}</dd>
+                </dl>
+                <dl class="thm-kv">
+                    <dt>Perusahaan</dt>
+                    <dd>{{ $user->company_name }}</dd>
+                    <dt>Peran</dt>
+                    <dd>{{ $user->role }}</dd>
+                    <dt>Status</dt>
+                    <dd>@if ($user->status)<span class="thm-badge thm-badge--{{ $tone }}">{{ $user->status }}</span>@else - @endif</dd>
+                    <dt>Waktu Registrasi</dt>
+                    <dd>{{ $user->created_at ? IndonesianDateTime($user->created_at).' WIB' : '-' }}</dd>
+                    <dt>Surat Penugasan</dt>
+                    <dd>
+                        @if ($user->file_letter_assignment)
+                            <a href="{{ route('file.letter', ['user' => $user->id]) }}" class="btn btn-sm btn-info" target="_blank" rel="noopener"><i class="uil uil-eye" aria-hidden="true"></i> Lihat Dokumen</a>
+                        @else
+                            <span class="thm-badge thm-badge--danger">Tidak ada dokumen</span>
+                        @endif
+                    </dd>
+                </dl>
             </div>
         </div>
-    </div>            
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Hasil verifikasi</h3>
+            <p class="thm-form__desc">Pilih Diterima atau Ditolak sesuai hasil pemeriksaan.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="status">Hasil Verifikasi <span class="thm-field__req">*</span></label>
+                    {{ html()->select('status', ['Ditolak' => 'Ditolak', 'Diterima' => 'Diterima'], null)->attributes(['class' => $errors->has('status') ? 'custom-select is-invalid' : 'custom-select', 'id' => 'status', 'required'])->placeholder('Pilih hasil verifikasi') }}
+                    @error('status')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('management/user/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

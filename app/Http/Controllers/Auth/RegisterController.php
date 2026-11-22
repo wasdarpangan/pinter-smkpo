@@ -18,6 +18,8 @@ use App\Services\Otp\OtpService;
 use App\Services\Privacy\PendingRegistrationPurger;
 use App\Services\Privacy\TermsConsent;
 use App\Services\Privacy\UserDataEraser;
+use App\Services\Siasn\EmployeeLookup;
+use App\Services\Upload\PrivateUploadFile;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Storage, Session;
 
@@ -137,67 +139,21 @@ class RegisterController extends Controller
 
     private function getEmployeeSiasnByNip($nip)
     {
-        try {
-            $auth = authenticateSiasn();
-            if (($auth['status'] ?? null) !== 'OK' || empty($auth['access_token'])) {
-                return [
-                    'status' => 'ERROR',
-                    'message' => 'Gagal melakukan autentikasi ke SIASN.'
-                ];
-            }
-
-            if (!preg_match('/^[0-9]{18}$/', (string) $nip)) {
-                return [
-                    'status' => 'ERROR',
-                    'message' => 'NIP wajib 18 digit angka.'
-                ];
-            }
-
-            $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/employee/'.$nip,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_CONNECTTIMEOUT => config('services.http.connect_timeout'),
-                CURLOPT_TIMEOUT => config('services.http.timeout'),
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'GET',
-                CURLOPT_HTTPHEADER => array(
-                    'Accept: application/json',
-                    'Authorization: Bearer '.$auth['access_token']
-                ),
-            ));
-
-            $response = curl_exec($curl);
-            curl_close($curl);
-
-            $result = json_decode($response, true);
-            $employee = $result['data'] ?? null;
-            if (empty($employee) || !array_key_exists('nip', $employee)) {
-                return [
-                    'status' => 'ERROR',
-                    'message' => 'NIP ('.$nip.') tidak ditemukan pada SIASN.'
-                ];
-            }
-
-            return [
-                'status' => 'OK',
-                'data' => [
-                    'nip' => $employee['nip'] ?? null,
-                    'name' => $employee['namalengkap'] ?? null,
-                    'position' => $employee['jabatan']['nama_jabatan'] ?? null,
-                    'email' => $employee['email'] ?? null,
-                    'work_unit_name' => $employee['satker']['satker_top_nama'] ?? null,
-                ]
-            ];
-        } catch (\Exception $e) {
-            return [
-                'status' => 'ERROR',
-                'message' => 'Gagal mengambil data SIASN.'
-            ];
+        $result = app(EmployeeLookup::class)->find((string) $nip);
+        if ($result['status'] === 'OK') {
+            return $result;
         }
+
+        $messages = [
+            EmployeeLookup::ERROR_AUTH => 'Gagal melakukan autentikasi ke SIASN.',
+            EmployeeLookup::ERROR_INVALID_NIP => 'NIP wajib 18 digit angka.',
+            EmployeeLookup::ERROR_NOT_FOUND => 'NIP ('.$nip.') tidak ditemukan pada SIASN.',
+        ];
+
+        return [
+            'status' => 'ERROR',
+            'message' => $messages[$result['error']] ?? 'Gagal mengambil data SIASN.',
+        ];
     }
 
     /**
@@ -341,14 +297,14 @@ class RegisterController extends Controller
             $extension = $uploaded->getClientOriginalExtension();
 
             $filename = Str::uuid()->toString().'.'.$extension;
-            $destinationPath = 'letter_of_assignment/'.$filename;
 
             $scanFile = scanFileForBackdoors($request->file('file_letter_assignment')->getRealPath());
             if(!empty($scanFile)){
                 return redirect('/register')->with('failed', 'File Surat Penugasan ditolak karena berisi konten yang tidak diizinkan.');
             }
 
-            Storage::put($destinationPath, file_get_contents($request->file('file_letter_assignment')->getRealPath()));
+            // Private disk, only Admin/Super Admin open it (PrivateFileController).
+            $destinationPath = app(PrivateUploadFile::class)->store(PrivateUploadFile::LETTER, $uploaded, $filename);
         } else {
             return back()->with('failed', 'Tidak ada file surat penugasan yang diunggah!')->withInput(getSafeInput($request));
         }

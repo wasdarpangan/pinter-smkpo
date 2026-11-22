@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use App\Models\User;
 use App\Services\Privacy\PendingRegistrationPurger;
+use App\Services\Storage\DeletedFilePurger;
 use App\Services\Privacy\UserDataEraser;
 use Session, DB, Auth;
 
@@ -17,6 +20,7 @@ class LoginController extends Controller
         // $wa = getWhatsapp('081222066089');
         // dd($wa);
         app(PendingRegistrationPurger::class)->scheduleDailyPurge();
+        app(DeletedFilePurger::class)->scheduleDailyPurge();
 
         if (session()->has('id')) {
             return redirect('dashboard');
@@ -30,9 +34,8 @@ class LoginController extends Controller
         $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',
-            // hanya wajib captcha jika production
-            'g-recaptcha-response' => (config('app.env') === 'production') ? 'required|captcha' : '',
-            // 'g-recaptcha-response' => 'required|captcha',
+            // Wajib captcha di production: setiap APP_ENV selain local/development/staging/testing.
+            'g-recaptcha-response' => isProductionEnvironment() ? 'required|captcha' : '',
         ], [
             'required' => 'Wajib diisi!',
             'string' => 'Format tidak valid!',
@@ -52,12 +55,14 @@ class LoginController extends Controller
             app(UserDataEraser::class)->erase($user);
             $user = null;
         }
-        if ($user) {
+        // The password is always checked against a hash, also when there is no
+        // usable account, so the response time does not tell whether it exists.
+        $canLogin = $user && in_array($user->status, ['Aktif', 'Pengajuan'], true) && is_string($user->password) && $user->password !== '';
+        $passwordMatches = Hash::check($request->password, $canLogin ? $user->password : self::dummyPasswordHash());
+        if ($canLogin && $passwordMatches) {
             if ($user->status == 'Aktif') {
-                if (Hash::check($request->password, $user->password)) {
-                    $error = false;
-                }
-            } elseif ($user->status == 'Pengajuan' && Hash::check($request->password, $user->password)) {
+                $error = false;
+            } else {
                 // Registration was never finished (e.g. the session expired while
                 // waiting for the OTP): restore the registration session instead of
                 // locking the participant out.
@@ -70,6 +75,21 @@ class LoginController extends Controller
             return redirect('login')->with('failed', 'Email/No WA dan Password tidak sesuai!')->withInput(getSafeInput($request));
         } else {
             return static::putSessionLogin($user);
+        }
+    }
+
+    /**
+     * A hash of a random password with the current hashing settings, so a login
+     * for an unknown or blocked account costs the same as one for a real account.
+     */
+    private static function dummyPasswordHash(): string
+    {
+        $key = 'login:dummy-password-hash:'.config('hashing.driver').':'.config('hashing.bcrypt.rounds');
+
+        try {
+            return Cache::rememberForever($key, fn () => Hash::make(Str::random(40)));
+        } catch (\Throwable $e) {
+            return Hash::make(Str::random(40));
         }
     }
 
@@ -168,11 +188,14 @@ class LoginController extends Controller
         return redirect('dashboard');
     }
 
+    // POST only (CSRF). A new session id and CSRF token afterwards, so nothing of
+    // the old session can be reused.
     public function logout(Request $request)
     {
         addToLog('Logout Aplikasi');
-        Session::flush();
         Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         return redirect('login');
     }
 }

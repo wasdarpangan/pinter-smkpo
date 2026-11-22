@@ -26,14 +26,34 @@ class ContentFile
     /** Store an uploaded material and return its relative path. */
     public function store(UploadedFile $uploaded): string
     {
-        $extension = strtolower($uploaded->getClientOriginalExtension());
-        $exp = explode('-', Str::uuid()->toString());
-        $filename = pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME);
-        $filename = $exp[0].'-'.Str::slug($filename).'.'.$extension;
-
+        $filename = $this->filename($uploaded);
         $uploaded->storeAs(self::DIRECTORY, $filename, self::PRIVATE_DISK);
 
         return self::DIRECTORY.'/'.$filename;
+    }
+
+    /**
+     * Same as store(), but throws when the file could not be written. Used when
+     * the new file replaces an existing one, so the old file is never deleted
+     * for a new file that does not exist.
+     */
+    public function storeOrFail(UploadedFile $uploaded): string
+    {
+        $filename = $this->filename($uploaded);
+        if ($uploaded->storeAs(self::DIRECTORY, $filename, self::PRIVATE_DISK) === false) {
+            throw new \RuntimeException('File materi gagal disimpan.');
+        }
+
+        return self::DIRECTORY.'/'.$filename;
+    }
+
+    private function filename(UploadedFile $uploaded): string
+    {
+        $extension = strtolower($uploaded->getClientOriginalExtension());
+        $exp = explode('-', Str::uuid()->toString());
+        $filename = pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME);
+
+        return $exp[0].'-'.Str::slug($filename).'.'.$extension;
     }
 
     /** Delete a material file from whichever disk holds it. */

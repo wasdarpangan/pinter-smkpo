@@ -113,6 +113,31 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(config('rate_limit.otp_verify_per_minute'))->by($request->ip());
         });
 
+        // Login form submit: per username + IP and per IP (config/rate_limit.php).
+        // Every attempt counts, successful or not. The username is hashed so no
+        // email or phone number ends up in the cache key.
+        RateLimiter::for('login', function (Request $request) {
+            $username = $request->input('username');
+            $username = is_string($username) ? mb_strtolower(trim($username)) : '';
+            $tooMany = function (Request $request, array $headers) {
+                $seconds = max(1, (int) ($headers['Retry-After'] ?? 60));
+
+                return redirect('login')
+                    ->with('failed', 'Terlalu banyak percobaan login. Silakan coba lagi dalam '.$seconds.' detik.')
+                    ->withInput($request->only('username'))
+                    ->withHeaders($headers);
+            };
+
+            return [
+                Limit::perMinute(config('rate_limit.login_per_minute'))
+                    ->by('login:'.hash('sha256', $username).'|'.$request->ip())
+                    ->response($tooMany),
+                Limit::perMinute(config('rate_limit.login_per_minute_per_ip'))
+                    ->by('login-ip:'.$request->ip())
+                    ->response($tooMany),
+            ];
+        });
+
         // Public landing page: a loose per-IP limit (config/rate_limit.php).
         RateLimiter::for('landing', function (Request $request) {
             return Limit::perMinute(config('rate_limit.landing_per_minute'))->by('landing:'.$request->ip());

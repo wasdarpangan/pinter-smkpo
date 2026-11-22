@@ -2,60 +2,34 @@
     <div class="modal-content">
         <div class="modal-header">
             <h4 class="modal-title" id="exampleModalLabel">Detail Pembelajaran</h4>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
         <div class="modal-body">
-            <div class="new-section-block">
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Urutan</span>
-                        <p>{{ $data->order }}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Judul Pembelajaran</span>
-                        <p>{{ $data->title }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Deskripsi</span>
-                        <p>{!! nl2br(e($data->description)) !!}</p>
-                    </div>
-                    <div class="col-md-4">
-                        <span class="font-weight-bold">Jenis Pembelajaran</span>
-                        <p>{{ $data->type_label }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Image</span>
-                        <p><img src="{{ url('storage/'.$data->image) }}" alt="Thumbnail" height="100"></p>
-                    </div>
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Kategori</span>
-                        <p>{{ $data->category->label }}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <span class="font-weight-bold">Dibuat Oleh</span>
-                        <p>
-                            {{ $data->userCreated->name }}<br>
-                            <small>{{ IndonesianDateTime($data->created_at) }}</small>
-                        </p>
-                    </div>
+            <div class="thm-detail-grid">
+                <dl class="thm-kv">
+                    <dt>Judul Pembelajaran</dt>
+                    <dd>{{ $data->title }}</dd>
+                    <dt>Urutan</dt>
+                    <dd>{{ $data->order }}</dd>
+                    <dt>Jenis Pembelajaran</dt>
+                    <dd>{{ $data->type_label }}</dd>
+                    <dt>Kategori</dt>
+                    <dd>{{ $data->category?->label ?? '-' }}</dd>
+                    <dt>Deskripsi</dt>
+                    <dd>{!! nl2br(e($data->description)) !!}</dd>
+                </dl>
+                <dl class="thm-kv">
+                    <dt>Gambar</dt>
+                    <dd><img src="{{ url('storage/'.$data->image) }}" alt="Gambar sampul {{ $data->title }}" class="rounded" style="max-width: 100%; height: 100px; object-fit: cover;"></dd>
+                    <dt>Dibuat Oleh</dt>
+                    <dd>{{ $data->userCreated?->name ?? '-' }}<small class="d-block text-muted">{{ IndonesianDateTime($data->created_at) }}</small></dd>
                     @if ($data->updated_by)
-                        <div class="col-md-6">
-                            <span class="font-weight-bold">Diperbarui Oleh</span>
-                            <p>
-                                {{ $data->userUpdated->name }}<br>
-                                <small>{{ IndonesianDateTime($data->updated_at) }}</small>
-                            </p>
-                        </div>
+                        <dt>Diperbarui Oleh</dt>
+                        <dd>{{ $data->userUpdated?->name ?? '-' }}<small class="d-block text-muted">{{ IndonesianDateTime($data->updated_at) }}</small></dd>
                     @endif
-                </div>
+                </dl>
             </div>
         </div>
         <div class="modal-footer">

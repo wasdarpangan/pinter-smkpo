@@ -62,7 +62,9 @@ class PdfViewerTest extends TestCase
         $this->get('/pdf?url='.urlencode(url('mycourse/file?cuc_id=x')))
             ->assertOk()
             ->assertSee('btnDownloadPdf: { enabled: false }', false)
-            ->assertSee('btnPrint: { enabled: false }', false);
+            ->assertSee('btnPrint: { enabled: false }', false)
+            ->assertSee('<html lang="id">', false)
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
     }
 
     public function test_urls_of_other_hosts_are_refused()

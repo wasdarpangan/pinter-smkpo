@@ -1,355 +1,193 @@
 @extends('layouts.app')
+{{-- Redesigned page: keep it out of the global theme layer (public/css/theme.css). --}}
+@section('redesigned', 'true')
 
 @section('title', 'Dashboard')
 
+@php
+    $num = fn ($value) => number_format((int) $value, 0, ',', '.');
+    $years = array_values(array_filter($year, fn ($item) => $item !== 'All'));
+    $yearLabel = $year_filter === 'All' ? 'Semua tahun' : 'Dibuat tahun ' . $year_filter;
+    $popularMax = max(1, (int) $data['popular_course']->max('participants'));
+@endphp
+
 @section('content')
-<div class="row">
-    @include('layouts.notification')
-</div>
-<div class="row">
-    <div class="col-lg-12"> 
-        <h2 class="st_title mb-0"><i class="uil uil-apps"></i> Dashboard</h2>
-    </div>    
-</div>
-<div class="row">
-    <div class="col-xl-4 col-lg-6 col-md-6">
-        <div class="card_dash">
-            <div class="card_dash_left">
-                <h5>Total Pembelajaran Tersedia</h5>
-                <h2>{{ $data['total_course'] }}</h2>
-                @if ($data['total_course_new'] > 0)
-                    <span class="crdbg_3">New {{ $data['total_course_new'] }}</span>
-                @endif
-            </div>
-            <div class="card_dash_right">
-                <img src="{{asset('asse/images/dashboard/online-course.svg')}}" alt="">
-            </div>
-        </div>
+    <div class="row">
+        @include('layouts.notification')
     </div>
-    <div class="col-xl-4 col-lg-6 col-md-6">
-        <div class="card_dash">
-            <div class="card_dash_left">
-                <h5>Total Pengguna Aktif</h5>
-                <h2>{{ $data['total_user'] }}</h2>                
-            </div>
-            <div class="card_dash_right">
-                <img src="{{asset('img/icon-smkpo.png')}}" alt="">
-            </div>
-        </div>
-    </div>        
-    <div class="col-xl-4 col-lg-6 col-md-6">
-        <div class="card_dash">
-            <div class="card_dash_left">
-                <h5>Jumlah Sertifikat Terbit</h5>
-                <h2>{{$data['total_certificate']}}</h2>                
-            </div>
-            <div class="card_dash_right">
-                <img src="{{asset('asse/images/cerificate_center/certicon.svg')}}" alt="">
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row">
-    <div class="col-xl-8 col-lg-8 col-md-8" style="min-height: 50vh;">
-        <div class="row mt-30">
-            <div class="col-md-12">
-                <form action="#" id="my-form" method="get" novalidate="novalidate">
-                    <div class="row">
-                        <div class="col-lg-6">
-                            <div class="ui search focus">
-                                <div class="ui hj145 dropdown prompt srch_explore selection" style="width:100%">
-                                    <select class="prompt srch_explore" id="year" name="year">
-                                        <option value="All" {{ ($year_filter == 'All') ? 'selected' : '' }}>Data All</option>
-                                        @foreach ($year as $key => $item)
-                                            <option value="{{ $item }}" {{ ($item == ($year_filter=='All' ? 'All' : $year_filter)) ? 'selected' : '' }}>{{ $item }}</option>
-                                        @endforeach
-                                    </select>
-                                    <i class="dropdown icon"></i>
-                                    <div class="default text">Data All</div>
-                                    <div class="menu" tabindex="-1">
-                                        @foreach ($year as $key => $item)
-                                            <div class="item" data-value="{{$item}}">{{$item}}</div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-2">
-                            <button type="submit" class="btn btn-danger wrn-btn" id="btn-submit"><i class="fa fa-search"></i> Cari</button>
-                        </div>
-                    </div>
+    <div class="row dsb dsb-admin">
+        <div class="col-12">
+            {{-- Header + year filter --}}
+            <div class="dsb-page-head mt-4">
+                <div class="dsb-page-head__text">
+                    <h2 class="dsb-page-head__title">Dashboard</h2>
+                    <p class="dsb-page-head__sub">Ringkasan {{ config('app.name') }}</p>
+                </div>
+                <form action="{{ url('dashboard') }}" method="get" class="dsb-filter" role="search" aria-label="Filter tahun">
+                    <label for="dsb-year" class="dsb-filter__label">Tahun dibuat</label>
+                    <select id="dsb-year" name="year" class="dsb-select">
+                        <option value="All" {{ $year_filter === 'All' ? 'selected' : '' }}>Semua tahun</option>
+                        @foreach ($years as $item)
+                            <option value="{{ $item }}" {{ (string) $item === (string) $year_filter ? 'selected' : '' }}>{{ $item }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="dsb-btn dsb-btn--primary">Terapkan</button>
                 </form>
             </div>
-        </div>
-        <div class="section3125 mt-50">
-            <h4 class="item_title">Pembelajaran Popular</h4>
-            <a href="{{url('course/list')}}" class="see150">See all</a>
-            <div class="la5lo1">
-                <div class="owl-carousel featured_courses owl-theme owl-loaded owl-drag">                 
-                    <div class="owl-stage-outer">
-                        <div class="owl-stage" style="transform: translate3d(-309px, 0px, 0px); transition: all 0.25s ease 0s; width: 2479px;">
-                            @foreach ($data['popular_course'] as $key=>$item)
-                            <div class="owl-item {{$key <= 2 ? 'active' : ''}}" style="width: 289.767px; margin-right: 20px;">
-                                <div class="item">
-                                    <div class="fcrse_1 mb-20">
-                                        <a href="{{ url('course/view?id='.$item->id) }}" class="fcrse_img">
-                                            <img src="{{ url('storage/'.$item->image) }}" alt="">                                            
-                                        </a>
-                                        <div class="fcrse_content">                                            
-                                            <div class="vdtodt">
-                                                <span class="vdt14">{{countCourseUser($item->id)}} Users</span>
-                                                <span class="vdt14">{{countCourseUser($item->id,'review')}} Review</span>
-                                            </div>
-                                            <a href="{{ url('course/view?id='.$item->id) }}" class="crse14s">{{ $item->title }}</a>
-                                            <a href="{{ url('course/view?id='.$item->id) }}" class="crse-cate">{{ $item->category }}</a>                                            
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            @endforeach                                                 
-                        </div>
-                    </div>
-                    <div class="owl-nav">
-                        <button type="button" role="presentation" class="owl-prev"><i class="uil uil-angle-left"></i></button>
-                        <button type="button" role="presentation" class="owl-next"><i class="uil uil-angle-right"></i></button>
-                    </div>
-                    <div class="owl-dots disabled"></div>
+
+            {{-- Summary --}}
+            <div class="dsb-stats mt-3">
+                <div class="dsb-stat">
+                    <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-books"></i></span>
+                    <span class="dsb-stat__label">Pembelajaran tersedia</span>
+                    <span class="dsb-stat__value">{{ $num($data['total_course']) }}</span>
+                    @if ($data['total_course_new'] > 0)
+                        <span class="dsb-stat__delta">+{{ $num($data['total_course_new']) }} baru</span>
+                    @endif
+                </div>
+                <div class="dsb-stat">
+                    <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-users-alt"></i></span>
+                    <span class="dsb-stat__label">Pengguna aktif</span>
+                    <span class="dsb-stat__value">{{ $num($data['total_user']) }}</span>
+                    <span class="dsb-stat__hint">Akun berstatus Aktif</span>
+                </div>
+                <div class="dsb-stat">
+                    <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-award"></i></span>
+                    <span class="dsb-stat__label">Sertifikat terbit</span>
+                    <span class="dsb-stat__value">{{ $num($data['total_certificate']) }}</span>
+                    <span class="dsb-stat__hint">Total sertifikat</span>
+                </div>
+                <div class="dsb-stat">
+                    <span class="dsb-stat__icon" aria-hidden="true"><i class="uil uil-eye"></i></span>
+                    <span class="dsb-stat__label">Pengunjung hari ini</span>
+                    <span class="dsb-stat__value">{{ $num($data['visit_now']) }}</span>
+                    <span class="dsb-stat__hint">Bulan ini {{ $num($data['visit_month']) }}</span>
                 </div>
             </div>
         </div>
-        <div class="section3125 mt-50">
-            <div class="top_countries mt-30">
-                <div class="top_countries_title">
-                    <h2>Tabel Monitoring Efektivitas Pembelajaran {{config('app.name')}}</h2>
-                </div>
-                <div class="statement_content">
-                    <table class="table ucp-table">
-                        <thead class="thead-s">
+
+        <div class="col-xl-8 col-lg-8">
+            {{-- Learning effectiveness --}}
+            <section class="dsb-card mt-4" aria-labelledby="dsb-effect-title">
+                <h3 class="dsb-section__title" id="dsb-effect-title">Efektivitas pembelajaran</h3>
+                <p class="dsb-section__sub">Rata-rata nilai pre-test dan post-test peserta yang sudah selesai, per pembelajaran · {{ $yearLabel }}</p>
+                @if ($data['all_course']->isEmpty())
+                    <div class="dsb-empty">
+                        <i class="uil uil-chart-bar" aria-hidden="true"></i>
+                        @if ($year_filter === 'All')
+                            <p><strong>Belum ada pembelajaran yang diterbitkan.</strong><br>Data efektivitas akan tampil setelah ada pembelajaran terbit.</p>
+                        @else
+                            <p><strong>Tidak ada pembelajaran terbit yang dibuat tahun {{ $year_filter }}.</strong><br>Pilih tahun lain atau "Semua tahun".</p>
+                        @endif
+                    </div>
+                @else
+                    <ul class="dsb-legend" aria-label="Keterangan grafik">
+                        <li><span class="dsb-legend__swatch dsb-legend__swatch--pre"></span>Pre-test</li>
+                        <li><span class="dsb-legend__swatch dsb-legend__swatch--post"></span>Post-test</li>
+                    </ul>
+                    <table class="dsb-table">
+                        <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Judul</th>
-                                <th class="text-center">Jumlah Akses</th>
-                                <th class="text-center">
-                                    Grafik<br>
-                                    <span class="badge badge-success">Rata-rata nilai pre-test</span>
-                                    <span class="badge badge-warning">Rata-rata nilai post-test</span>
-                                </th>
-                                <th>Peningkatan Pemahaman</th>
-                            </tr>                
+                                <th scope="col" class="dsb-table__no">#</th>
+                                <th scope="col">Pembelajaran</th>
+                                <th scope="col" class="dsb-table__num">Peserta terdaftar</th>
+                                <th scope="col" class="dsb-table__score">Nilai rata-rata</th>
+                                <th scope="col">Peningkatan</th>
+                            </tr>
                         </thead>
                         <tbody>
-                            @foreach ($data['all_course'] as $key=>$item)
-                                @php
-                                    $total = sumTotalLearnByGroupUser($item->id,'total');
-                                    $pre = ceil(sumTotalLearnByGroupUser($item->id,'avgpre'));
-                                    $post = ceil(sumTotalLearnByGroupUser($item->id,'avgpost'));
-                                    $peningkatan = ceil(sumTotalLearnByGroupUser($item->id,'peningkatan'));
-                                @endphp
-                                <tr>
-                                    <td>{{$key+1}}</td>
-                                    <td>{{$item->title}}</td>
-                                    <td class="text-center">{{countCourseUser($item->id,'course')}}</td>
-                                    <td>
-                                        @if (!empty($total))
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-striped progress-bar-animated progress-bar-success" role="progressbar" style="width: {{ $pre }}%;background-color:#28a745 !important;" aria-valuenow="{{ $pre }}" aria-valuemin="0" aria-valuemax="100">{{ $pre }}</div>
-                                            <div class="progress-bar progress-bar-striped progress-bar-animated progress-bar-warning" role="progressbar" style="width: {{ $post }}%;background-color:#ffc107 !important;" aria-valuenow="{{ $post }}" aria-valuemin="0" aria-valuemax="100">{{ $post }}</div>
-                                        </div>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @php
-                                            if($post == $pre){
-                                                echo '<i class="uil uil-arrows-h fa-2x" style="color: black"></i>';
-                                            }else if($post > $pre){
-                                                echo '<i class="fa fa-arrow-up fa-2x" style="color: limegreen"></i> Naik '.$peningkatan.' Point';
-                                            }else{
-                                                echo '<i class="fa fa-arrow-down fa-2x" style="color: indianred"></i> Turun '.abs($peningkatan).' Point';
-                                            }
-                                        @endphp
-                                    </td>
-                                </tr>
+                            @foreach ($data['all_course'] as $key => $item)
+                                @include('partials.dashboard.effectiveness_row', [
+                                    'no' => $key + 1,
+                                    'title' => $item->title,
+                                    'participants' => countCourseUser($item->id, 'course'),
+                                    'effectiveness' => learningEffectiveness($item->id),
+                                ])
                             @endforeach
                         </tbody>
                     </table>
-                </div>
-            </div>            
-        </div>
-        <div class="section3125 mt-50">
-            <h4 class="item_title">Pengguna Populer</h4>
-            <div class="la5lo1">
-                <div class="owl-carousel featured_courses owl-theme owl-loaded owl-drag">                 
-                    <div class="owl-stage-outer">
-                        <div class="owl-stage" style="transform: translate3d(-309px, 0px, 0px); transition: all 0.25s ease 0s; width: 2479px;">
-                            @foreach ($data['user_course'] as $key=>$item)
-                            <div class="owl-item {{$key <= 2 ? 'active' : ''}}" style="width: 289.767px; margin-right: 20px;">
-                                <div class="item">
-                                    <div class="fcrse_1 mb-20">
-                                        <div class="tutor_img">
-                                            <a href="javascript:void(0)"><img src="{{getProfilePhotoPath($item)}}" alt=""></a>											
-                                        </div>
-                                        <div class="tutor_content_dt">
-                                            <div class="tutor150">
-                                                <a href="javascript:void(0)" class="tutor_name">{{$item->name}}</a>
-                                                <div class="mef78" title="Verify">
-                                                    <i class="uil uil-check-circle"></i>
-                                                </div>
-                                            </div>
-                                            <div class="tutor_cate">{{$item->position ? $item->position : '-'}}</div>                                            
-                                            <div class="tut1250">
-                                                <span class="vdt15">{{userCourse($item->id,'review')}} Review</span>
-                                                <span class="vdt15">{{userCourse($item->id,'course')}} Pelatihan</span>
-                                            </div>
-                                        </div>
-                                    </div>
+                    @include('partials.dashboard.effectiveness_note')
+                @endif
+            </section>
+
+            {{-- Popular users --}}
+            <section class="dsb-card mt-4" aria-labelledby="dsb-users-title">
+                <h3 class="dsb-section__title" id="dsb-users-title">Pengguna populer</h3>
+                <p class="dsb-section__sub">Pengguna dengan pembelajaran terbanyak yang diikuti (5 teratas).</p>
+                @if ($data['user_course']->isEmpty())
+                    <div class="dsb-empty dsb-empty--compact">
+                        <i class="uil uil-users-alt" aria-hidden="true"></i>
+                        <p>Belum ada pengguna yang mengikuti pembelajaran.</p>
+                    </div>
+                @else
+                    <ol class="dsb-rank">
+                        @foreach ($data['user_course'] as $key => $item)
+                            <li class="dsb-rank__item">
+                                <span class="dsb-rank__no">{{ $key + 1 }}</span>
+                                <img class="dsb-rank__avatar" src="{{ getProfilePhotoPath($item) }}" alt="" loading="lazy">
+                                <div class="dsb-rank__body">
+                                    <div class="dsb-rank__name">{{ $item->name }}</div>
+                                    <div class="dsb-rank__meta">{{ $item->position ?: '-' }}</div>
                                 </div>
-                            </div>
-                            @endforeach                                                 
-                        </div>
-                    </div>
-                    <div class="owl-nav">
-                        <button type="button" role="presentation" class="owl-prev"><i class="uil uil-angle-left"></i></button>
-                        <button type="button" role="presentation" class="owl-next"><i class="uil uil-angle-right"></i></button>
-                    </div>
-                    <div class="owl-dots disabled"></div>
+                                <div class="dsb-rank__stat">
+                                    <strong>{{ $num($item->courses) }}</strong> pembelajaran
+                                    <span>{{ $num($item->reviews) }} ulasan</span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+            </section>
+        </div>
+
+        <div class="col-xl-4 col-lg-4">
+            {{-- Visitors --}}
+            <section class="dsb-card mt-4" aria-labelledby="dsb-visit-title">
+                <h3 class="dsb-section__title" id="dsb-visit-title">Pengunjung</h3>
+                <p class="dsb-section__sub">Statistik kunjungan {{ config('app.name') }}</p>
+                <dl class="dsb-kv">
+                    <div><dt>Hari ini</dt><dd>{{ $num($data['visit_now']) }}</dd></div>
+                    <div><dt>Bulan ini</dt><dd>{{ $num($data['visit_month']) }}</dd></div>
+                    <div><dt>Total</dt><dd>{{ $num($data['visit_all']) }}</dd></div>
+                </dl>
+            </section>
+
+            {{-- Popular courses --}}
+            <section class="dsb-card mt-4" aria-labelledby="dsb-popular-title">
+                <div class="dsb-section__head mb-0">
+                    <h3 class="dsb-section__title" id="dsb-popular-title">Pembelajaran populer</h3>
+                    <a href="{{ url('course/list') }}" class="dsb-link">Lihat semua</a>
                 </div>
-            </div>
+                <p class="dsb-section__sub">Jumlah peserta (5 teratas) · {{ $yearLabel }}</p>
+                @if ($data['popular_course']->isEmpty())
+                    <div class="dsb-empty dsb-empty--compact">
+                        <i class="uil uil-chart-bar" aria-hidden="true"></i>
+                        <p>{{ $year_filter === 'All' ? 'Belum ada peserta pada pembelajaran mana pun.' : 'Belum ada peserta pada pembelajaran yang dibuat tahun ' . $year_filter . '.' }}</p>
+                    </div>
+                @else
+                    <ol class="dsb-hbars">
+                        @foreach ($data['popular_course'] as $key => $item)
+                            <li class="dsb-hbars__item">
+                                <div class="dsb-hbars__head">
+                                    <a href="{{ url('course/view?id=' . $item->id) }}" class="dsb-hbars__title">{{ $item->title }}</a>
+                                    <span class="dsb-hbars__value">{{ $num($item->participants) }} peserta</span>
+                                </div>
+                                <span class="dsb-hbars__track" aria-hidden="true"><span class="dsb-hbars__bar {{ $key === 0 ? 'dsb-hbars__bar--top' : '' }}" style="width: {{ round($item->participants / $popularMax * 100, 1) }}%"></span></span>
+                                @if ($item->category)
+                                    <span class="dsb-hbars__meta">{{ $item->category }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+            </section>
+
+            {{-- Leaderboard (same component as the participant dashboard) --}}
+            @include('partials.dashboard.leaderboard_card')
         </div>
     </div>
-    <div class="col-xl-4 col-lg-4 col-md-4">
-        <div class="fcrse_3 mt-30">
-            <div class="cater_ttle">
-                <h4><i class="fa fa-trophy" style="color: gold"></i> Peserta Terbaik {{ config('app.name') }} <i class="fa fa-trophy" style="color: gold"></i></h4>
-            </div>
-            <div class="live_text">    
-                <div class="my_courses_tabs" style="margin-top:0px !important;">
-                    <ul class="nav nav-pills my_crse_nav_trohpy" id="pills-tab" role="tablist">
-                        <li class="nav-item">
-                            <a class="nav-link active" id="pills-my-courses-tab" data-toggle="pill" href="#pills-my-courses" role="tab" aria-controls="pills-my-courses" aria-selected="true">Hari Ini</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" id="pills-my-purchases-tab" data-toggle="pill" href="#pills-my-purchases" role="tab" aria-controls="pills-my-purchases" aria-selected="false">Minggu Ini</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" id="pills-upcoming-courses-tab" data-toggle="pill" href="#pills-upcoming-courses" role="tab" aria-controls="pills-upcoming-courses" aria-selected="false">Bulan Ini</a>
-                        </li>                    
-                    </ul>   
-                    <div class="tab-content" id="pills-tabContent">
-                        <div class="tab-pane fade show active" id="pills-my-courses" role="tabpanel">
-                            <ul class="allcate15 mt-2">
-                                @foreach ($data['best_people_now'] as $key=>$item)
-                                <li>
-                                    <div class="ct_item">
-                                        <div class="profile_link">
-                                            <img src="{{ getProfilePhotoPath($item->user) }}" alt="">
-                                            <div class="pd_content">
-                                                <div class="rhte85">
-                                                    <h6>{{ $item->user->name }}</h6>
-                                                </div>
-                                                <div class="rhte85">
-                                                    {{ $item->user->position }}
-                                                </div>
-                                                <span>{{ $item->course->title }}</span>
-                                            </div>							
-                                        </div>
-                                    
-                                    </div>
-                                </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <div class="tab-pane fade show" id="pills-my-purchases" role="tabpanel">
-                            <ul class="allcate15 mt-2">
-                                @foreach ($data['best_people_weekly'] as $key=>$item)
-                                <li>
-                                    <div class="ct_item">
-                                        <div class="profile_link">
-                                            <img src="{{ getProfilePhotoPath($item->user) }}" alt="">
-                                            <div class="pd_content">
-                                                <div class="rhte85">
-                                                    <h6>{{ $item->user->name }}</h6>
-                                                </div>
-                                                <div class="rhte85">
-                                                    {{ $item->user->position }}
-                                                </div>
-                                                <span>{{ $item->course->title }}</span>
-                                            </div>							
-                                        </div>
-                                    
-                                    </div>
-                                </li>
-                                @endforeach                             
-                            </ul>
-                        </div>
-                        <div class="tab-pane fade show" id="pills-upcoming-courses" role="tabpanel">
-                            <ul class="allcate15 mt-2">
-                                @foreach ($data['best_people_month'] as $key=>$item)
-                                <li>
-                                    <div class="ct_item">
-                                        <div class="profile_link">
-                                            <img src="{{ getProfilePhotoPath($item->user) }}" alt="">
-                                            <div class="pd_content">
-                                                <div class="rhte85">
-                                                    <h6>{{ $item->user->name }}</h6>
-                                                </div>
-                                                <div class="rhte85">
-                                                    {{ $item->user->position }}
-                                                </div>
-                                                <span>{{ $item->course->title }}</span>
-                                            </div>							
-                                        </div>
-                                    
-                                    </div>
-                                </li>
-                                @endforeach                           
-                            </ul>
-                        </div>    
-                    </div>  
-                </div>                                         
-            </div>
-        </div>
-        <div class="get1452">
-            <h4>Statistik Pengunjung {{ config('app.name') }}</h4>
-            <p>
-                <div class="mb-1 text-white" style="font-size: 16px;">Hari Ini : {{$data['visit_now']}}</div>
-                <div class="mb-1 text-white" style="font-size: 16px;">Bulan Ini : {{$data['visit_month']}}</div>
-                <div class="mb-1 text-white" style="font-size: 16px;">Total : {{$data['visit_all']}}</div>
-            </p>
-        </div>
-    </div>
-</div>
 @endsection
 
 @section('css')
-
-@endsection
-
-@section('js')
-    <script>
-        $('.featured_courses').owlCarousel({
-            items:10,
-            loop:false,
-            margin:20,
-            nav:true,
-            dots:false,
-            navText: ["<i class='uil uil-angle-left'></i>", "<i class='uil uil-angle-right'></i>"],
-            responsive:{
-                0:{
-                    items:1
-                },
-                600:{
-                    items:2
-                },
-                1000:{
-                    items:1
-                },
-                1200:{
-                    items:2
-                },
-                1400:{
-                    items:3
-                }
-            }
-        });
-    </script>
+    <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
 @endsection

@@ -2,57 +2,44 @@
 use App\Models\LogActivity as LogActivityModel;
 use App\Models\CourseUser;
 use App\Models\Apps;
+use App\Services\Settings\AppCredentials;
+use App\Services\Siasn\SiasnGateway;
 
 
 function getConfApps() {
     return Apps::first();
 }
 
+/**
+ * Base URL of the SIASN set in use (Pengaturan -> SIASN or env), ending with "/".
+ * Same resolver as the login, see AppCredentials::siasn().
+ */
 function getUrlEndPoinSiasn(){
-    return rtrim(config('siasn.base_url') ?? '', '/') . '/';
+    return SiasnGateway::endpoint(app(AppCredentials::class)->siasn()['base_url']);
 }
 
 /**
  * Logs in to the SIASN gateway with the application's service account.
  * Used by the registration NIP lookup (ApiController) and the server-side
- * re-check on submit (RegisterController).
+ * re-check on submit (RegisterController), through EmployeeLookup.
  *
- * Credentials travel in the JSON request body, never in the URL, so they do not
- * end up in web server, proxy or gateway access logs. Redirects are not followed
- * so the body (with the password) is never re-sent to another host.
+ * The credential set comes from AppCredentials::siasn() unless one is given.
+ * HTTPS only, redirects are not followed, credentials travel in the JSON body
+ * (see SiasnGateway).
  *
- * @return array|null Decoded response (status, access_token) or null when unreachable.
+ * @param array|null $credentials result of AppCredentials::siasn(); the active set when omitted
+ * @return array|null ['status' => 'OK', 'access_token' => ...] on success,
+ *                    ['status' => 'ERROR'] when refused, null when not sent or unreachable.
  */
-function authenticateSiasn() {
-    $curl = curl_init();
-    curl_setopt_array($curl, array(
-        CURLOPT_URL => getUrlEndPoinSiasn().'gateway/api/v2/auth/login',
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_ENCODING => '',
-        CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT => 30,
-        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-        CURLOPT_CUSTOMREQUEST => 'POST',
-        CURLOPT_POSTFIELDS => json_encode([
-            'username' => config('siasn.username'),
-            'password' => config('siasn.password'),
-        ]),
-        CURLOPT_HTTPHEADER => array(
-            'Accept: application/json',
-            'Content-Type: application/json',
-        ),
-    ));
+function authenticateSiasn(?array $credentials = null) {
+    $credentials = $credentials ?? app(AppCredentials::class)->siasn();
+    $login = app(SiasnGateway::class)->login($credentials);
 
-    $response = curl_exec($curl);
-    curl_close($curl);
-
-    if ($response === false) {
-        return null;
+    if ($login['result'] === SiasnGateway::RESULT_OK) {
+        return ['status' => 'OK', 'access_token' => $login['token']];
     }
 
-    return json_decode($response, true);
+    return $login['result'] === SiasnGateway::RESULT_REJECTED ? ['status' => 'ERROR'] : null;
 }
 
 function getDeviceIdWhatsapp() {
@@ -270,23 +257,52 @@ function nameSecret($full_name) {
     return $result;
 }
 
+/**
+ * Learning effectiveness of one course, from its finished enrolments that are
+ * not deleted. One query, all values bound.
+ *
+ * - total: every finished participant, with or without a score;
+ * - avg_pre / avg_post: average of the scores that are filled in (a 0 counts),
+ *   null when nobody has that score;
+ * - enhancement: paired average avg(score_post - score_pre), only over the
+ *   participants that have both scores, null when nobody has both;
+ * - paired: number of participants that have both scores.
+ */
+function learningEffectiveness($id): array
+{
+    // DB::raw() can no longer be passed to DB::select() since Laravel 10, and
+    // the id must never be concatenated into the SQL.
+    $row = DB::selectOne("select count( * ) as total, avg( score_pre ) as avg_pre, avg( score_post ) as avg_post,
+            avg( score_post - score_pre ) as enhancement, count( score_post - score_pre ) as paired
+            from course_users where deleted_at is null and status='Selesai' and course_id=?", [(string) $id]);
+
+    // PostgreSQL may hand numbers over as strings ("0.0000"): only null means "no value".
+    $number = fn ($value) => $value === null ? null : (float) $value;
+
+    return [
+        'total' => (int) ($row->total ?? 0),
+        'avg_pre' => $number($row->avg_pre ?? null),
+        'avg_post' => $number($row->avg_post ?? null),
+        'enhancement' => $number($row->enhancement ?? null),
+        'paired' => (int) ($row->paired ?? 0),
+    ];
+}
+
 function sumTotalLearnByGroupUser($id,$type,$year = null){
-    // Bound parameter: DB::raw() can no longer be passed to DB::select() since
-    // Laravel 10, and the id must never be concatenated into the SQL.
-    $model = DB::select(" select *,(avg_post-avg_pre) as enhancement from (
-            select count( * ) as total,sum( score_pre ) as pre,sum( score_pre ) / count( * ) as avg_pre,sum( score_post ) as post,sum( score_post ) / count( * ) as avg_post 
-            from course_users where status='Selesai' and course_id=?
-            group by course_id
-            )t", [(string) $id]);
+    // Kept for existing callers; see learningEffectiveness() for the formulas.
+    // A missing average or enhancement is null, never 0.
+    $effectiveness = learningEffectiveness($id);
 
     if($type == 'total'){
-        return !empty($model[0]->total) ? $model[0]->total : '';
+        return $effectiveness['total'] > 0 ? $effectiveness['total'] : '';
     }else if($type == 'avgpre'){
-        return !empty($model[0]->avg_pre) ? $model[0]->avg_pre : 0;
+        return $effectiveness['avg_pre'];
     }else if($type == 'avgpost'){
-        return !empty($model[0]->avg_post) ? $model[0]->avg_post : 0;
+        return $effectiveness['avg_post'];
     }else if($type == 'peningkatan'){
-        return !empty($model[0]->enhancement) ? $model[0]->enhancement : 0;
+        return $effectiveness['enhancement'];
+    }else if($type == 'paired'){
+        return $effectiveness['paired'];
     }else{
         return '';
     }

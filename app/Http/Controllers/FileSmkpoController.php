@@ -3,37 +3,49 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use App\Models\Sharing;
+use App\Services\Sharing\InformationLibrary;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\HeaderUtils;
-use DB;
 
 class FileSmkpoController extends Controller
 {
 
-    public function index()
+    public function index(Request $request)
     {
-        //$data = Sharing::whereNull('deleted_at')->whereNotNull('file')->orderBy('created_at','asc')->get();
-        $data = Sharing::whereNull('deleted_at')->whereNull('parent_id')->get();
+        $library = InformationLibrary::load();
+        $filters = InformationLibrary::filters($request);
+        $searching = InformationLibrary::isSearching($filters);
 
-        return view('file_sharing',compact('data'));
+        return view('file_sharing', [
+            'filters' => $filters,
+            'searching' => $searching,
+            'stats' => $library->stats(),
+            'listing' => $library->listing(null, $filters),
+            'latest' => $searching ? [] : $library->latest(),
+        ]);
     }
 
     public function view(Request $request){
-        if (!Str::isUuid($request->id)) {
+        if (!is_string($request->id) || !Str::isUuid($request->id)) {
             abort(404);
         }
-        $data = Sharing::where('id',$request->id)->whereNull('deleted_at')->first();
-        if(empty($data)){
+        $library = InformationLibrary::load();
+        // Folders only; a folder below a deleted folder is not shown either.
+        $folder = $library->folder($request->id);
+        if ($folder === null) {
             abort(404);
         }
-        
-        $folder = Sharing::whereNull('deleted_at')->where('parent_id',$data->id)->whereRaw('file is null')->get();
-        $file = Sharing::whereNull('deleted_at')->where('parent_id',$data->id)->whereRaw('file is not null')->get();
+        $filters = InformationLibrary::filters($request);
 
-        return view('view_sharing',compact('data','folder','file'));
+        return view('view_sharing', [
+            'folder' => $folder,
+            'breadcrumb' => $library->breadcrumb($folder),
+            'filters' => $filters,
+            'searching' => InformationLibrary::isSearching($filters),
+            'listing' => $library->listing($folder, $filters),
+        ]);
     }
 
     public function download(Request $request){
@@ -68,7 +80,10 @@ class FileSmkpoController extends Controller
         ]);
     }
 
-    /** Active file entry (not a folder); anything else is "not found". */
+    /**
+     * Active file entry (not a folder) that is shown on the Pusat Informasi page:
+     * a file below a deleted folder is "not found" too, same rule as the page.
+     */
     private function sharedFile($id): Sharing
     {
         if (!is_string($id) || !Str::isUuid($id)) {
@@ -76,6 +91,9 @@ class FileSmkpoController extends Controller
         }
         $data = Sharing::where('id', $id)->whereNull('deleted_at')->first();
         if (empty($data) || empty($data->file)) {
+            abort(404);
+        }
+        if (InformationLibrary::load()->document($data->id) === null) {
             abort(404);
         }
 

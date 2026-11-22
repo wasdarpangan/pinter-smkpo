@@ -1,6 +1,7 @@
 @extends('legal._document')
 
 @section('title', 'Kebijakan Privasi')
+@section('canonical_path', 'kebijakan-privasi')
 
 @section('document')
 <p>

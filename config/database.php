@@ -76,6 +76,11 @@ return [
             'prefix_indexes' => true,
             'schema' => 'public',
             'sslmode' => 'prefer',
+            // Session time zone (SET TIME ZONE on connect). Timestamps are written by
+            // the application in app.timezone into "timestamp without time zone"
+            // columns, so SQL now()/date arithmetic must use the same zone whatever
+            // the server default is (e.g. UTC). Keep equal to config/app.php timezone.
+            'timezone' => env('DB_TIMEZONE', 'Asia/Jakarta'),
         ],
 
         'smartpom' => [

@@ -9,11 +9,11 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserConsent;
 use App\Services\Otp\OtpService;
+use App\Services\Upload\PrivateUploadFile;
 use App\Support\UserRolePolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Penghapusan data pribadi akun. Data disimpan selama pengguna terdaftar
@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\Storage;
  *
  * erase() menghapus data berikut:
  *
- * - file surat tugas, foto profil, dan lampiran tiket milik user;
+ * - file surat tugas, foto profil, dan lampiran tiket milik user, baik di disk
+ *   private maupun di disk public (file lama yang belum dipindah);
  * - log aktivitas, yang tidak punya foreign key;
  * - tiket dan sertifikat/keikutsertaan pelatihan (course_users) milik user.
  *   Data turunan course_users (jawaban, histori, survei, konten) serta
@@ -164,7 +165,8 @@ class UserDataEraser
     private function deleteFile(string $path): void
     {
         try {
-            if (Storage::exists($path) && !Storage::delete($path)) {
+            // Private disk and, for files not yet moved by uploads:make-private, the public disk.
+            if (!app(PrivateUploadFile::class)->delete($path)) {
                 Log::warning('UserDataEraser: file pengguna yang dihapus gagal dihapus dari storage, hapus manual.', ['path' => $path]);
             }
         } catch (\Throwable $e) {
@@ -178,7 +180,7 @@ class UserDataEraser
 
         if (!empty($user->profile_photo_path)) {
             // Stored as the bare filename (HomeController::profile).
-            $files[] = 'profile/'.$user->profile_photo_path;
+            $files[] = app(PrivateUploadFile::class)->profilePath($user->profile_photo_path);
         }
 
         $tickets = Ticket::where('user_id', $user->id)->whereNotNull('file_support')->pluck('file_support')->all();

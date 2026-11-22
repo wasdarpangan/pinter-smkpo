@@ -80,7 +80,7 @@ class EmailChannel
      */
     public function isConfigured(): bool
     {
-        // MAIL_HOST kosong: host/port/user/password dari Pengaturan App (database).
+        // Host Mail di Pengaturan App terisi: host/port/user/password dari database, selain itu dari env.
         app(AppCredentials::class)->applyMailFallback();
 
         // Only the smtp mailer really delivers to a mail server. log/array

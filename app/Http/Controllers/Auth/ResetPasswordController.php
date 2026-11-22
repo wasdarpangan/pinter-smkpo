@@ -4,9 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Providers\RouteServiceProvider;
-use Illuminate\Foundation\Auth\ResetsPasswords;
-use Illuminate\Validation\Rules;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use App\Models\User;
@@ -16,24 +13,10 @@ use App\Services\Otp\OtpService;
 class ResetPasswordController extends Controller
 {
     /*
-    |--------------------------------------------------------------------------
-    | Password Reset Controller
-    |--------------------------------------------------------------------------
-    |
-    | This controller is responsible for handling password reset requests
-    | and uses a simple trait to include this behavior. You're free to
-    | explore this trait and override any methods you wish to tweak.
-    |
+    | Password reset with an OTP (sent by ForgotPasswordController). The
+    | laravel/ui ResetsPasswords trait (reset by email link, without OTP, without
+    | the password rules and without ending other sessions) is intentionally not used.
     */
-
-    use ResetsPasswords;
-
-    /**
-     * Where to redirect users after resetting their password.
-     *
-     * @var string
-     */
-    protected $redirectTo = RouteServiceProvider::HOME;
 
     /**
      * Session keys for the reset-password failure message. They are written for

@@ -36,7 +36,7 @@
                     <button class="btn btn-block login-btn text-white" style="background: #004282 !important" type="submit" id="btn-submit">Setuju dan Lanjutkan</button>
                 </div>
             {{ html()->closeModelForm() }}
-            <p class="mb-0 mt-30">Tidak setuju? Anda tidak dapat melanjutkan penggunaan aplikasi. <a href="{{ url('logout') }}">Keluar</a></p>
+            <p class="mb-0 mt-30">Tidak setuju? Anda tidak dapat melanjutkan penggunaan aplikasi. {{ html()->form('POST', url('logout'))->class('d-inline')->open() }}<button type="submit" class="btn btn-link p-0 align-baseline">Keluar</button>{{ html()->form()->close() }}</p>
         @endif
     </div>
     <div class="sign_footer"><img src="{{ asset('asse/images/logo.png') }}" height="20" alt="">@include('layouts.copyright')</div>

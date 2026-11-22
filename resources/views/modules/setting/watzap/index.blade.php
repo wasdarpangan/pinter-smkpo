@@ -3,119 +3,88 @@
 @section('title', 'Whatsapp')
 
 @section('content')
-    <div class="row">
-        <div class="col-lg-12">
-            <h2 class="st_title"><i class="uil uil-whatsapp"></i> Whatsapp</h2>
-        </div>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Pengaturan</li>
+            <li aria-current="page">Whatsapp</li>
+        </ol>
+        <h2 class="thm-page-header__title">Whatsapp</h2>
+        <p class="thm-page-header__subtitle">Kredensial WatZap untuk mengirim OTP dan notifikasi Whatsapp.</p>
     </div>
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="top_countries mb-2">
-                <div class="setting_tabs">
-                    <ul class="nav nav-pills mb-2 mt-2 ml-2" id="pills-tab" role="tablist">
-                        <li class="nav-item">
-                            <a class="nav-link active" href="">Watzap</a>
-                        </li>
-                    </ul>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    {{ html()->modelForm($data, 'POST', url('setting/watzap/update'))->attributes(['autocomplete' => 'off', 'id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        {{ html()->hidden('id', $data->id) }}
+        <input type="hidden" name="current_password" value="">
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Kredensial WatZap</h3>
+            <p class="thm-form__desc">Nilai yang tersimpan tidak ditampilkan. Kosongkan field bila tidak diubah.</p>
+            @if ($errors->has('current_password'))
+                <div class="alert alert-danger">{{ $errors->first('current_password') }}</div>
+            @endif
+            @if (!empty($plaintextColumns))
+                <div class="alert alert-warning">
+                    Kredensial masih tersimpan sebagai plaintext ({{ implode(', ', $plaintextColumns) }}). Jalankan migration atau simpan ulang isian tersebut di halaman ini agar tersimpan terenkripsi.
+                </div>
+            @endif
+            <div class="alert alert-info d-flex" style="gap: 10px;">
+                <i class="uil uil-info-circle" aria-hidden="true"></i>
+                <div>
+                    <span class="d-block font-weight-bold">Sumber kredensial WatZap</span>
+                    @if ($watzapSource === \App\Services\Settings\AppCredentials::SOURCE_DATABASE)
+                        Yang dipakai: <b>isian di halaman ini</b>
+                    @elseif ($watzapSource === \App\Services\Settings\AppCredentials::SOURCE_ENV)
+                        Yang dipakai: <b>environment</b> (isian di halaman ini kosong)
+                    @else
+                        Belum dikonfigurasi
+                    @endif
+                    <small class="d-block mt-1">API key yang diisi di halaman ini didahulukan atas environment. Menyimpan atau menghapus kredensial WatZap memerlukan konfirmasi password.</small>
                 </div>
             </div>
-
-            <div class="tab-content" style="min-height: 100vh;">
-                <div class="row">
-                    @include('layouts.notification')
-                    <div class="col-xl-12">
-                        <div class="top_countries">
-                            <div class="statement_content">
-                                {{ html()->modelForm($data, 'POST', url('setting/watzap/update'))->attributes(['autocomplete' => 'off', 'id' => 'my-form'])->acceptsFiles()->open() }}
-                                {{ html()->hidden('id', $data->id) }}
-                                @if (!empty($plaintextColumns))
-                                <div class="row mb-4">
-                                    <div class="col-sm-12">
-                                        <div class="alert alert-warning mb-0">
-                                            Kredensial masih tersimpan sebagai plaintext ({{ implode(', ', $plaintextColumns) }}). Jalankan migration atau simpan ulang isian tersebut di halaman ini agar tersimpan terenkripsi.
-                                        </div>
-                                    </div>
-                                </div>
-                                @endif
-                                <div class="row mb-4">
-                                    <div class="col-sm-12">
-                                        <div class="alert alert-info mb-0">
-                                            @if ($watzapSource === \App\Services\Settings\AppCredentials::SOURCE_ENV)
-                                                API key yang dipakai: <b>environment</b> (<code>WATZAP_API_KEY</code> terisi). Isian di bawah tidak dipakai selama <code>WATZAP_API_KEY</code> terisi.
-                                            @elseif ($watzapSource === \App\Services\Settings\AppCredentials::SOURCE_DATABASE)
-                                                API key yang dipakai: <b>isian di halaman ini</b> (<code>WATZAP_API_KEY</code> kosong).
-                                            @else
-                                                Whatsapp belum dikonfigurasi: <code>WATZAP_API_KEY</code> kosong dan API key di bawah belum diisi.
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row mb-4">
-                                    <label for="horizontal-email-input" class="col-sm-3 col-form-label">Api Key <span
-                                            class="text-danger">*</span></label>
-                                    <div class="col-sm-9">
-                                        <div class="ui search focus">
-                                            <div class="ui left icon input swdh19">
-                                                {{ html()->password('api_key_watzap')->attributes(['class' => $errors->has('api_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => !empty($data->api_key_watzap) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Api Key', 'autocomplete' => 'new-password']) }}
-                                            </div>
-                                            {!! $errors->first('api_key_watzap', '<div class="invalid-feedback">:message</div>') !!}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row mb-4">
-                                    <label for="horizontal-email-input" class="col-sm-3 col-form-label">Number Key <span
-                                            class="text-danger">*</span></label>
-                                    <div class="col-sm-9">
-                                        <div class="ui search focus">
-                                            <div class="ui left icon input swdh19">
-                                                {{ html()->password('number_key_watzap')->attributes(['class' => $errors->has('number_key_watzap') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => !empty($data->number_key_watzap) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Number Key', 'autocomplete' => 'new-password']) }}
-                                            </div>
-                                            {!! $errors->first('number_key_watzap', '<div class="invalid-feedback">:message</div>') !!}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row mb-4">
-                                    @if ($watzapSource)
-                                        <div class="col-sm-3"></div>
-                                        <div class="col-sm-9">
-                                            <table class="table table-bordered footable table-hover dataTable no-footer"
-                                                width="100%" style="width: 100%;" id="table_device">
-                                                <tr>
-                                                    <th>Sender Whatsapp</th>
-                                                    <td><i id="sender_wa"></i></td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Expired At</th>
-                                                    <td><i id="expired_wa"></i></td>
-                                                </tr>
-                                                <tr>
-                                                    <th>Status Whatsapp</th>
-                                                    <td><i id="status_wa"></i></td>
-                                                </tr>
-                                            </table>
-                                        </div>
-                                    @endif
-                                </div>
-
-
-                                <div class="row justify-content-end">
-                                    <div class="col-sm-9">
-                                        <div>
-                                            <button type="submit" class="btn btn-danger w-md" id="btn-submit"><i
-                                                    class="fa fa-save"></i> Update</button>
-                                        </div>
-                                    </div>
-                                </div>
-                                {{ html()->closeModelForm() }}
-                            </div>
-                        </div>
-                    </div>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="api_key_watzap">Api Key <span class="thm-field__req">*</span></label>
+                    {{ html()->password('api_key_watzap')->attributes(['class' => $errors->has('api_key_watzap') ? 'form-control is-invalid' : 'form-control', 'id' => 'api_key_watzap', 'placeholder' => !empty($data->api_key_watzap) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Api Key', 'autocomplete' => 'new-password']) }}
+                    @error('api_key_watzap')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="number_key_watzap">Number Key <span class="thm-field__req">*</span></label>
+                    {{ html()->password('number_key_watzap')->attributes(['class' => $errors->has('number_key_watzap') ? 'form-control is-invalid' : 'form-control', 'id' => 'number_key_watzap', 'placeholder' => !empty($data->number_key_watzap) ? 'Tersimpan - kosongkan bila tidak diubah' : 'Number Key', 'autocomplete' => 'new-password']) }}
+                    @error('number_key_watzap')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
         </div>
-    </div>
+        @if ($watzapSource)
+            <div class="thm-form__section">
+                <h3 class="thm-form__title">Status perangkat</h3>
+                <p class="thm-form__desc">Status nomor pengirim dari key yang sedang dipakai.</p>
+                <dl class="thm-kv mb-3" id="table_device">
+                    <dt>Sender Whatsapp</dt>
+                    <dd><i id="sender_wa"></i></dd>
+                    <dt>Expired At</dt>
+                    <dd><i id="expired_wa"></i></dd>
+                    <dt>Status Whatsapp</dt>
+                    <dd><i id="status_wa"></i></dd>
+                </dl>
+            </div>
+        @endif
+        <div class="thm-form__actions">
+            @if ($hasStoredCredentials)
+                <button type="button" class="btn btn-outline-danger mr-auto" id="btn-clear-credentials"><i class="uil uil-redo" aria-hidden="true"></i> Hapus isian, gunakan environment</button>
+            @endif
+            <a href="{{ url('setting/watzap/index') }}" class="btn btn-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
+    @include('modules.setting.partials.credential-confirm', ['set' => 'WatZap', 'clearUrl' => url('setting/watzap/clear_credentials')])
+</div>
 @endsection
 
 @section('css')
@@ -123,6 +92,7 @@
 @endsection
 
 @section('js')
+    @include('modules.setting.partials.credential-confirm-js', ['watchFields' => [], 'secretFields' => ['api_key_watzap', 'number_key_watzap']])
     <script type="text/javascript">
         $(document).ready(function() {
             if (!$('#table_device').length) {

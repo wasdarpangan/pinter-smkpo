@@ -3,51 +3,51 @@
 @section('title', $title.' Kategori Pembelajaran')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-database-alt"></i> {{ $title }} Kategori Pembelajaran</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/category/index') }}">Kategori Pembelajaran</a></li>
+            <li aria-current="page">{{ $title }}</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Kategori Pembelajaran</h2>
+        <p class="thm-page-header__subtitle">Kategori dipakai untuk mengelompokkan pembelajaran di katalog.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Kategori Pembelajaran</h2>
-            </div>
-            <div class="statement_content">
-                @if ($action == 'create')
-                    {{ html()->form('POST', url('master/course/category/store'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                @else
-                    {{ html()->modelForm($data, 'POST', url('master/course/category/update'))->attributes(['id' => 'my-form'])->acceptsFiles()->open() }}
-                    {{ html()->hidden('id', $data->id) }}
-                @endif
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-9">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Kategori Pembelajaran <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Kategori Pembelajaran', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('label', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    @if ($action == 'create')
+        {{ html()->form('POST', url('master/course/category/store'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+    @else
+        {{ html()->modelForm($data, 'POST', url('master/course/category/update'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->acceptsFiles()->open() }}
+        {{ html()->hidden('id', $data->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Data kategori</h3>
+            <p class="thm-form__desc">Nama kategori dan urutan tampilnya.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="label">Kategori Pembelajaran <span class="thm-field__req">*</span></label>
+                    {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'form-control is-invalid' : 'form-control', 'id' => 'label', 'placeholder' => 'Kategori Pembelajaran', 'autocomplete' => "off"]) }}
+                    @error('label')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Submit</button>
-                    <a class="btn btn-primary" href="{{ url('/master/course/category/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
+                <div class="thm-field">
+                    <label class="thm-field__label" for="order">Urutan <span class="thm-field__req">*</span></label>
+                    {{ html()->text('order', $order)->attributes(['class' => $errors->has('order') ? 'form-control is-invalid' : 'form-control', 'id' => 'order', 'placeholder' => 'Urutan', 'autocomplete' => "off"]) }}
+                    @error('order')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('/master/course/category/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

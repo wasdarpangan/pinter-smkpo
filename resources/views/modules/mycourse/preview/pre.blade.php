@@ -3,78 +3,62 @@
 @section('title', 'Materi Pembelajaran')
 
 @section('content')
-<div class="_215b15">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">	
-                <div class="title125">						
-                    <div class="titleleft">					
-                        <div class="ttl121">
-                            <i class="uil uil-database-alt"></i> {{$cu->course->title}}
-                        </div>
-                    </div>
-                </div>											
-                <div class="title126">	
-                    <h2>Preview Pre</h2>
-                </div>
-            </div>
+@php($timer = (int) ($cu->time_pre ?? 0))
+<div class="container mc-learn">
+    <ol class="thm-breadcrumb">
+        <li><a href="{{ url('mycourse/index') }}">Pelatihan Saya</a></li>
+        <li>{{ $cu->course->title }}</li>
+        <li aria-current="page">Preview Pre Test</li>
+    </ol>
+    <div class="mc-head">
+        <div>
+            <h2 class="thm-page-header__title"><i class="uil uil-eye" aria-hidden="true"></i> Preview Pre Test</h2>
+            <p class="thm-page-header__subtitle">{{ $cu->course->title }} &middot; jawaban yang Anda pilih ditandai.</p>
         </div>
     </div>
-</div>
-<div class="faq1256">
-    <div class="container">
-        <div class="row">
-            @include('layouts.notification')
-            <div class="col-lg-4 col-md-6">
-                <div class="certi_form rght1528">
-                    <div class="test_timer_bg">
-                        <ul class="test_timer_left">
-                            <li>
-                                <div class="timer_time">
-                                    <h4>{{count($questions)}}</h4>
-                                    <p>Soal</p>
-                                </div>
+    <div class="row">@include('layouts.notification')</div>
+    <div class="mc-learn__grid">
+        <aside class="dsb-card mc-learn__side">
+            <dl class="mc-preview-stats">
+                <div><dt>Soal</dt><dd>{{ count($questions) }}</dd></div>
+                <div><dt>Sisa waktu</dt><dd id="timer">{{ sprintf('%02d:%02d', intdiv($timer, 60), $timer % 60) }}</dd></div>
+            </dl>
+        </aside>
+        <div class="dsb-card mc-learn__content">
+            @forelse ($questions as $item)
+                <section class="mc-review-q">
+                    <p class="mc-exam__counter">Soal {{ $item->order }}</p>
+                    <p class="mc-review-q__label">{{ $item->question_label }}</p>
+                    <ul class="mc-exam__options">
+                        @foreach (json_decode($item->answers, true) as $answer)
+                            @php($chosen = $answer['order'] == $item->user_answer)
+                            <li class="mc-exam__option is-static {{ $chosen ? 'is-chosen' : '' }}">
+                                <span class="mc-exam__letter">{{ getAlphabetFromNumber($answer['order']) }}</span>
+                                <span class="mc-exam__text">{{ $answer['label'] }}</span>
+                                @if ($chosen)
+                                    <span class="thm-badge thm-badge--info ml-auto">Jawaban Anda</span>
+                                @endif
                             </li>
-                            <li>
-                                <div class="timer_time">
-                                    <h4 id="timer"></h4>
-                                    <p>Sisa Waktu</p>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-7 col-md-6" style="min-height: 50vh;">
-                <div class="certi_form">
-                    <div class="all_ques_lest">
-                        @foreach ( $questions as $key=>$item )
-                            <div class="ques_item">
-                                <div class="ques_title">
-                                    <span>Soal {{$item->order}} :-</span>
-                                    {{$item->question_label}}
-                                </div>
-                                @foreach (json_decode($item->answers, true) as $keys => $answer)
-                                    <div class="col-md-6">
-                                        <div class="i-checks mb-3"><label> <input type="radio" name="option{{$item->order}}" value="{{ $answer['order'] }}" {{ ($answer['order'] == $item->user_answer) ? 'checked' : '' }}><i></i>&nbsp;&nbsp; {{ getAlphabetFromNumber($answer['order']) }}. {{ $answer['label'] }} </label></div>
-                                    </div>
-                                @endforeach                                
-                            </div>
                         @endforeach
-                    </div>
+                    </ul>
+                </section>
+            @empty
+                <div class="thm-empty">
+                    <i class="uil uil-file-question-alt thm-empty__icon" aria-hidden="true"></i>
+                    <p class="thm-empty__title">Belum ada soal</p>
+                    <p class="thm-empty__text">Tidak ada soal Pre Test yang tersimpan untuk pelatihan ini.</p>
                 </div>
-            </div>
+            @endforelse
         </div>
     </div>
 </div>
 @endsection
 
 @section('css')
-    <link href="{{ asset('asse/vendor/iCheck/custom.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/mycourse.css') }}" rel="stylesheet">
 @endsection
 
 @section('js')
-    <script src="{{ asset('asse/vendor/iCheck/icheck.min.js') }}"></script>
     <script type="text/javascript">
        $(document).ready(function() {
             $('body').bind('cut copy', function(e) {
@@ -83,16 +67,6 @@
             $("body").on("contextmenu", function(e) {
                 return false;
             });
-            $('.i-checks').iCheck({
-                checkboxClass: 'icheckbox_square-green',
-                radioClass: 'iradio_square-green',
-            });
-            var timer = {{ isset($cu->time_pre) ?$cu->time_pre : 0 }};
-            minutes = parseInt(timer / 60, 10)
-            seconds = parseInt(timer % 60, 10);
-            minutes = minutes < 10 ? '0' + minutes : minutes;
-            seconds = seconds < 10 ? '0' + seconds : seconds;
-            $('#timer').html(minutes + ':' + seconds);
         });
     </script>
 @endsection

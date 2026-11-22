@@ -3,119 +3,113 @@
 @section('title', $title)
 
 @section('content')
-    <div class="row">
-        <div class="col-lg-12 mb-30">
-            <h2 class="st_title mb-0"><i class="uil uil-file"></i> {{ $title }}</h2>
-        </div>
-        <div class="col-md-12">
-            <div class="card_dash1">
-                <div class="card_dash_left1">
-                    <i class="uil uil-file"></i>
-                    <h1>{{ $title }}</h1>
-                </div>
-            </div>
-        </div>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li>Informasi SMKPO</li>
+            <li><a href="{{ url('sharing/document/index') }}">Dokumen</a></li>
+            <li aria-current="page">{{ $category->title }}</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }}</h2>
+        <p class="thm-page-header__subtitle">Sub kategori dan dokumen di dalam kategori ini.</p>
     </div>
-    <div class="row mt-30">
-        @include('layouts.notification')
-        <div class="col-lg-12" style="min-height: 70vh;">
-            <div class="top_countries">
-                <div class="statement_content">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <p>
-                                <a class="btn btn-success" href="{{ url('sharing/document/category?id='.$category->id) }}"><i
-                                        class="fa fa-folder-open"></i> Tambah Kategori</a>
-                                <a class="btn btn-info" href="javascript:void(0);"
-                                    onclick="$('#document-dropzone').attr('style','display:block');return true;"><i
-                                        class="fa fa-plus"></i> Upload Dokumen</a>
-                                <a class="btn btn-danger" href="javascript:void(0);"
-                                    onclick="swalDeleteCategory('{{ getEncryptId($category->id) }}')" class="glyphicon glyphicon-trash"></span> Hapus</a>
-                            </p>
-                        </div>
-                    </div>
-                    <p>
-                    <div class="needsclick dropzone" id="document-dropzone" style="display:none">
-            <div class="dz-message" data-dz-message><span>Tarik dan letakkan dokumen di sini untuk mengunggah<br>{{ uploadPolicy()->hint('sharing') }}</span></div>
-                    </div>
-                    </p>
-                    <div class="mt-10"></div>
-                    <div class="table-responsive" style="border: none;">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th class="type"></th>
-                                    <th class="name truncate">Nama</th>
-                                    <th class="date">Kategori</th>
-                                    <th class="date">Diunggah Pada</th>
-                                    <th class="size">Ukuran Dokumen</th>
-                                    <th class="size">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($data as $key => $item)
-                                    <tr>
-                                        <td class="type"><i class="fa fa-folder text-primary"></i></td>
-                                        <td class="name truncate">
-                                            <a
-                                                href="{{ url('sharing/document/view?id=' . $item->id) }}">{{ $item->title }}</a>
-                                        </td>
-                                        <td class="date">{{ $item->category == 1 ? 'Public' : 'Private' }}</td>
-                                        <td class="date">{{ IndonesianDateTime($item->created_at) }}</td>
-                                        <td class="size">--</td>
-                                        <td class="size">
-                                            <div class="btn-group">
-                                                <button type="button" class="btn btn-sm btn-secondary dropdown-toggle"
-                                                    data-toggle="dropdown" data-boundary="window" aria-haspopup="true"
-                                                    aria-expanded="false">
-                                                    Opsi
-                                                </button>
-                                                <div class="dropdown-menu dropdown-menu-right">
-                                                    <a class="dropdown-item"
-                                                        href="{{ url('sharing/document/edit-category?id=' . $item->id) }}">Ubah</a>
-                                                    <a class="dropdown-item" href="javascript:void(0);"
-                                                        onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                                @foreach ($file as $key => $item)
-                                    <tr>
-                                        <td class="type"><i class="fa fa-folder text-primary"></i></td>
-                                        <td class="name truncate">
-                                            <a
-                                                href="{{ url('storage/' . $item->file) }}" target='_blank'>{{ $item->title }}</a>
-                                        </td>
-                                        <td class="date">{{ $item->category == 1 ? 'Public' : 'Private' }}</td>
-                                        <td class="date">{{ IndonesianDateTime($item->created_at) }}</td>
-                                        <td class="size">--</td>
-                                        <td class="size">
-                                            <div class="btn-group">
-                                                <button type="button" class="btn btn-sm btn-secondary dropdown-toggle"
-                                                    data-toggle="dropdown" data-boundary="window" aria-haspopup="true"
-                                                    aria-expanded="false">
-                                                    Opsi
-                                                </button>
-                                                <div class="dropdown-menu dropdown-menu-right">
-                                                    <a class="dropdown-item"
-                                                        href="{{ url('sharing/document/edit-category?id=' . $item->id) }}">Ubah</a>
-                                                    <a class="dropdown-item" href="javascript:void(0);"
-                                                        onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                </div>
-            </div>
-        </div>
+    <div class="thm-page-header__actions">
+        <a class="btn btn-danger" href="javascript:void(0);" onclick="swalDeleteCategory('{{ getEncryptId($category->id) }}')"><i class="uil uil-trash-alt" aria-hidden="true"></i> Hapus</a>
+        <a class="btn btn-secondary" href="{{ url('sharing/document/category?id='.$category->id) }}"><i class="uil uil-folder-plus" aria-hidden="true"></i> Tambah Kategori</a>
+        <a class="btn btn-primary" href="javascript:void(0);" onclick="$('#document-dropzone').attr('style','display:block');return true;"><i class="uil uil-upload" aria-hidden="true"></i> Upload Dokumen</a>
     </div>
-
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="needsclick dropzone mb-3" id="document-dropzone" style="display:none">
+    <div class="dz-message" data-dz-message><span>Tarik dan letakkan dokumen di sini untuk mengunggah<br>{{ uploadPolicy()->hint('sharing') }}</span></div>
+</div>
+<div class="thm-card p-0 thm-table-card thm-table-card--admin">
+    <div class="table-responsive">
+        @if ($data->isEmpty() && $file->isEmpty())
+            <div class="thm-empty">
+                <i class="uil uil-folder-open thm-empty__icon" aria-hidden="true"></i>
+                <p class="thm-empty__title">Kategori ini masih kosong</p>
+                <p class="thm-empty__text">Tambahkan sub kategori atau upload dokumen.</p>
+            </div>
+        @else
+            <table class="table ucp-table mb-0 thm-stack-table">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Kategori</th>
+                        <th>Diunggah Pada</th>
+                        <th>Ukuran Dokumen</th>
+                        <th class="text-right"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($data as $key => $item)
+                        <tr>
+                            <td data-label="Nama">
+                                <div class="thm-cell-main">
+                                    <span class="thm-cell-main__avatar" aria-hidden="true"><i class="uil uil-folder"></i></span>
+                                    <a class="thm-cell-main__title thm-cell-main__text" href="{{ url('sharing/document/view?id=' . $item->id) }}">{{ $item->title }}</a>
+                                </div>
+                            </td>
+                            <td data-label="Kategori">
+                                @if ($item->category == 1)
+                                    <span class="thm-badge thm-badge--info">Public</span>
+                                @else
+                                    <span class="thm-badge thm-badge--neutral">Private</span>
+                                @endif
+                            </td>
+                            <td class="text-nowrap" data-label="Diunggah">{{ IndonesianDateTime($item->created_at) }}</td>
+                            <td data-label="Ukuran">--</td>
+                            <td class="text-right" data-label="Aksi">
+                                <div class="dropdown">
+                                    <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk {{ $item->title }}">
+                                        <i class="uil uil-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item" href="{{ url('sharing/document/edit-category?id=' . $item->id) }}">Ubah</a>
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item thm-danger" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                    @foreach ($file as $key => $item)
+                        <tr>
+                            <td data-label="Nama">
+                                <div class="thm-cell-main">
+                                    <span class="thm-cell-main__avatar" aria-hidden="true"><i class="uil uil-file-alt"></i></span>
+                                    <a class="thm-cell-main__title thm-cell-main__text" href="{{ url('storage/' . $item->file) }}" target="_blank" rel="noopener">{{ $item->title }}</a>
+                                </div>
+                            </td>
+                            <td data-label="Kategori">
+                                @if ($item->category == 1)
+                                    <span class="thm-badge thm-badge--info">Public</span>
+                                @else
+                                    <span class="thm-badge thm-badge--neutral">Private</span>
+                                @endif
+                            </td>
+                            <td class="text-nowrap" data-label="Diunggah">{{ IndonesianDateTime($item->created_at) }}</td>
+                            <td data-label="Ukuran">--</td>
+                            <td class="text-right" data-label="Aksi">
+                                <div class="dropdown">
+                                    <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk {{ $item->title }}">
+                                        <i class="uil uil-ellipsis-v" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item" href="{{ url('sharing/document/edit-category?id=' . $item->id) }}">Ubah</a>
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item thm-danger" href="javascript:void(0);" onclick="swalDelete('{{ getEncryptId($item->id) }}')">Hapus</a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+</div>
 @endsection
 
 @section('css')
@@ -129,8 +123,10 @@
 
         .dropzone {
             min-height: 150px;
-            border: 2px solid rgba(0, 0, 0, .3);
-            background: #fff;
+            border: 2px dashed var(--dsb-line);
+            border-radius: var(--dsb-radius);
+            background: var(--dsb-surface);
+            color: var(--dsb-muted);
             padding: 20px 20px
         }
 

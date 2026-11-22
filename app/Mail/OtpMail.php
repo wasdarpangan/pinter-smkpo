@@ -30,6 +30,9 @@ class OtpMail extends Mailable
     /** @var string purpose label shown next to the code */
     public $purposeLabel;
 
+    /** @var bool the "ignore this email if you did not ask for it" footer line */
+    public $showIgnoreHint = true;
+
     public function __construct(string $subject, string $intro, $code = null, $purposeLabel = null, $closing = null)
     {
         $this->subject($subject);
@@ -38,6 +41,17 @@ class OtpMail extends Mailable
         $this->code = $code;
         $this->purposeLabel = $purposeLabel;
         $this->closing = $closing;
+    }
+
+    /**
+     * Security notices (e.g. credentials changed) tell the reader to act when it was
+     * not them, so the "ignore this email" line would contradict the message.
+     */
+    public function withoutIgnoreHint(): self
+    {
+        $this->showIgnoreHint = false;
+
+        return $this;
     }
 
     public function build()

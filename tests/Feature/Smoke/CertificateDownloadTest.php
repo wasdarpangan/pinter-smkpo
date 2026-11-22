@@ -7,6 +7,7 @@ use App\Models\CourseUser;
 use App\Models\User;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -28,15 +29,16 @@ class CertificateDownloadTest extends TestCase
 
         config(['app.env' => 'local']);
 
-        // The controller reads img/... and storage/... relative to the web root.
+        // The controller reads img/... relative to the web root and the background from the public disk.
         $this->webRoot = sys_get_temp_dir().'/cert-webroot-'.uniqid();
         $files = new Filesystem();
         $files->makeDirectory($this->webRoot.'/img', 0777, true);
-        $files->makeDirectory($this->webRoot.'/storage/certificate', 0777, true);
         $files->copy(public_path('img/logo.png'), $this->webRoot.'/img/logo.png');
-        $files->copy(public_path('img/stamp-bpom.png'), $this->webRoot.'/img/stamp-bpom.png');
-        $files->copy(public_path('img/logo.png'), $this->webRoot.'/storage/certificate/bg.png');
-        $files->copy(public_path('img/logo.png'), $this->webRoot.'/storage/certificate/sign.png');
+        Storage::fake('public');
+        Storage::disk('public')->put('certificate/bg.png', file_get_contents(public_path('img/logo.png')));
+        // The signature specimen is read from the private disk (PrivateUploadFile).
+        Storage::fake('local');
+        Storage::disk('local')->put('course/certificate/sign.jpg', file_get_contents(public_path('img/certificate-bg-1.jpg')));
     }
 
     protected function tearDown(): void
@@ -65,7 +67,7 @@ class CertificateDownloadTest extends TestCase
             'order' => 1,
             'lesson_hours' => 4,
             'certificate_bg' => 'certificate/bg.png',
-            'certificate_sign' => 'certificate/sign.png',
+            'certificate_sign' => 'course/certificate/sign.jpg',
             'certificate_signer_position' => 'Direktur',
             'certificate_signer_name' => 'Penandatangan',
         ]);
@@ -99,8 +101,8 @@ class CertificateDownloadTest extends TestCase
 
         $pdf = $response->getContent();
         $this->assertStringStartsWith('%PDF-', $pdf);
-        // Background, logo, signature and stamp.
-        $this->assertGreaterThanOrEqual(3, substr_count($pdf, '/Subtype /Image'));
+        // Logo, background and stamp give 6 image objects (png with alpha mask); the jpg signature adds one.
+        $this->assertSame(7, substr_count($pdf, '/Subtype /Image'));
     }
 
     public function test_participant_downloads_the_certificate_as_pdf()
@@ -125,5 +127,36 @@ class CertificateDownloadTest extends TestCase
 
         $this->assertCertificatePdf($this->download($this->user('Admin'), $enrolment));
         $this->assertCertificatePdf($this->download($this->user('Super Admin'), $enrolment));
+    }
+
+    // A certificate exists only after the feedback form gave it a number (status Selesai).
+
+    public function test_certificate_is_not_given_before_it_is_issued()
+    {
+        $owner = $this->user('Peserta');
+        $enrolment = $this->enrolmentWithCertificate($owner);
+
+        // Each side of the rule on its own too: finished without a number, number without finished status.
+        foreach ([['Pembelajaran', null], ['Feedback', null], ['Post Test', null], ['Selesai', null], ['Selesai', ''], ['Feedback', '001/X']] as [$status, $number]) {
+            $enrolment->forceFill(['status' => $status, 'certificate_number' => $number])->save();
+
+            foreach ([$owner, $this->user('Super Admin')] as $viewer) {
+                $response = $this->download($viewer, $enrolment);
+                $response->assertRedirect();
+                $response->assertSessionHas('failed', 'Sertifikat belum terbit. Selesaikan pembelajaran dan isi feedback terlebih dahulu.');
+                $this->assertStringNotContainsString('%PDF-', (string) $response->getContent());
+            }
+        }
+
+        // Issued: still downloadable.
+        $enrolment->forceFill(['status' => 'Selesai', 'certificate_number' => '001/PINTERSMKPO/2026'])->save();
+        $this->assertCertificatePdf($this->download($owner, $enrolment));
+    }
+
+    public function test_the_official_stamp_is_not_downloadable_from_the_web_root()
+    {
+        // The stamp is only embedded by the server into the certificate PDF.
+        $this->assertFileDoesNotExist(public_path('img/stamp-bpom.png'));
+        $this->assertFileExists(resource_path('certificate/stamp-bpom.png'));
     }
 }

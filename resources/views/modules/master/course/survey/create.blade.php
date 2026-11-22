@@ -3,51 +3,52 @@
 @section('title', $title.' Kuis')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12 mb-30"> 
-        <h2 class="st_title mb-0"><i class="uil uil-calendar-alt"></i> {{ $title }} Survey</h2>
+<div class="thm-page-header">
+    <div>
+        <ol class="thm-breadcrumb">
+            <li><a href="{{ url('dashboard') }}">Dashboard</a></li>
+            <li>Master</li>
+            <li><a href="{{ url('master/course/index') }}">Pelatihan</a></li>
+            <li><a href="{{ url('/master/course/'.$course->id.'/survey/index') }}">{{ $course->title }}</a></li>
+            <li aria-current="page">{{ $title }} Survey</li>
+        </ol>
+        <h2 class="thm-page-header__title">{{ $title }} Survey</h2>
+        <p class="thm-page-header__subtitle">Pertanyaan survey pada {{ $course->title }}.</p>
     </div>
-    @include('layouts.notification')
-    <div class="col-lg-12" style="min-height: 80vh;">
-        <div class="top_countries">
-            <div class="top_countries_title">
-                <h2>Form {{ $title }} Kuis > {{ $course->title }}</h2>
-            </div>
-            <div class="statement_content">
-                @if ($action == 'create')
-                    {{ html()->form('POST', url('master/course/'.$course->id.'/survey/store'))->attributes(['id' => 'my-form'])->open() }}
-                @else
-                    {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/survey/update'))->attributes(['id' => 'my-form'])->open() }}
-                    {{ html()->hidden('id', $data->id) }}
-                @endif
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Urutan <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->number('order', null)->attributes(['class' => $errors->has('order') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Urutan', 'autocomplete' => "off", 'required']) }}
-                            </div>
-                            {!! $errors->first('order', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
-                    <div class="col-md-9">
-                        <div class="ui search focus">
-                            <label class="form-label font-weight-bold">Label Survey <span class="text-danger">*</span></label>
-                            <div class="ui left icon input swdh19">
-                                {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'prompt srch_explore is-invalid' : 'prompt srch_explore', 'placeholder' => 'Label Survey', 'autocomplete' => "off"]) }}
-                            </div>
-                            {!! $errors->first('label', '<div class="invalid-feedback">:message</div>') !!}
-                        </div>
-                    </div>
+</div>
+<div class="row">@include('layouts.notification')</div>
+<div class="thm-form-wrap">
+    @if ($action == 'create')
+        {{ html()->form('POST', url('master/course/'.$course->id.'/survey/store'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+    @else
+        {{ html()->modelForm($data, 'POST', url('master/course/'.$course->id.'/survey/update'))->attributes(['id' => 'my-form', 'class' => 'thm-form'])->open() }}
+        {{ html()->hidden('id', $data->id) }}
+    @endif
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Pertanyaan survey</h3>
+            <p class="thm-form__desc">Urutan menentukan posisi pertanyaan pada form evaluasi peserta.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field">
+                    <label class="thm-field__label" for="order">Urutan <span class="thm-field__req">*</span></label>
+                    {{ html()->number('order', null)->attributes(['class' => $errors->has('order') ? 'form-control is-invalid' : 'form-control', 'id' => 'order', 'placeholder' => 'Urutan', 'autocomplete' => "off", 'required']) }}
+                    @error('order')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <div>
-                    <button class="btn btn-danger" type="submit" id="btn-submit"><i class="fa fa-save"></i> Kirim</button>
-                    <a class="btn btn-primary" href="{{ url('/master/course/'.$course->id.'/survey/index') }}"><i class="fa fa-arrow-left"></i> Kembali </a>
+                <div class="thm-field thm-field--full">
+                    <label class="thm-field__label" for="label">Label Survey <span class="thm-field__req">*</span></label>
+                    {{ html()->text('label', null)->attributes(['class' => $errors->has('label') ? 'form-control is-invalid' : 'form-control', 'id' => 'label', 'placeholder' => 'Label Survey', 'autocomplete' => "off"]) }}
+                    @error('label')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                {{ html()->closeModelForm() }}
             </div>
         </div>
-    </div>
+        <div class="thm-form__actions">
+            <a class="btn btn-secondary" href="{{ url('/master/course/'.$course->id.'/survey/index') }}">Batal</a>
+            <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
+        </div>
+    {{ html()->closeModelForm() }}
 </div>
 @endsection
 

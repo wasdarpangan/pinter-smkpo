@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
         // (Upstash -> lokal -> DB saja) cukup dilakukan sekali.
         $this->app->singleton(\App\Services\Otp\OtpRedisStore::class);
 
-        // Kredensial env -> database (dan cache Redis-nya) dibaca sekali per request/job.
+        // Kredensial Pengaturan (database + cache Redis-nya) -> env dibaca sekali per request/job.
         $this->app->scoped(\App\Services\Settings\AppSettingCache::class);
         $this->app->scoped(\App\Services\Settings\AppCredentials::class);
 
