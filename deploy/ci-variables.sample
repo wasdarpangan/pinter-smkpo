@@ -1,19 +1,28 @@
-# GitHub Actions settings for .github/workflows/deploy_staging.yml.
+# CI/CD variables for BOTH deploy pipelines:
+#   .github/workflows/deploy_staging.yml   (GitHub Actions, primary)
+#   .gitlab-ci.yml                         (GitLab CI, backup)
 #
-# These are NOT a .env file and are never committed with real values. This file
-# records only the names and the shape of each value.
+# The names are identical on both platforms, so a value set in one place can be
+# copied to the other without translation. This file is NOT a .env and is never
+# committed with real values; it records only the names and shapes.
 #
-# Secrets keep their plain names and are scoped to the "staging" GitHub
-# Environment (Settings > Environments > staging). A future production workflow
-# can then reuse the same names with different values, instead of every name
-# carrying an environment prefix. Variables follow the _STG suffix already used
-# in this repository.
+# WHERE TO PUT THEM
+#   GitHub : Settings > Secrets and variables > Actions. Secrets keep their
+#            plain names, scoped to the "staging" Environment. Items marked
+#            [var] below go under the Variables tab.
+#   GitLab : Settings > CI/CD > Variables, one list for everything. Mark every
+#            secret "Masked"; mark the two noted below as type "File".
 #
-# The workflow rebuilds the server .env from these on every run, so the .env on
-# the VPS is never edited by hand: change the value here and run the deploy.
+# THE ONE REAL DIFFERENCE
+#   A GitLab variable of type "File" hands the job a PATH, while a GitHub
+#   secret hands it the VALUE. deploy/ci-ssh.sh accepts both shapes, so
+#   VPS_SSH_KEY and VPS_KNOWN_HOSTS work either way.
+#
+# Both pipelines rebuild the server .env from these on every run, so the .env
+# on the VPS is never edited by hand: change the value here and deploy again.
 
 # ---------------------------------------------------------------------------
-# Secrets  (Settings > Secrets and variables > Actions > Secrets)
+# Secrets        GitHub: Secrets tab        GitLab: Variables (Masked)
 # ---------------------------------------------------------------------------
 
 # How to reach the staging VPS. Double-check VPS_HOST before the first run:
@@ -26,12 +35,14 @@ VPS_USER=smkpo-deploy
 # newline. No passphrase: the workflow runs unattended and cannot answer a
 # prompt. Its public half belongs in the deploy user's ~/.ssh/authorized_keys
 # with the "restrict" option.
+# GitLab: set this as type "File".
 VPS_SSH_KEY=
 
 # Output of "ssh-keyscan <host>", one line per host key, verified against the
 # server's own /etc/ssh/ssh_host_*_key.pub. ssh-keyscan on its own believes
 # whatever answers on the network; `pt-afk-vps.sh known-hosts` prints a set
 # that has already been cross-checked from inside the VPS.
+# GitLab: set this as type "File".
 VPS_KNOWN_HOSTS=
 
 # Laravel application key, "base64:..." from php artisan key:generate.
@@ -79,8 +90,8 @@ DEVELOPMENT_TELEGRAM_BOT_TOKEN=
 DEVELOPMENT_TELEGRAM_CHAT_ID=
 
 # ---------------------------------------------------------------------------
-# Variables  (Settings > Secrets and variables > Actions > Variables)
-# Not secret; they appear in the workflow log.
+# [var] Variables   GitHub: Variables tab   GitLab: Variables (not masked)
+# Not secret; they appear in the pipeline log.
 # ---------------------------------------------------------------------------
 
 # Public URL: scheme and host only, no trailing slash, no path. It MUST match

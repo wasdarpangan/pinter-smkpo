@@ -1,0 +1,158 @@
+# GitLab CI deploy to the staging VPS -- the backup path for
+# .github/workflows/deploy_staging.yml.
+#
+# Same rule as GitHub: it runs on every push to "staging", that is, whenever a
+# merge request is merged into it. Same images, same server script, same
+# result. The two pipelines share deploy/ci-env.sh, deploy/ci-ssh.sh and
+# deploy/server-deploy.sh, so neither can quietly drift from the other.
+#
+# No container registry: the images are streamed over the same SSH connection
+# that runs the deploy.
+#
+# ONLY RUN ONE PLATFORM AT A TIME. resource_group serialises GitLab pipelines
+# against each other, and GitHub's concurrency group does the same there, but
+# nothing coordinates across the two. Two deploys at once would fight over the
+# same containers. Keep the GitLab schedule/trigger disabled while GitHub is
+# the active path, and turn it on only when GitHub is unavailable.
+#
+# Required variables: deploy/ci-variables.sample.
+
+stages:
+  - deploy
+
+variables:
+  # Docker-in-Docker over TLS: GitLab shared runners provide no Docker daemon
+  # on the job container itself, unlike GitHub's ubuntu-latest runners.
+  DOCKER_HOST: tcp://docker:2376
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_TLS_VERIFY: "1"
+  DOCKER_CERT_PATH: "/certs/client"
+  GIT_DEPTH: "20"
+
+deploy_staging:
+  stage: deploy
+  image: docker:29.10.0-cli@sha256:34507eb5069d8be82c95dd3b6987d4250fd5fee49b82e2509b7d7a7030740d6d
+  services:
+    - name: docker:29.10.0-dind@sha256:4bbc7223f81db790097c6dea42fb93e05b8fead4f0431fbe6ccaba6e8473201c
+      alias: docker
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging"
+  # One deploy at a time: a newer merge waits instead of racing the running
+  # one. Two `docker compose up` on the same project fight over the same
+  # containers.
+  resource_group: production
+  interruptible: false
+  environment:
+    name: staging
+    url: $APP_URL_STG
+  timeout: 45m
+
+  before_script:
+    - apk add --no-cache bash openssh-client curl git
+
+  script:
+    - |
+      set -euo pipefail
+      # Each script entry is its own shell, so the tag is derived again in
+      # every step that needs it. Same length as the GitHub pipeline, so both
+      # produce the same tag for the same commit and server-deploy.sh keeps
+      # one coherent image history.
+      TAG="$(printf '%s' "$CI_COMMIT_SHA" | cut -c1-12)"
+      echo "--- Building images (tag ${TAG}) ---"
+      # --pull picks up base-image security rebuilds; the Dockerfile pins
+      # php:8.4.27 and nginx:1.30.6 by tag, not by digest.
+      docker build --pull -t "pinter-smkpo:${TAG}" -f Dockerfile .
+      docker build --pull -t "pinter-smkpo-web:${TAG}" -f docker/nginx/Dockerfile .
+
+    - |
+      set -euo pipefail
+      TAG="$(printf '%s' "$CI_COMMIT_SHA" | cut -c1-12)"
+      echo "--- Verifying the PHP runtime inside the image ---"
+      # Straight from DEPLOYMENT_CHECKLIST.md: PHP must be at least 8.4.27
+      # (CVE-2026-109618/109619) and session.upload_progress must stay off
+      # (mitigation for CVE-2026-115560, still unfixed).
+      version="$(docker run --rm --entrypoint php "pinter-smkpo:${TAG}" -r 'echo PHP_VERSION;')"
+      echo "PHP in image: ${version}"
+      docker run --rm --entrypoint php "pinter-smkpo:${TAG}" -r \
+        'exit(version_compare(PHP_VERSION, "8.4.27", ">=") ? 0 : 1);' \
+        || { echo "PHP ${version} is older than 8.4.27"; exit 1; }
+      upload_progress="$(docker run --rm --entrypoint php "pinter-smkpo:${TAG}" -r \
+        'echo ini_get("session.upload_progress.enabled") ? "on" : "off";')"
+      echo "session.upload_progress.enabled: ${upload_progress}"
+      [ "${upload_progress}" = "off" ] || { echo "session.upload_progress must be off"; exit 1; }
+
+    # VPS_SSH_KEY and VPS_KNOWN_HOSTS are "File" type variables in GitLab, so
+    # they arrive as paths rather than values. ci-ssh.sh accepts either shape.
+    - bash deploy/ci-ssh.sh
+
+    - bash deploy/ci-env.sh server.env
+
+    - |
+      set -euo pipefail
+      SSH_OPTS="-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+      echo "--- Checking the deploy directory ---"
+      # The directory lives under /opt, which root owns, so the deploy user
+      # cannot create it. Without this check the copy fails on an scp
+      # "No such file or directory" that says nothing about the real cause,
+      # and storage/ would be created by Docker as root anyway, leaving the
+      # container unable to write uploads.
+      # shellcheck disable=SC2086
+      if ! ssh $SSH_OPTS "${VPS_USER}@${VPS_HOST}" \
+           "test -d '${DEPLOY_PATH_STG}' && test -w '${DEPLOY_PATH_STG}' && test -d '${DEPLOY_PATH_STG}/storage'"; then
+        echo "ERROR: ${DEPLOY_PATH_STG} is missing, not writable, or has no storage/ directory."
+        echo "Run 'Siapkan direktori server' (option 27) in pt-afk-vps.sh, then run this pipeline again."
+        echo "That happens on a brand-new server, and after the emergency destroy option."
+        exit 1
+      fi
+      echo "Deploy directory is ready."
+
+    - |
+      set -euo pipefail
+      SSH_OPTS="-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+      echo "--- Copying deploy files ---"
+      # shellcheck disable=SC2086
+      scp $SSH_OPTS docker-compose.yml docker-compose.staging.yml deploy/server-deploy.sh \
+          "${VPS_USER}@${VPS_HOST}:${DEPLOY_PATH_STG}/"
+      # .env goes separately so it lands with mode 600 before anything can read it.
+      # shellcheck disable=SC2086
+      scp $SSH_OPTS server.env "${VPS_USER}@${VPS_HOST}:${DEPLOY_PATH_STG}/.env.incoming"
+      # shellcheck disable=SC2086
+      ssh $SSH_OPTS "${VPS_USER}@${VPS_HOST}" \
+          "cd '${DEPLOY_PATH_STG}' && chmod 600 .env.incoming && mv -f .env.incoming .env && chmod +x server-deploy.sh"
+
+    - |
+      set -euo pipefail
+      TAG="$(printf '%s' "$CI_COMMIT_SHA" | cut -c1-12)"
+      SSH_OPTS="-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o ServerAliveInterval=15"
+      echo "--- Streaming images to the VPS ---"
+      # Piped straight into `docker load`: the archive is never written to disk
+      # on either side, so there is no leftover to clean up.
+      # shellcheck disable=SC2086
+      docker save "pinter-smkpo:${TAG}" "pinter-smkpo-web:${TAG}" \
+        | gzip -1 \
+        | ssh $SSH_OPTS "${VPS_USER}@${VPS_HOST}" 'gunzip | docker load'
+
+    - |
+      set -euo pipefail
+      TAG="$(printf '%s' "$CI_COMMIT_SHA" | cut -c1-12)"
+      SSH_OPTS="-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o ServerAliveInterval=15"
+      echo "--- Deploying ---"
+      # shellcheck disable=SC2086
+      ssh $SSH_OPTS "${VPS_USER}@${VPS_HOST}" \
+          "cd '${DEPLOY_PATH_STG}' && APP_PORT='${APP_PORT_STG}' bash ./server-deploy.sh deploy '${TAG}'"
+
+    - |
+      set -euo pipefail
+      echo "--- Verifying the public URL ---"
+      # Checked from outside: the only step that proves DNS, the host Nginx,
+      # TLS and the container are all lined up.
+      url="${APP_URL_STG%/}/"
+      status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)"
+      echo "GET ${url} -> ${status}"
+      case "$status" in
+        200|301|302|303|307|308) ;;
+        *) echo "Unexpected status from the public URL"; exit 1 ;;
+      esac
+
+  after_script:
+    - rm -f "$HOME/.ssh/deploy_key" server.env
