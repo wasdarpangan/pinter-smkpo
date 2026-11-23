@@ -203,6 +203,29 @@ jobs:
           } > server.env
           echo "server .env written ($(wc -l < server.env) lines)"
 
+      - name: Check the deploy directory exists
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH_STG }}
+        run: |
+          set -euo pipefail
+          # The directory lives under /opt, which root owns, so the deploy user
+          # cannot create it. Without this check the next step fails on an scp
+          # "No such file or directory" that says nothing about the real cause,
+          # and storage/ would be created by Docker as root anyway, leaving the
+          # container unable to write uploads.
+          if ! ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+                   -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+                   "${VPS_USER}@${VPS_HOST}" \
+                   "test -d '${DEPLOY_PATH}' && test -w '${DEPLOY_PATH}' && test -d '${DEPLOY_PATH}/storage'"; then
+            echo "::error::${DEPLOY_PATH} is missing, not writable, or has no storage/ directory on ${VPS_HOST}."
+            echo "Run 'Siapkan direktori server' (option 27) in pt-afk-vps.sh, then start this workflow again."
+            echo "That happens on a brand-new server, and after the emergency destroy option."
+            exit 1
+          fi
+          echo "Deploy directory is ready."
+
       - name: Copy deploy files to the VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
