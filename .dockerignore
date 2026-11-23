@@ -57,3 +57,6 @@ backup.sh
 restore.sh
 # Secret files written by ./build.sh (e.g. .secrets/redis_password)
 /.secrets
+
+# Deployment scripts: run on the server, never inside the image.
+/deploy

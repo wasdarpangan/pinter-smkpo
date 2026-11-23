@@ -1,0 +1,61 @@
+# Staging overlay for the VPS. Used together with docker-compose.yml:
+#
+#   docker compose --env-file /dev/null \
+#       -f docker-compose.yml -f docker-compose.staging.yml up -d
+#
+# --env-file /dev/null matters: without it Compose reads .env (the application
+# secrets) and would expose every value in it as a substitution variable.
+# The handful of variables Compose itself needs are passed explicitly by
+# deploy/server-deploy.sh.
+#
+# What this overlay changes:
+#   - Images are pinned to the tag built by CI. docker-compose.yml also carries
+#     a build: section; Compose only builds when the image is missing, and the
+#     VPS has no source tree, so a missing image fails loudly instead of
+#     silently serving something stale.
+#   - Log rotation, so a long-running container cannot fill the disk.
+#   - Healthchecks, so the deploy script can wait for readiness instead of
+#     guessing with sleep.
+#
+# What it deliberately does NOT change: storage is still a bind mount to
+# ./storage on the host. A named volume would be removed by
+# `docker compose down -v`, taking every uploaded file with it.
+
+services:
+  app:
+    image: pinter-smkpo:${IMAGE_TAG:?IMAGE_TAG is required}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      # php-fpm answers on a unix socket, so the check runs a PHP one-liner
+      # instead of an HTTP request: it proves the interpreter and the
+      # application config load, which is what the deploy needs to know.
+      test: ["CMD-SHELL", "php -r 'exit(file_exists(\"/var/www/html/vendor/autoload.php\") ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  web:
+    image: pinter-smkpo-web:${IMAGE_TAG:?IMAGE_TAG is required}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  redis:
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

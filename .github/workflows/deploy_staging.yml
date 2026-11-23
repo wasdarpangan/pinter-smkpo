@@ -1,0 +1,275 @@
+#  Build the staging images and deploy them straight to the VPS.
+#
+# No container registry: the images are streamed over the same SSH connection
+# that runs the deploy, so there is no registry account, no pull secret on the
+# server, and nothing to clean up in a package registry.
+#
+# Runs on every push to "staging" (that is, when a pull request is merged into
+# it) and on demand. Required secrets and variables: deploy/github-deploy.sample.
+name: Deploy staging to VPS
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A newer merge waits instead of racing the running
+# deploy: two `docker compose up` on the same project would fight over the
+# same containers.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Resolve image tag
+        id: tag
+        run: echo "value=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build images
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          set -euo pipefail
+          # --pull picks up base-image security rebuilds; the Dockerfile pins
+          # php:8.4.27 and nginx:1.30.6 by tag, not by digest.
+          docker build --pull -t "pinter-smkpo:${TAG}" -f Dockerfile .
+          docker build --pull -t "pinter-smkpo-web:${TAG}" -f docker/nginx/Dockerfile .
+
+      - name: Verify the PHP runtime inside the image
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          set -euo pipefail
+          # Both checks come straight from DEPLOYMENT_CHECKLIST.md: PHP must be
+          # at least 8.4.27 (CVE-2026-109618/109619) and session.upload_progress
+          # must stay off (mitigation for CVE-2026-115560, still unfixed).
+          version="$(docker run --rm --entrypoint php "pinter-smkpo:${TAG}" -r 'echo PHP_VERSION;')"
+          echo "PHP in image: ${version}"
+          docker run --rm --entrypoint php "pinter-smkpo:${TAG}" -r \
+            'exit(version_compare(PHP_VERSION, "8.4.27", ">=") ? 0 : 1);' \
+            || { echo "PHP ${version} is older than 8.4.27"; exit 1; }
+          upload_progress="$(docker run --rm --entrypoint php "pinter-smkpo:${TAG}" -r \
+            'echo ini_get("session.upload_progress.enabled") ? "on" : "off";')"
+          echo "session.upload_progress.enabled: ${upload_progress}"
+          [ "${upload_progress}" = "off" ] || { echo "session.upload_progress must be off"; exit 1; }
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          # A pasted key easily loses its final newline or picks up CR line
+          # endings; OpenSSH then fails with "error in libcrypto: unsupported",
+          # a message that names neither the file nor the real cause.
+          printf '%s' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          [ -s ~/.ssh/deploy_key ] || { echo "VPS_SSH_KEY is empty"; exit 1; }
+          [ "$(tail -c 1 ~/.ssh/deploy_key | od -An -tx1 | tr -d ' \n')" = "0a" ] \
+            || printf '\n' >> ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null \
+            || { echo "VPS_SSH_KEY is not a usable private key (paste the whole key, no passphrase)"; exit 1; }
+          printf '%s' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          [ -s ~/.ssh/known_hosts ] || { echo "VPS_KNOWN_HOSTS is empty"; exit 1; }
+          printf '\n' >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Write the server .env
+        env:
+          APP_KEY: ${{ secrets.APP_KEY }}
+          APP_URL: ${{ vars.APP_URL_STG }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          OTP_HMAC_KEY: ${{ secrets.OTP_HMAC_KEY }}
+          CAPTCHA_SECRET: ${{ secrets.CAPTCHA_SECRET }}
+          CAPTCHA_SITEKEY: ${{ secrets.CAPTCHA_SITEKEY }}
+          WATZAP_API_KEY: ${{ secrets.WATZAP_API_KEY }}
+          WHATSAPP_DEVICE_ID: ${{ secrets.WHATSAPP_DEVICE_ID }}
+          SIASN_BASE_URL: ${{ secrets.SIASN_BASE_URL_STG }}
+          SIASN_USERNAME: ${{ secrets.SIASN_USERNAME }}
+          SIASN_PASSWORD: ${{ secrets.SIASN_PASSWORD }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST_STG }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT_STG }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_MAILER: ${{ secrets.MAIL_MAILER }}
+          MAIL_ENCRYPTION: ${{ secrets.MAIL_ENCRYPTION }}
+          MAIL_FROM_NAME: ${{ secrets.MAIL_FROM_NAME }}
+          REDIS_HOST_FROM_URL: ${{ secrets.REDIS_HOST_FROM_URL }}
+          MAIL_FROM_ADDRESS: ${{ secrets.MAIL_FROM_ADDRESS_STG }}
+          APP_NAME: ${{ vars.APP_NAME_STG }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.DEVELOPMENT_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.DEVELOPMENT_TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          for required in APP_KEY APP_URL DB_HOST DB_DATABASE DB_USERNAME DB_PASSWORD OTP_HMAC_KEY; do
+            [ -n "${!required:-}" ] || { echo "Missing required secret/variable: ${required}"; exit 1; }
+          done
+          # APP_URL must match the address users type, scheme and host included:
+          # the PDF viewer refuses content URLs that come from another origin.
+          case "$APP_URL" in
+            https://*) ;;
+            *) echo "APP_URL_STG must start with https://"; exit 1 ;;
+          esac
+          # Every value that comes from a secret or a variable is written
+          # quoted and escaped. Unquoted, Laravel's .env parser stops at the
+          # first "#", so a password containing one would be silently
+          # truncated and show up only as a login failure with no clue why.
+          kv() {
+            local value="${2-}"
+            value="${value//\\/\\\\}"
+            value="${value//\"/\\\"}"
+            printf '%s="%s"\n' "$1" "$value"
+          }
+          umask 077
+          {
+            printf '# Written by .github/workflows/deploy_staging.yml. Do not edit on the server:\n'
+            printf '# change the GitHub secrets/variables and run the workflow again.\n'
+            kv APP_NAME "${APP_NAME:-PINTeR SMKPO}"
+            # production, not staging: outside APP_ENV=local the application
+            # sends OTP over WhatsApp and requires reCAPTCHA, which is what UAT
+            # has to exercise (DEPLOYMENT_CHECKLIST.md, section 1 and 2).
+            printf 'APP_ENV=production\n'
+            kv APP_KEY "$APP_KEY"
+            printf 'APP_DEBUG=false\n'
+            kv APP_URL "${APP_URL%/}"
+            printf 'LOG_CHANNEL=daily\n'
+            printf 'LOG_DEPRECATIONS_CHANNEL=null\n'
+            printf 'LOG_LEVEL=warning\n'
+            printf 'LOG_DAILY_DAYS=30\n'
+            printf 'DB_CONNECTION=pgsql\n'
+            kv DB_HOST "$DB_HOST"
+            kv DB_PORT "${DB_PORT:-5432}"
+            kv DB_DATABASE "$DB_DATABASE"
+            kv DB_USERNAME "$DB_USERNAME"
+            kv DB_PASSWORD "$DB_PASSWORD"
+            printf 'DB_TIMEZONE=Asia/Jakarta\n'
+            printf 'BROADCAST_DRIVER=log\n'
+            printf 'CACHE_DRIVER=file\n'
+            printf 'FILESYSTEM_DRIVER=public\n'
+            printf 'FILE_PURGE_AFTER_DAYS=30\n'
+            printf 'QUEUE_CONNECTION=sync\n'
+            printf 'SESSION_DRIVER=file\n'
+            printf 'SESSION_LIFETIME=300\n'
+            # The site is served over HTTPS only, so the session cookie must
+            # never be sent in clear.
+            printf 'SESSION_SECURE_COOKIE=true\n'
+            # Only the host Nginx talks to the container, so trust exactly that
+            # one address: the per-IP rate limits read the visitor address from
+            # X-Forwarded-For and would otherwise see the proxy for everyone.
+            printf 'TRUSTED_PROXIES=127.0.0.1\n'
+            printf 'REDIS_CLIENT=predis\n'
+            # Upstash kalau diisi; kalau kosong aplikasi memakai container redis
+            # di bawah. Keduanya boleh ada -- Upstash dicoba lebih dulu.
+            kv REDIS_HOST_FROM_URL "${REDIS_HOST_FROM_URL:-}"
+            printf 'REDIS_HOST=redis\n'
+            printf 'REDIS_PORT=6379\n'
+            kv REDIS_PASSWORD "${REDIS_PASSWORD:-null}"
+            kv OTP_HMAC_KEY "$OTP_HMAC_KEY"
+            kv CAPTCHA_SECRET "${CAPTCHA_SECRET:-}"
+            kv CAPTCHA_SITEKEY "${CAPTCHA_SITEKEY:-}"
+            kv WATZAP_API_KEY "${WATZAP_API_KEY:-}"
+            kv WHATSAPP_DEVICE_ID "${WHATSAPP_DEVICE_ID:-}"
+            kv SIASN_BASE_URL "${SIASN_BASE_URL:-https://siasn.pom.go.id/}"
+            kv SIASN_USERNAME "${SIASN_USERNAME:-}"
+            kv SIASN_PASSWORD "${SIASN_PASSWORD:-}"
+            kv MAIL_MAILER "${MAIL_MAILER:-smtp}"
+            kv MAIL_HOST "${MAIL_HOST:-}"
+            kv MAIL_PORT "${MAIL_PORT:-587}"
+            kv MAIL_USERNAME "${MAIL_USERNAME:-}"
+            kv MAIL_PASSWORD "${MAIL_PASSWORD:-}"
+            kv MAIL_ENCRYPTION "${MAIL_ENCRYPTION:-tls}"
+            kv MAIL_FROM_ADDRESS "${MAIL_FROM_ADDRESS:-no-reply@peredaranpangan.pom.go.id}"
+            kv MAIL_FROM_NAME "${MAIL_FROM_NAME:-${APP_NAME:-PINTeR SMKPO}}"
+            kv TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-1}"
+            kv TELEGRAM_CHAT_ID "${TELEGRAM_CHAT_ID:--1}"
+          } > server.env
+          echo "server .env written ($(wc -l < server.env) lines)"
+
+      - name: Copy deploy files to the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH_STG }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+              docker-compose.yml docker-compose.staging.yml deploy/server-deploy.sh \
+              "${VPS_USER}@${VPS_HOST}:${DEPLOY_PATH}/"
+          # .env goes separately so it can land with mode 600 before anything
+          # else can read it.
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+              server.env "${VPS_USER}@${VPS_HOST}:${DEPLOY_PATH}/.env.incoming"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+              "${VPS_USER}@${VPS_HOST}" \
+              "cd '${DEPLOY_PATH}' && chmod 600 .env.incoming && mv -f .env.incoming .env && chmod +x server-deploy.sh"
+
+      - name: Stream images to the VPS
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          # Piped straight into `docker load`: the archive is never written to
+          # disk on either side, so there is no leftover to clean up and no
+          # second copy of the image sitting around.
+          docker save "pinter-smkpo:${TAG}" "pinter-smkpo-web:${TAG}" \
+            | gzip -1 \
+            | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+                  -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+                  -o ServerAliveInterval=15 \
+                  "${VPS_USER}@${VPS_HOST}" 'gunzip | docker load'
+
+      - name: Deploy
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH_STG }}
+          APP_PORT: ${{ vars.APP_PORT_STG }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+              -o ServerAliveInterval=15 \
+              "${VPS_USER}@${VPS_HOST}" \
+              "cd '${DEPLOY_PATH}' && APP_PORT='${APP_PORT}' bash ./server-deploy.sh deploy '${TAG}'"
+
+      - name: Verify the public URL
+        env:
+          APP_URL: ${{ vars.APP_URL_STG }}
+        run: |
+          set -euo pipefail
+          # Checked from outside: this is the only step that proves DNS, the
+          # host Nginx, TLS and the container are all lined up.
+          status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${APP_URL%/}/" || true)"
+          echo "GET ${APP_URL%/}/ -> ${status}"
+          case "$status" in
+            200|301|302|303|307|308) ;;
+            *) echo "Unexpected status from the public URL"; exit 1 ;;
+          esac
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key server.env

@@ -1,0 +1,111 @@
+# GitHub Actions settings for .github/workflows/deploy_staging.yml.
+#
+# These are NOT a .env file and are never committed with real values. This file
+# records only the names and the shape of each value.
+#
+# Secrets keep their plain names and are scoped to the "staging" GitHub
+# Environment (Settings > Environments > staging). A future production workflow
+# can then reuse the same names with different values, instead of every name
+# carrying an environment prefix. Variables follow the _STG suffix already used
+# in this repository.
+#
+# The workflow rebuilds the server .env from these on every run, so the .env on
+# the VPS is never edited by hand: change the value here and run the deploy.
+
+# ---------------------------------------------------------------------------
+# Secrets  (Settings > Secrets and variables > Actions > Secrets)
+# ---------------------------------------------------------------------------
+
+# How to reach the staging VPS. Double-check VPS_HOST before the first run:
+# this workflow deploys to whatever address is in it.
+VPS_HOST=0.0.0.0
+VPS_USER=smkpo-deploy
+
+# Private SSH key used only by this workflow. Paste the whole key, BEGIN and
+# END lines included, and press Enter once at the end so it keeps its final
+# newline. No passphrase: the workflow runs unattended and cannot answer a
+# prompt. Its public half belongs in the deploy user's ~/.ssh/authorized_keys
+# with the "restrict" option.
+VPS_SSH_KEY=
+
+# Output of "ssh-keyscan <host>", one line per host key, verified against the
+# server's own /etc/ssh/ssh_host_*_key.pub. ssh-keyscan on its own believes
+# whatever answers on the network; `pt-afk-vps.sh known-hosts` prints a set
+# that has already been cross-checked from inside the VPS.
+VPS_KNOWN_HOSTS=
+
+# Laravel application key, "base64:..." from php artisan key:generate.
+# Changing it logs everyone out and makes the credentials encrypted in the
+# "apps" table unreadable.
+APP_KEY=
+
+# PostgreSQL. DB_PORT may be left unset (5432 is assumed).
+DB_HOST=
+DB_PORT=5432
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+
+# Password for the Redis container. Leave unset to run Redis without
+# authentication; the container says so in its log.
+REDIS_PASSWORD=
+
+# At least 32 random bytes:
+#   php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
+# Rotating it invalidates every OTP code currently in flight.
+OTP_HMAC_KEY=
+
+# reCAPTCHA v2 keys issued for THIS domain. Required in practice: with
+# APP_ENV=production the login form asks for reCAPTCHA.
+CAPTCHA_SECRET=
+CAPTCHA_SITEKEY=
+
+# WhatsApp gateway (WatZap). An API key filled in under Pengaturan > Whatsapp
+# overrides this value.
+WATZAP_API_KEY=
+WHATSAPP_DEVICE_ID=
+
+# SIASN. Values filled in under Pengaturan > SIASN override these once both
+# the username and the password are set there.
+SIASN_USERNAME=
+SIASN_PASSWORD=
+
+# SMTP credentials; host and port live in the variables below.
+MAIL_USERNAME=
+MAIL_PASSWORD=
+
+# Telegram error reporting (names kept from the previous workflows).
+DEVELOPMENT_TELEGRAM_BOT_TOKEN=
+DEVELOPMENT_TELEGRAM_CHAT_ID=
+
+# ---------------------------------------------------------------------------
+# Variables  (Settings > Secrets and variables > Actions > Variables)
+# Not secret; they appear in the workflow log.
+# ---------------------------------------------------------------------------
+
+# Public URL: scheme and host only, no trailing slash, no path. It MUST match
+# what users type. The PDF viewer refuses material URLs from another origin,
+# and canonical/sitemap links are built from this value.
+APP_URL_STG=https://latihan-smkpo.example.com
+
+# Loopback port the container publishes on. It MUST equal the port in
+# "proxy_pass http://127.0.0.1:<port>;" of the host Nginx site; a mismatch
+# serves 502 to every visitor while both halves look healthy on their own.
+APP_PORT_STG=8081
+
+# Absolute path of the deploy directory on the VPS. Owned by VPS_USER, and it
+# must already contain storage/ seeded with storage/fonts/Merriweather —
+# dompdf reads the certificate font from there, and .dockerignore keeps the
+# font out of the image.
+DEPLOY_PATH_STG=/opt/pinter-smkpo
+
+# Shown in OTP messages and e-mail.
+APP_NAME_STG=PINTeR SMKPO
+
+# SMTP server. Leave blank to configure mail from Pengaturan > App instead.
+MAIL_HOST_STG=
+MAIL_PORT_STG=587
+MAIL_FROM_ADDRESS_STG=no-reply@example.com
+
+# SIASN base URL. Must be https://: login over http:// makes the NIP lookup fail.
+SIASN_BASE_URL_STG=https://siasn.pom.go.id/
