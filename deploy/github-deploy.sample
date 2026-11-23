@@ -93,10 +93,9 @@ APP_URL_STG=https://latihan-smkpo.example.com
 # serves 502 to every visitor while both halves look healthy on their own.
 APP_PORT_STG=8081
 
-# Absolute path of the deploy directory on the VPS. Owned by VPS_USER, and it
-# must already contain storage/ seeded with storage/fonts/Merriweather —
-# dompdf reads the certificate font from there, and .dockerignore keeps the
-# font out of the image.
+# Absolute path of the deploy directory on the VPS. Owned by VPS_USER. The
+# deploy creates storage/ and seeds the certificate fonts into it by itself,
+# so a fresh server needs nothing prepared there by hand.
 DEPLOY_PATH_STG=/opt/pinter-smkpo
 
 # Shown in OTP messages and e-mail.

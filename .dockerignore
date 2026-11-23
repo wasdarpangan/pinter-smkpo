@@ -33,6 +33,12 @@
 # Runtime data: recreate empty Laravel directories during the build.
 /storage/**
 !/storage/**/.gitignore
+# Certificate fonts are the exception: versioned application assets, not
+# runtime data. dompdf cannot render a certificate without them. They only sit
+# under storage/ because that is where dompdf looks (font_dir in
+# config/dompdf.php). The Dockerfile also copies them to a second path,
+# because the storage bind mount hides whatever the image holds at storage/.
+!/storage/fonts/**
 /bootstrap/cache/*.php
 **/*.log
 /.phpunit.result.cache

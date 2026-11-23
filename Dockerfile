@@ -69,6 +69,13 @@ COPY public/ public/
 COPY resources/ resources/
 COPY routes/ routes/
 COPY storage/ storage/
+# Second copy of the certificate fonts, at a path the storage bind mount does
+# NOT cover. At runtime docker-compose.yml mounts the host's storage/ over
+# /var/www/html/storage, which hides everything the image holds there --
+# including the fonts copied just above. deploy/server-deploy.sh copies them
+# from here into the mounted storage/fonts on every deploy, so a fresh server
+# (or one rebuilt after the emergency destroy) never needs them seeded by hand.
+COPY storage/fonts/ /usr/local/share/pinter-smkpo/fonts/
 COPY .editorconfig artisan server.php ./
 
 # Runtime folders (excluded from the build context) and a relative public/storage

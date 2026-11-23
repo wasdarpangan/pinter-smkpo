@@ -1,0 +1,124 @@
+# Turn the UAT environment off and on without deploying anything.
+#
+# "stop" stops the containers only. The network, the images, the volumes and
+# storage/ all stay exactly where they are, so "start" brings the same release
+# back in seconds instead of rebuilding it. While it is stopped the host Nginx
+# answers with its maintenance page (503).
+#
+# This never builds, never copies files and never touches storage/. To change
+# what is deployed, use "Deploy staging to VPS" instead.
+name: UAT control (stop / start / status)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What to do with the UAT environment'
+        required: true
+        type: choice
+        default: status
+        options: [status, stop, start]
+      confirm:
+        description: 'Type the host name to confirm stop/start (ignored for status)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Shares a group with the deploy workflow: stopping the stack while a deploy
+# is halfway through would leave it in a state neither job expects.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+
+    steps:
+      - name: Check the confirmation
+        env:
+          ACTION: ${{ inputs.action }}
+          CONFIRM: ${{ inputs.confirm }}
+          EXPECTED: ${{ vars.APP_URL_STG }}
+        run: |
+          set -euo pipefail
+          if [ "$ACTION" = "status" ]; then
+            echo "status: no confirmation needed"
+            exit 0
+          fi
+          # Stripped to the bare host so the person types something short and
+          # unambiguous, and cannot stop the wrong environment by reflex.
+          host="${EXPECTED#https://}"; host="${host%%/*}"
+          if [ "$CONFIRM" != "$host" ]; then
+            echo "To ${ACTION} the UAT environment, type exactly: ${host}"
+            echo "Got: '${CONFIRM}'"
+            exit 1
+          fi
+          echo "Confirmed: ${ACTION} ${host}"
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          [ -s ~/.ssh/deploy_key ] || { echo "VPS_SSH_KEY is empty"; exit 1; }
+          [ "$(tail -c 1 ~/.ssh/deploy_key | od -An -tx1 | tr -d ' \n')" = "0a" ] \
+            || printf '\n' >> ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null \
+            || { echo "VPS_SSH_KEY is not a usable private key"; exit 1; }
+          printf '%s' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          [ -s ~/.ssh/known_hosts ] || { echo "VPS_KNOWN_HOSTS is empty"; exit 1; }
+          printf '\n' >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Run
+        env:
+          ACTION: ${{ inputs.action }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH_STG }}
+          APP_PORT: ${{ vars.APP_PORT_STG }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+              -o ServerAliveInterval=15 \
+              "${VPS_USER}@${VPS_HOST}" \
+              "cd '${DEPLOY_PATH}' && APP_PORT='${APP_PORT}' bash ./server-deploy.sh '${ACTION}'"
+
+      - name: Check what visitors see
+        env:
+          ACTION: ${{ inputs.action }}
+          APP_URL: ${{ vars.APP_URL_STG }}
+        run: |
+          set -euo pipefail
+          status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "${APP_URL%/}/" || true)"
+          echo "GET ${APP_URL%/}/ -> ${status}"
+          case "$ACTION" in
+            stop)
+              # 503 is the maintenance page the host Nginx serves while the
+              # containers are down. Anything else means the host config is
+              # not doing what it should.
+              [ "$status" = "503" ] || { echo "Expected 503 (maintenance page)"; exit 1; }
+              echo "Maintenance page is being served."
+              ;;
+            start)
+              case "$status" in
+                200|301|302|303|307|308) echo "Application is serving again." ;;
+                *) echo "Expected the application to answer"; exit 1 ;;
+              esac
+              ;;
+            *) echo "status only: nothing to assert" ;;
+          esac
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
