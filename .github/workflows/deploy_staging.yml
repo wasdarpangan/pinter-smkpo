@@ -67,25 +67,9 @@ jobs:
 
       - name: Set up SSH
         env:
-          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          # A pasted key easily loses its final newline or picks up CR line
-          # endings; OpenSSH then fails with "error in libcrypto: unsupported",
-          # a message that names neither the file nor the real cause.
-          printf '%s' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          [ -s ~/.ssh/deploy_key ] || { echo "VPS_SSH_KEY is empty"; exit 1; }
-          [ "$(tail -c 1 ~/.ssh/deploy_key | od -An -tx1 | tr -d ' \n')" = "0a" ] \
-            || printf '\n' >> ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null \
-            || { echo "VPS_SSH_KEY is not a usable private key (paste the whole key, no passphrase)"; exit 1; }
-          printf '%s' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
-          [ -s ~/.ssh/known_hosts ] || { echo "VPS_KNOWN_HOSTS is empty"; exit 1; }
-          printf '\n' >> ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: bash deploy/ci-ssh.sh
 
       - name: Write the server .env
         env:
@@ -117,91 +101,7 @@ jobs:
           APP_NAME: ${{ vars.APP_NAME_STG }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.DEVELOPMENT_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.DEVELOPMENT_TELEGRAM_CHAT_ID }}
-        run: |
-          set -euo pipefail
-          for required in APP_KEY APP_URL DB_HOST DB_DATABASE DB_USERNAME DB_PASSWORD OTP_HMAC_KEY; do
-            [ -n "${!required:-}" ] || { echo "Missing required secret/variable: ${required}"; exit 1; }
-          done
-          # APP_URL must match the address users type, scheme and host included:
-          # the PDF viewer refuses content URLs that come from another origin.
-          case "$APP_URL" in
-            https://*) ;;
-            *) echo "APP_URL_STG must start with https://"; exit 1 ;;
-          esac
-          # Every value that comes from a secret or a variable is written
-          # quoted and escaped. Unquoted, Laravel's .env parser stops at the
-          # first "#", so a password containing one would be silently
-          # truncated and show up only as a login failure with no clue why.
-          kv() {
-            local value="${2-}"
-            value="${value//\\/\\\\}"
-            value="${value//\"/\\\"}"
-            printf '%s="%s"\n' "$1" "$value"
-          }
-          umask 077
-          {
-            printf '# Written by .github/workflows/deploy_staging.yml. Do not edit on the server:\n'
-            printf '# change the GitHub secrets/variables and run the workflow again.\n'
-            kv APP_NAME "${APP_NAME:-PINTeR SMKPO}"
-            # production, not staging: outside APP_ENV=local the application
-            # sends OTP over WhatsApp and requires reCAPTCHA, which is what UAT
-            # has to exercise (DEPLOYMENT_CHECKLIST.md, section 1 and 2).
-            printf 'APP_ENV=production\n'
-            kv APP_KEY "$APP_KEY"
-            printf 'APP_DEBUG=false\n'
-            kv APP_URL "${APP_URL%/}"
-            printf 'LOG_CHANNEL=daily\n'
-            printf 'LOG_DEPRECATIONS_CHANNEL=null\n'
-            printf 'LOG_LEVEL=warning\n'
-            printf 'LOG_DAILY_DAYS=30\n'
-            printf 'DB_CONNECTION=pgsql\n'
-            kv DB_HOST "$DB_HOST"
-            kv DB_PORT "${DB_PORT:-5432}"
-            kv DB_DATABASE "$DB_DATABASE"
-            kv DB_USERNAME "$DB_USERNAME"
-            kv DB_PASSWORD "$DB_PASSWORD"
-            printf 'DB_TIMEZONE=Asia/Jakarta\n'
-            printf 'BROADCAST_DRIVER=log\n'
-            printf 'CACHE_DRIVER=file\n'
-            printf 'FILESYSTEM_DRIVER=public\n'
-            printf 'FILE_PURGE_AFTER_DAYS=30\n'
-            printf 'QUEUE_CONNECTION=sync\n'
-            printf 'SESSION_DRIVER=file\n'
-            printf 'SESSION_LIFETIME=300\n'
-            # The site is served over HTTPS only, so the session cookie must
-            # never be sent in clear.
-            printf 'SESSION_SECURE_COOKIE=true\n'
-            # Only the host Nginx talks to the container, so trust exactly that
-            # one address: the per-IP rate limits read the visitor address from
-            # X-Forwarded-For and would otherwise see the proxy for everyone.
-            printf 'TRUSTED_PROXIES=127.0.0.1\n'
-            printf 'REDIS_CLIENT=predis\n'
-            # Upstash kalau diisi; kalau kosong aplikasi memakai container redis
-            # di bawah. Keduanya boleh ada -- Upstash dicoba lebih dulu.
-            kv REDIS_HOST_FROM_URL "${REDIS_HOST_FROM_URL:-}"
-            printf 'REDIS_HOST=redis\n'
-            printf 'REDIS_PORT=6379\n'
-            kv REDIS_PASSWORD "${REDIS_PASSWORD:-null}"
-            kv OTP_HMAC_KEY "$OTP_HMAC_KEY"
-            kv CAPTCHA_SECRET "${CAPTCHA_SECRET:-}"
-            kv CAPTCHA_SITEKEY "${CAPTCHA_SITEKEY:-}"
-            kv WATZAP_API_KEY "${WATZAP_API_KEY:-}"
-            kv WHATSAPP_DEVICE_ID "${WHATSAPP_DEVICE_ID:-}"
-            kv SIASN_BASE_URL "${SIASN_BASE_URL:-https://siasn.pom.go.id/}"
-            kv SIASN_USERNAME "${SIASN_USERNAME:-}"
-            kv SIASN_PASSWORD "${SIASN_PASSWORD:-}"
-            kv MAIL_MAILER "${MAIL_MAILER:-smtp}"
-            kv MAIL_HOST "${MAIL_HOST:-}"
-            kv MAIL_PORT "${MAIL_PORT:-587}"
-            kv MAIL_USERNAME "${MAIL_USERNAME:-}"
-            kv MAIL_PASSWORD "${MAIL_PASSWORD:-}"
-            kv MAIL_ENCRYPTION "${MAIL_ENCRYPTION:-tls}"
-            kv MAIL_FROM_ADDRESS "${MAIL_FROM_ADDRESS:-no-reply@peredaranpangan.pom.go.id}"
-            kv MAIL_FROM_NAME "${MAIL_FROM_NAME:-${APP_NAME:-PINTeR SMKPO}}"
-            kv TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-1}"
-            kv TELEGRAM_CHAT_ID "${TELEGRAM_CHAT_ID:--1}"
-          } > server.env
-          echo "server .env written ($(wc -l < server.env) lines)"
+        run: bash deploy/ci-env.sh server.env
 
       - name: Check the deploy directory exists
         env:
