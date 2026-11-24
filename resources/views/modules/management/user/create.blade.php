@@ -48,7 +48,7 @@
                             {{ html()->password('password')->attributes(['class' => $errors->has('password') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Kata Sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
                             <button type="button" class="thm-password__toggle" data-password-toggle="myPassword" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
                         </div>
-                        <small class="thm-field__hint">Minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial.</small>
+                        <small class="thm-field__hint">Minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &amp;).</small>
                         @error('password')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -60,7 +60,7 @@
                             {{ html()->password('new_password')->attributes(['class' => $errors->has('new_password') ? 'form-control is-invalid' : 'form-control', 'placeholder' => 'Kosongi jika tidak ganti kata sandi', 'autocomplete' => "off", 'id' => 'myPassword']) }}
                             <button type="button" class="thm-password__toggle" data-password-toggle="myPassword" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
                         </div>
-                        <small class="thm-field__hint">Kosongkan jika tidak mengganti kata sandi. Minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial.</small>
+                        <small class="thm-field__hint">Kosongkan jika tidak mengganti kata sandi. Minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &amp;).</small>
                         @error('new_password')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -147,7 +147,7 @@
             </div>
             <div class="modal-body text-left">
                 <div class="new-section-block">
-                    Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!
+                    Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &amp;)!
                 </div>
             </div>
             <div class="modal-footer">

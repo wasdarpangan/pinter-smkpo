@@ -224,7 +224,7 @@ class RegisterController extends Controller
         ], [
             'required' => 'Wajib diisi!',
             'password.min' => 'Password minimal 8 karakter!',
-            'password.regex' => 'Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!',
+            'password.regex' => 'Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &)!',
             'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
             'nik.unique' => 'NIK sudah terdaftar didatabase!',
             'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',

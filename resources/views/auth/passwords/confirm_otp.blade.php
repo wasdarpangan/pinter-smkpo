@@ -32,7 +32,7 @@
             <input type="password" class="form-control @error('password') is-invalid @enderror" name="password" id="new_password" placeholder="Masukkan kata sandi baru Anda" autocomplete="new-password">
             <button type="button" class="thm-password__toggle" data-password-toggle="new_password" aria-pressed="false" aria-label="Tampilkan kata sandi"><i class="uil uil-eye" aria-hidden="true"></i></button>
         </div>
-        <small class="thm-field__hint">Kata sandi minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!</small>
+        <small class="thm-field__hint">Kata sandi minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &amp;)!</small>
         @error('password')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror

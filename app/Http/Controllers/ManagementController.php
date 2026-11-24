@@ -124,7 +124,7 @@ class ManagementController extends Controller
                 ], [
                     'required' => 'Wajib diisi!',
                     'password.min' => 'Password minimal 8 karakter!',
-                    'password.regex' => 'Password harus mengandung huruf besar, huruf kecil, angka dan karakter spesial!',
+                    'password.regex' => 'Password harus mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &)!',
                     'type.in' => 'Tipe pendaftaran tidak valid!',
                     'email.unique' => 'Email sudah terdaftar didatabase, gunakan email yang lain!',
                     'phone_number.unique' => 'No WA sudah terdaftar didatabase, gunakan No WA yang lain!',
@@ -203,7 +203,7 @@ class ManagementController extends Controller
                         ],
                     ], [
                         'new_password.min' => 'Password minimal 8 karakter!',
-                        'new_password.regex' => 'Password harus mengandung huruf besar, huruf kecil, angka dan karakter spesial!',
+                        'new_password.regex' => 'Password harus mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &)!',
                     ]);
                 }
 

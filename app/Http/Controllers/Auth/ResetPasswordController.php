@@ -64,7 +64,7 @@ class ResetPasswordController extends Controller
         ], [
             'required' => 'Wajib diisi!',
             'password.min' => 'Password minimal 8 karakter!',
-            'password.regex' => 'Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!',
+            'password.regex' => 'Password minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &)!',
             'g-recaptcha-response.required' => 'Wajib dikonfirmasi!',
         ]);
 

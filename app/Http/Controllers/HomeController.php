@@ -279,7 +279,7 @@ class HomeController extends Controller
                     'password.passcheck'=>'Password lama tidak sesuai!',
                     'new_password.nopasscheck'=>'Password Baru tidak boleh sesuai dengan password lama!',
                     'new_password.min' => 'Password baru minimal 8 karakter!',
-                    'new_password.regex' => 'Password baru minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial!',
+                    'new_password.regex' => 'Password baru minimal 8 karakter serta mengandung huruf besar, huruf kecil, angka dan karakter spesial (salah satu dari: @ $ ! % * # ? &)!',
                 ]);
 
                 $user->password = Hash::make($request->new_password);
