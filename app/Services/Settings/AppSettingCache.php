@@ -15,7 +15,10 @@ use Illuminate\Support\Str;
  *
  * - Same Redis as the OTP mirror (Upstash first, then local), no extra env.
  * - The whole payload is encrypted with APP_KEY; Redis never holds a plain secret.
- * - TTL 60 minutes; saving the settings deletes the keys on every configured Redis.
+ * - TTL 60 minutes by default; saving the settings deletes the keys on every
+ *   configured Redis. A caller whose figures go stale faster may ask for a
+ *   shorter TTL per entry (see LandingStatistics), but the settings themselves
+ *   keep the long one: they change rarely and every miss costs a database read.
  * - Any Redis or decrypt failure is a cache miss: the caller reads the database.
  */
 class AppSettingCache
@@ -60,18 +63,23 @@ class AppSettingCache
     }
 
     /**
+     * @param  int|null  $ttl  seconds to keep the entry; null uses self::TTL.
+     *                         A value below 1 is ignored, so a miscalculated TTL
+     *                         cannot turn the cache off or make Redis reject SET.
      * @return bool true only when Redis actually stored the entry; false when no
      *              Redis answers or the write was refused (e.g. out of memory)
      */
-    public function put(string $name, array $value): bool
+    public function put(string $name, array $value, ?int $ttl = null): bool
     {
         $connection = $this->connection();
         if ($connection === null) {
             return false;
         }
 
+        $seconds = ($ttl !== null && $ttl > 0) ? $ttl : self::TTL;
+
         try {
-            Redis::connection($connection)->set($this->key($name), Crypt::encryptString(json_encode($value)), 'EX', self::TTL);
+            Redis::connection($connection)->set($this->key($name), Crypt::encryptString(json_encode($value)), 'EX', $seconds);
 
             return true;
         } catch (\Throwable $throwable) {

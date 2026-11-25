@@ -15,6 +15,7 @@ use App\Models\Quiz;
 use App\Models\Survey;
 use App\Models\CourseUser;
 use App\Models\CourseUserContent;
+use App\Services\Landing\LandingStatistics;
 use App\Services\Learning\ContentFile;
 use App\Services\Learning\IframeLink;
 use App\Services\Learning\VideoDuration;
@@ -424,6 +425,9 @@ class MasterDataController extends Controller
                 }
                 $course->published_at = date('Y-m-d H:i:s');
                 $course->save();
+                // The landing page counts and lists published courses from a cache;
+                // without this the admin would see the old numbers until it expires.
+                app(LandingStatistics::class)->forget();
                 return response()->json(['status' => 'OK', 'message' => 'Successfully']);
                 break;
 
@@ -433,6 +437,8 @@ class MasterDataController extends Controller
                 if ($course->course_id) return response()->json(['status' => 'FAILED', 'message' => 'Penerbitan sub pembelajaran tidak dapat dibatalkan sendiri. Batalkan melalui pelatihan induknya.']);
                 $course->published_at = null;
                 $course->save();
+                // A withdrawn course has to leave the landing page just as fast.
+                app(LandingStatistics::class)->forget();
                 break;
 
             default:

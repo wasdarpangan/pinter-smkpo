@@ -14,12 +14,18 @@ use Illuminate\Support\Str;
  *
  * - Only aggregate numbers and public course fields leave this class; no
  *   participant data, question text, answers or answer keys.
- * - Cached for 60 minutes in the same Redis as the settings cache (Upstash
- *   first, then local Redis, see AppSettingCache).
+ * - Cached for 5 minutes in the same Redis as the settings cache (Upstash
+ *   first, then local Redis, see AppSettingCache). The settings keep that
+ *   cache's 60 minute default; these figures ask for a shorter one of their own,
+ *   because they follow data an admin changes during the day.
  * - When no Redis answers, or Redis refuses to store them, the figures are
  *   kept for 5 minutes in the local file cache instead. That entry is checked first, so while Redis is down
  *   only one request per 5 minutes waits for the Redis ping timeouts and
  *   queries the database.
+ * - Publishing or unpublishing a course calls forget(), so the landing page
+ *   does not wait out the TTL for a change the admin just made. The TTL still
+ *   matters for figures that change without any admin action, such as the
+ *   number of active participants after someone registers.
  * - A failed database read is never cached: the page shows "Belum tersedia"
  *   and the next request tries again.
  */
@@ -33,6 +39,9 @@ class LandingStatistics
 
     /** Seconds the local fallback entry lives (5 minutes). */
     public const FALLBACK_TTL = 300;
+
+    /** Seconds the Redis entry lives. Shorter than AppSettingCache::TTL on purpose. */
+    public const CACHE_TTL = 300;
 
     /** Number of course cards on the landing page. */
     public const FEATURED_COURSE_LIMIT = 6;
@@ -78,11 +87,37 @@ class LandingStatistics
 
         // Redis may answer PING yet refuse writes (out of memory, disk full):
         // whenever the figures did not reach Redis, keep them locally instead.
-        if (!$this->cache->put(self::CACHE_NAME, $fresh)) {
+        if (!$this->cache->put(self::CACHE_NAME, $fresh, self::CACHE_TTL)) {
             $this->writeFallback($fresh);
         }
 
         return $fresh;
+    }
+
+    /**
+     * Drop the cached figures so the next visitor reads the database.
+     *
+     * Both entries have to go: get() checks the local fallback before Redis, so
+     * clearing Redis alone would leave the landing page showing the old numbers
+     * for up to FALLBACK_TTL. Never lets an exception reach the caller - the
+     * admin action that triggered this (publish) has already succeeded, and a
+     * cache that could not be cleared only means the page waits out its TTL.
+     */
+    public function forget(): void
+    {
+        try {
+            $this->fallbackStore()->forget(self::FALLBACK_KEY);
+        } catch (\Throwable $throwable) {
+            $this->logFallbackFailure('forget', $throwable);
+        }
+
+        try {
+            $this->cache->forget([self::CACHE_NAME]);
+        } catch (\Throwable $throwable) {
+            Log::warning('Cache statistik landing page gagal dibersihkan.', [
+                'info' => substr($throwable->getMessage(), 0, 80),
+            ]);
+        }
     }
 
     private function readFallback(): ?array

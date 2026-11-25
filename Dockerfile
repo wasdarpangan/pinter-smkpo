@@ -29,6 +29,12 @@ RUN apt-get update \
 RUN docker-php-ext-install -j"$(nproc)" pdo_mysql pdo_pgsql exif pcntl bcmath gd zip
 
 # Upload limits follow the largest validation rule in the app (content files: max 50000 KB).
+# memory_limit 512M is set by the certificate PDF, not by ordinary pages: dompdf
+# renders A4 landscape at dpi 300 (MasterDataController sets that at render time),
+# a 3508x2480 canvas that it fills with a background image of the same size. One
+# certificate measured a 238 MB peak, which left no usable headroom under 256M.
+# This value multiplies by pm.max_children: see docker/php-fpm/zz-pinter-smkpo.conf
+# for the pool's worst case before changing either number.
 # expose_php=Off hides the PHP version from response headers.
 # session.upload_progress MUST stay off: it is the PHP Security Team mitigation for
 # CVE-2026-115560, which the 21 Oct 2026 releases do not fix (Canadian Centre for
@@ -38,7 +44,7 @@ RUN docker-php-ext-install -j"$(nproc)" pdo_mysql pdo_pgsql exif pcntl bcmath gd
 RUN { \
         echo 'upload_max_filesize = 64M'; \
         echo 'post_max_size = 64M'; \
-        echo 'memory_limit = 256M'; \
+        echo 'memory_limit = 512M'; \
         echo 'expose_php = Off'; \
         echo 'session.upload_progress.enabled = 0'; \
         echo 'display_errors = Off'; \
