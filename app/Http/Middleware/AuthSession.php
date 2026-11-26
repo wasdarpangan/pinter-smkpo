@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\CourseUser;
 use App\Models\User;
 use App\Services\Privacy\TermsConsent;
 use App\Services\Security\PasswordExpiry;
@@ -90,7 +91,7 @@ class AuthSession
         // user is not held here, the same as for S&K.
         if (!$impersonating && !$this->allowedWhilePasswordChangeRequired($request)) {
             $reason = app(PasswordExpiry::class)->reason($user);
-            if ($reason !== null) {
+            if ($reason !== null && !$this->examInProgress($request, $user)) {
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json(['message' => 'Silakan ganti password Anda terlebih dahulu.'], 403);
                 }
@@ -107,6 +108,29 @@ class AuthSession
      * and its submit, the S&K consent page, and the own profile photo shown in the
      * header. Logout is not behind this middleware.
      */
+    /**
+     * The exam timer keeps running on the server, so a password that expires
+     * during a Pre Test, Kuis or Post Test is only enforced once that exam is
+     * finished: the exam pages and their requests (answers, timer, submit) stay
+     * reachable while one of the user's enrolments is in an exam status.
+     */
+    private function examInProgress($request, User $user): bool
+    {
+        if (!$request->is(...self::EXAM_PATHS)) {
+            return false;
+        }
+
+        return CourseUser::where('user_id', $user->id)
+            ->whereNull('deleted_at')
+            ->whereIn('status', ['Pre Test', 'Kuis', 'Post Test'])
+            ->exists();
+    }
+
+    private const EXAM_PATHS = [
+        'mycourse/pre', 'mycourse/quiz', 'mycourse/post',
+        'mycourse/answer_save', 'mycourse/remaining_time_update', 'mycourse/auto_submit',
+    ];
+
     private function allowedWhilePasswordChangeRequired($request): bool
     {
         return $request->is('profile/password', 'profile/update_password', 'persetujuan-syarat-ketentuan', 'files/profile-photo/*');

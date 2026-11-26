@@ -162,6 +162,30 @@ class PasswordExpiryTest extends TestCase
             ->assertJson(['message' => 'Silakan ganti password Anda terlebih dahulu.']);
     }
 
+    public function test_an_exam_in_progress_is_finished_before_the_change_is_enforced()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+        $course = \App\Models\Course::forceCreate(['title' => 'Kursus', 'type' => 'One', 'order' => 1]);
+        $cu = \App\Models\CourseUser::forceCreate(['course_id' => $course->id, 'user_id' => $user->id, 'status' => 'Post Test']);
+
+        // Exam requests pass the password check while the exam runs.
+        foreach (['/mycourse/post?id='.$cu->id] as $url) {
+            $response = $this->as($user)->get($url);
+            $this->assertNotSame(url('profile/password'), $response->headers->get('Location'));
+        }
+        $timer = $this->as($user)->postJson('/mycourse/remaining_time_update', ['id' => $cu->id]);
+        $this->assertNotSame('Silakan ganti password Anda terlebih dahulu.', $timer->json('message'));
+
+        // Other pages are still held.
+        $this->as($user)->get('/dashboard')->assertRedirect('profile/password');
+
+        // Once the exam is finished, the exam pages are held too.
+        $cu->forceFill(['status' => 'Selesai Post Test'])->save();
+        $this->as($user)->get('/mycourse/post?id='.$cu->id)->assertRedirect('profile/password');
+        $this->as($user)->postJson('/mycourse/remaining_time_update', ['id' => $cu->id])->assertForbidden();
+    }
+
     public function test_the_change_page_and_logout_stay_reachable()
     {
         $this->setExpiryMonths(1);
