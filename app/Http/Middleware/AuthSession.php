@@ -91,7 +91,7 @@ class AuthSession
         // user is not held here, the same as for S&K.
         if (!$impersonating && !$this->allowedWhilePasswordChangeRequired($request)) {
             $reason = app(PasswordExpiry::class)->reason($user);
-            if ($reason !== null && !$this->examInProgress($request, $user)) {
+            if ($reason !== null && !$this->examInProgress($request, $user) && !$this->resultOfFinishedExam($request)) {
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json(['message' => 'Silakan ganti password Anda terlebih dahulu.'], 403);
                 }
@@ -132,9 +132,44 @@ class AuthSession
         }
 
         $deadline = $cu->{self::EXAM_DEADLINE[$cu->status]};
+        if ($deadline === null || !$deadline->copy()->addSeconds(self::EXAM_GRACE_SECONDS)->isFuture()) {
+            return false;
+        }
 
-        return $deadline !== null && $deadline->copy()->addSeconds(self::EXAM_GRACE_SECONDS)->isFuture();
+        // Remembered so the result page of this exam can still be shown once it ends.
+        Session::put(self::FINISHED_EXAM_KEY, ['id' => (string) $cu->id, 'at' => now()->getTimestamp()]);
+
+        return true;
     }
+
+    /**
+     * The result page of the exam that has just ended under the exemption above
+     * (same enrolment, within a short window) stays visible, with a reminder on
+     * the page (exam_result view); every other result page and every button on
+     * it still lead to the password change.
+     */
+    private function resultOfFinishedExam($request): bool
+    {
+        if (!$request->is('mycourse/exam_result') || $request->expectsJson() || $request->ajax()) {
+            return false;
+        }
+
+        $finished = Session::get(self::FINISHED_EXAM_KEY);
+        if (!is_array($finished) || !isset($finished['id'], $finished['at'])) {
+            return false;
+        }
+        if (now()->getTimestamp() - (int) $finished['at'] > self::FINISHED_EXAM_WINDOW_SECONDS) {
+            Session::forget(self::FINISHED_EXAM_KEY);
+            return false;
+        }
+
+        return is_string($request->input('id')) && hash_equals((string) $finished['id'], $request->input('id'));
+    }
+
+    private const FINISHED_EXAM_KEY = 'password_change_finished_exam';
+
+    /** How long after the last exam request its result page stays reachable. */
+    private const FINISHED_EXAM_WINDOW_SECONDS = 1800;
 
     private const EXAM_PATHS = [
         'mycourse/pre', 'mycourse/quiz', 'mycourse/post',

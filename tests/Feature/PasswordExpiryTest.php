@@ -233,6 +233,101 @@ class PasswordExpiryTest extends TestCase
         $this->as($user)->get('/mycourse/pre?id='.$other->id)->assertRedirect('profile/password');
     }
 
+    /** A Post Test in progress with 3 drawn questions, as the exam page leaves it. */
+    private function runningPostTest(User $user): array
+    {
+        $course = \App\Models\Course::forceCreate(['title' => 'Kursus Ujian', 'type' => 'One', 'order' => 1]);
+        for ($i = 1; $i <= 3; $i++) {
+            \App\Models\Question::forceCreate([
+                'course_id' => $course->id, 'type' => 'Pilihan Ganda', 'label' => 'Soal '.$i,
+                'answers' => json_encode([['order' => 1, 'label' => 'Benar'], ['order' => 2, 'label' => 'Salah']]),
+                'correct_answer' => 1,
+            ]);
+        }
+        $quiz = \App\Models\Quiz::forceCreate(['course_id' => $course->id, 'title' => 'Post', 'category' => 'Post Test', 'duration' => 600, 'score_min' => 70, 'total_soal' => 3, 'max_retry' => 2]);
+        $cu = \App\Models\CourseUser::forceCreate(['course_id' => $course->id, 'user_id' => $user->id, 'status' => 'Post Test', 'post_deadline_at' => now()->addMinutes(10)]);
+        \App\Services\Exam\QuestionDraw::ensure($cu, $quiz, $course->id, $user->id);
+
+        return [$cu, $quiz];
+    }
+
+    private function finishExam(User $user, \App\Models\CourseUser $cu, \App\Models\Quiz $quiz)
+    {
+        $response = null;
+        foreach (\App\Models\CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->orderBy('order')->get() as $item) {
+            $response = $this->as($user)->post('/mycourse/answer_save', ['cu_id' => $cu->id, 'cuq_id' => $item->id, 'option' => 1, 'quiz_time' => 100]);
+        }
+
+        return $response;
+    }
+
+    public function test_the_result_of_the_exam_just_finished_shows_with_a_reminder()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+        [$cu, $quiz] = $this->runningPostTest($user);
+
+        $result = 'mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id;
+        $this->finishExam($user, $cu, $quiz)->assertRedirect($result);
+        $this->assertSame('Selesai Post Test', $cu->fresh()->status);
+
+        $this->as($user)->get('/'.$result)
+            ->assertOk()
+            ->assertSee('Password Anda sudah kedaluwarsa.')
+            ->assertSee('Ganti password untuk melanjutkan.')
+            ->assertSee('Nilai ujian Anda sudah tersimpan.')
+            ->assertSee(url('profile/password'), false)
+            ->assertSee('Berikan Feedback Pelatihan');
+
+        // Every button and page from there still leads to the password change.
+        $this->as($user)->get('/mycourse/survey?id='.$cu->id)->assertRedirect('profile/password');
+        $this->as($user)->get('/mycourse/start?id='.$cu->id)->assertRedirect('profile/password');
+        $this->as($user)->get('/dashboard')->assertRedirect('profile/password');
+        $this->as($user)->getJson('/'.$result)->assertForbidden();
+    }
+
+    public function test_only_the_result_of_that_exam_and_only_for_a_while()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+        [$cu, $quiz] = $this->runningPostTest($user);
+        [$other, $otherQuiz] = $this->runningPostTest($this->user('Peserta'));
+        $mine = \App\Models\CourseUser::forceCreate(['course_id' => $otherQuiz->course_id, 'user_id' => $user->id, 'status' => 'Selesai Post Test', 'exam_result_post' => 'Lulus']);
+
+        // No exam taken in this session: the result page is held like any page.
+        $this->as($user)->get('/mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id)->assertRedirect('profile/password');
+
+        $this->finishExam($user, $cu, $quiz);
+        $this->as($user)->get('/mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id)->assertOk();
+        $this->as($user)->get('/mycourse/exam_result?id='.$mine->id.'&quiz_id='.$otherQuiz->id)->assertRedirect('profile/password');
+
+        Carbon::setTestNow(now()->addMinutes(31));
+        $this->as($user)->get('/mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id)->assertRedirect('profile/password');
+    }
+
+    public function test_the_reminder_names_a_reset_by_an_admin()
+    {
+        $user = $this->user('Peserta', ['must_change_password' => true]);
+        [$cu, $quiz] = $this->runningPostTest($user);
+        $this->finishExam($user, $cu, $quiz);
+
+        $this->as($user)->get('/mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id)
+            ->assertOk()
+            ->assertSee('Password Anda telah diatur oleh Admin.')
+            ->assertDontSee('Password Anda sudah kedaluwarsa.');
+    }
+
+    public function test_no_reminder_when_the_password_is_valid()
+    {
+        $user = $this->user('Peserta');
+        [$cu, $quiz] = $this->runningPostTest($user);
+        $this->finishExam($user, $cu, $quiz);
+
+        $this->as($user)->get('/mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id)
+            ->assertOk()
+            ->assertDontSee('Ganti password untuk melanjutkan.');
+    }
+
     public function test_the_change_page_and_logout_stay_reachable()
     {
         $this->setExpiryMonths(1);

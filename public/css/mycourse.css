@@ -1118,6 +1118,52 @@ ul.mc-exam__options {
     overflow-wrap: anywhere;
 }
 
+/* Password change required: reminder on the exam result page. */
+.mc-pw-alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--dsb-danger);
+    border-left-width: 4px;
+    border-radius: var(--dsb-radius-sm, 8px);
+    background: var(--dsb-surface);
+    color: var(--dsb-ink);
+}
+
+.mc-pw-alert__icon {
+    font-size: 22px;
+    line-height: 1;
+    color: var(--dsb-danger);
+}
+
+.mc-pw-alert__text {
+    flex: 1 1 240px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.mc-pw-alert__text strong {
+    color: var(--dsb-danger);
+}
+
+.mc-pw-alert__text small {
+    display: block;
+    margin-top: 2px;
+    color: var(--dsb-muted);
+}
+
+.mc-pw-alert__btn,
+.mc-pw-alert__btn:hover,
+.mc-pw-alert__btn:focus {
+    align-self: center;
+    background: #b42318;
+    color: #fff;
+    white-space: nowrap;
+}
+
 .mc-retry {
     display: flex;
     flex-wrap: wrap;
@@ -1219,7 +1265,8 @@ ul.mc-exam__options {
 .night-mode a.mc-btn--warning,
 .night-mode button.mc-btn--warning,
 .night-mode a.mc-btn--success,
-.night-mode a.mc-btn-soft:hover {
+.night-mode a.mc-btn-soft:hover,
+.night-mode a.mc-pw-alert__btn {
     color: #fff !important;
 }
 

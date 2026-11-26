@@ -13,6 +13,8 @@
 
     <div class="row">@include('layouts.notification')</div>
 
+    @include('partials.password_change_required_banner')
+
     @if (strpos($data['btn_label'], 'Feedback') !== false)
         <div class="alert alert-warning d-flex align-items-center" role="status">
             <i class="uil uil-info-circle mr-2" aria-hidden="true"></i>
