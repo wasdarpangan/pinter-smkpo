@@ -10,8 +10,25 @@
             <p class="thm-page-header__subtitle">Ganti kata sandi akun Anda.</p>
         </div>
     </div>
-    @include('modules.general.profile._tabs', ['active' => 'password'])
+    @if (empty($forcedReason))
+        @include('modules.general.profile._tabs', ['active' => 'password'])
+    @endif
     <div class="row">@include('layouts.notification')</div>
+    @if (($forcedReason ?? null) === \App\Services\Security\PasswordExpiry::REASON_ADMIN)
+        <div class="alert alert-warning text-left mc-narrow" role="alert">
+            <h3 class="alert-heading mb-1">Ganti password Anda</h3>
+            Password akun Anda dibuat atau di-reset oleh Admin. Demi keamanan, ganti password untuk melanjutkan.
+        </div>
+    @elseif (($forcedReason ?? null) === \App\Services\Security\PasswordExpiry::REASON_EXPIRED)
+        <div class="alert alert-danger text-left mc-narrow" role="alert">
+            <h3 class="alert-heading mb-1">Password Anda sudah kedaluwarsa</h3>
+            Sesuai kebijakan keamanan, password wajib diganti setiap <b>{{ $expiryMonths }} bulan</b>.
+            @if ($user->password_changed_at)
+                Password terakhir diganti <b>{{ IndonesianDate($user->password_changed_at->timezone(config('app.timezone'))->format('Y-m-d')) }}</b>.
+            @endif
+            Ganti password untuk melanjutkan.
+        </div>
+    @endif
 
     {{ html()->form('POST', url('profile/update_password'))->attributes(['autocomplete' => 'off', 'id' => 'my-form', 'class' => 'thm-form mc-narrow'])->open() }}
         <div class="thm-form__section">
@@ -50,7 +67,11 @@
                 </div>
         </div>
         <div class="thm-form__actions">
-            <a href="{{ url('profile/index') }}" class="btn btn-secondary">Batal</a>
+            @if (!empty($forcedReason))
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('logout-form').submit();">Keluar</button>
+            @else
+                <a href="{{ url('profile/index') }}" class="btn btn-secondary">Batal</a>
+            @endif
             <button type="submit" class="btn btn-primary" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Perbarui Kata Sandi</button>
         </div>
     {{ html()->closeModelForm() }}

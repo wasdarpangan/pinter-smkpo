@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
         // Batas upload (Pengaturan -> Batas Upload) dibaca sekali per request.
         $this->app->scoped(\App\Services\Upload\UploadPolicy::class);
 
+        // Masa berlaku password (Pengaturan -> Keamanan Akun) dibaca sekali per request.
+        $this->app->scoped(\App\Services\Security\PasswordExpiry::class);
+
         // html() renders form markup identical to the removed laravelcollective/html.
         $this->app->singleton(\Spatie\Html\Html::class, \App\Support\Html\Html::class);
     }

@@ -12,9 +12,11 @@ use App\Models\CourseUserSurvey;
 use App\Models\CourseUserContent;
 use App\Models\CourseUserHistory;
 use App\Models\GeneratorCertificate;
+use App\Services\Exam\PostTestPolicy;
 use App\Services\Exam\QuestionDraw;
 use App\Services\Learning\ContentFile;
 use App\Services\Learning\LearningGate;
+use App\Services\Learning\Recertification;
 use App\Services\Upload\PrivateUploadFile;
 use App\Support\MyCourseCard;
 use App\Services\Storage\CertificateAssets;
@@ -104,16 +106,17 @@ class MyCourseController extends Controller
 
                     // Same progress numbers as the dashboard and the learning page.
                     // Fixed number of queries, whatever the number of cards and sub-courses.
-                    $progress = app(LearningGate::class)->progressMany(
-                        CourseUser::with('course')->whereIn('id', $items->pluck('id'))->get()
-                    );
+                    $cards = CourseUser::with('course')->whereIn('id', $items->pluck('id'))->get();
+                    $progress = app(LearningGate::class)->progressMany($cards);
+                    // "Wajib Diulang" badge and "Ambil Ulang" button (courses that must be taken again).
+                    $recert = Recertification::states($cards);
                     // Has the participant enrolled at all (for the empty state)?
                     $hasAny = $counts[MyCourseCard::TAB_ALL] > 0 || (!is_null($q) && DB::table('course_users as cu')
                         ->join('courses as c', 'c.id', '=', 'cu.course_id')
                         ->whereRaw('cu.deleted_at is null and c.deleted_at is null and cu.course_user_id is null and cu.user_id=?', [session('id')])
                         ->exists());
 
-                    return view('modules.mycourse.'.$action, compact('items', 'q', 'tab', 'counts', 'progress', 'hasAny'));
+                    return view('modules.mycourse.'.$action, compact('items', 'q', 'tab', 'counts', 'progress', 'hasAny', 'recert'));
                 } catch (\Exception $e) {
                     report($e);
                     // Back to the plain list once (search/tab dropped); never redirect the plain list to itself.
@@ -431,17 +434,26 @@ class MyCourseController extends Controller
                         break;
 
                     case 'Post Test': 
-                        if ($cu->course->type == 'Many' && $data['total_poin'] < $quiz->score_min) {
+                        $failed = PostTestPolicy::failed($cu)
+                            || (is_null($cu->exam_result_post) && !PostTestPolicy::passed($data['total_poin'], $quiz->score_min));
+                        if ($failed) {
                             $data['title'] = 'Mohon maaf Anda Tidak Lulus!';
                             $data['description'] = 'Anda harus mendapatkan nilai Post Test ('.$cu->course->title.') minimal '.$quiz->score_min.' untuk Lulus.';
-                            if ($cu->not_pass >= 2) {
-                                $data['description'] .= ' Silahkan Anda untuk mengulangi pelatihan lagi dari tahap awal (Pre Test).';
-                                $data['btn_url'] = url('mycourse/not_pass?act='.getEncryptId('restart').'&id='.$cu->id);
-                                $data['btn_label'] = 'Pelatihan Ulang Dari Tahap Awal (Pre Test)';
-                            } else {
-                                $data['description'] .= ' Anda diberikan kesempatan 1 (satu) kali lagi untuk melakukan Post Test ulang. Jika Anda Tidak Lulus kedua kalinya maka Anda diharuskan untuk mengulangi pelatihan dari tahap awal.';
+                            $maxRetry = PostTestPolicy::maxRetry($cu);
+                            $data['retry_max'] = $maxRetry;
+                            $data['retry_left'] = PostTestPolicy::retakesLeft($cu);
+                            $data['attempt'] = max(1, (int) $cu->not_pass);
+                            $data['attempt_max'] = $maxRetry + 1;
+                            if (PostTestPolicy::mayRetake($cu)) {
+                                $data['description'] .= ' Anda masih memiliki '.$data['retry_left'].' dari '.$maxRetry.' kesempatan Post Test ulang (percobaan '.$data['attempt'].' dari '.$data['attempt_max'].'). Jika seluruh kesempatan habis dan masih Tidak Lulus, Anda wajib mengulangi pelatihan dari tahap awal (Pre Test).';
                                 $data['btn_url'] = url('mycourse/not_pass?act='.getEncryptId('repost').'&id='.$cu->id);
                                 $data['btn_label'] = 'Post Test Ulang';
+                            } else {
+                                $data['description'] .= $maxRetry > 0
+                                    ? ' Kesempatan Post Test ulang Anda sudah habis. Silakan mengulangi pelatihan dari tahap awal (Pre Test).'
+                                    : ' Pelatihan ini tidak menyediakan Post Test ulang. Silakan mengulangi pelatihan dari tahap awal (Pre Test).';
+                                $data['btn_url'] = url('mycourse/not_pass?act='.getEncryptId('restart').'&id='.$cu->id);
+                                $data['btn_label'] = 'Pelatihan Ulang Dari Tahap Awal (Pre Test)';
                             }
                         } else {
                             $data['btn_url'] = url('mycourse/survey?id='.$cu->id);
@@ -541,17 +553,13 @@ class MyCourseController extends Controller
 
                     if ($item->order == $total_question) {
                         $quiz = Quiz::uuid($item->quiz_id);
-                        if ($total_poin >= $quiz->score_min) {
-                            $exam_result = 'Lulus';
-                        } else {
-                            $exam_result = 'Tidak Lulus';
-                        }
+                        $exam_result = PostTestPolicy::passed($total_poin, $quiz->score_min) ? 'Lulus' : 'Tidak Lulus';
                         switch ($category) {
                             case 'Pre Test': $cu->update(['status' => 'Selesai Pre Test', 'exam_result_pre' => $exam_result]); break;
                             case 'Post Test':
                                 $temp['status'] = 'Selesai Post Test';
                                 $temp['exam_result_post'] = $exam_result;
-                                if ($total_poin < $quiz->score_min) {
+                                if ($exam_result === 'Tidak Lulus') {
                                     $temp['not_pass'] = $cu->not_pass + 1;
                                 }
                                 $cu->update($temp);
@@ -737,6 +745,10 @@ class MyCourseController extends Controller
                         $generator->updated_by = session('id');
                         $generator->save();
                     }
+                    // Courses that must be taken again: "Wajib Diulang" from feedback_at + N months.
+                    if (is_null($cu->recertify_due_at)) {
+                        $cu->recertify_due_at = Recertification::dueOnIssue($cu, $cu->feedback_at);
+                    }
 
                     $cu->save();
                     DB::commit();
@@ -898,11 +910,10 @@ class MyCourseController extends Controller
                 $cu = CourseUser::with(['course'])->uuid($request->id);
                 $this->authorizeCourseUser($cu);
                 // Same rules as the buttons on the Post Test result page: only after a failed
-                // Post Test of a multi-part course; a retake while not_pass < 2, otherwise a restart.
-                $failed = is_null($cu->course_user_id) && $cu->course->type == 'Many'
-                    && $cu->status == 'Selesai Post Test' && $cu->exam_result_post == 'Tidak Lulus';
-                $allowed = ($act == 'repost' && $failed && $cu->not_pass < 2)
-                    || ($act == 'restart' && $failed && $cu->not_pass >= 2);
+                // Post Test; a retake while the retakes allowed for this round are not used up,
+                // otherwise a restart.
+                $allowed = ($act == 'repost' && PostTestPolicy::mayRetake($cu))
+                    || ($act == 'restart' && PostTestPolicy::mustRestart($cu));
                 if (!$allowed && in_array($act, ['repost', 'restart'], true)) {
                     return redirect('mycourse/start?id='.$cu->id)->with('failed', 'Pengulangan tidak tersedia untuk tahap pelatihan Anda saat ini.');
                 }
@@ -947,6 +958,7 @@ class MyCourseController extends Controller
                         $cu->exam_result_quiz = null;
                         $cu->not_pass = 0;
                         $cu->learning_amount = $cu->learning_amount + 1;
+                        PostTestPolicy::lock($cu);
                         $cu->save();
                         CourseUser::where('course_user_id', $cu->id)->update([
                             'status' => 'Belum Aktif',
@@ -1167,7 +1179,7 @@ class MyCourseController extends Controller
     private function finishExam(CourseUser $cu, Quiz $quiz): void
     {
         $total_poin = CourseUserQuestion::where('course_user_id', $cu->id)->where('quiz_id', $quiz->id)->whereNull('deleted_at')->sum('poin');
-        $exam_result = $total_poin >= $quiz->score_min ? 'Lulus' : 'Tidak Lulus';
+        $exam_result = PostTestPolicy::passed($total_poin, $quiz->score_min) ? 'Lulus' : 'Tidak Lulus';
         switch ($quiz->category) {
             case 'Pre Test':
                 $cu->score_pre = $total_poin;
@@ -1202,7 +1214,7 @@ class MyCourseController extends Controller
     /**
      * The feedback form (and with it the certificate) is only open after the Post
      * Test: status "Selesai Post Test" or "Feedback" of the main enrolment. A failed
-     * Post Test of a multi-part course leads to a retake or restart, never to feedback
+     * Post Test (any course type) leads to a retake or restart, never to feedback
      * (same rule as the buttons on the Post Test result page).
      */
     private function mayGiveFeedback(CourseUser $cu): bool
@@ -1210,9 +1222,7 @@ class MyCourseController extends Controller
         if (!is_null($cu->course_user_id) || !in_array($cu->status, ['Selesai Post Test', 'Feedback'], true)) {
             return false;
         }
-        $course = $cu->relationLoaded('course') ? $cu->course : $cu->course()->first();
-
-        return !($course && $course->type == 'Many' && $cu->exam_result_post === 'Tidak Lulus');
+        return $cu->exam_result_post !== 'Tidak Lulus';
     }
 
     private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void

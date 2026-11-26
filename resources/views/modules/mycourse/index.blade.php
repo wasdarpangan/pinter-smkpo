@@ -64,6 +64,10 @@
         <div class="dsb-grid">
             @foreach ($items as $item)
                 @php($badge = \App\Support\MyCourseCard::badge($item->status))
+                @php($rc = $recert[$item->id] ?? ['due' => false, 'can_retake' => false])
+                @if ($rc['due'])
+                    @php($badge = ['label' => \App\Services\Learning\Recertification::LABEL_DUE, 'tone' => 'warning'])
+                @endif
                 @php($action = \App\Support\MyCourseCard::action($item->id, $item->status, $item->certificate_number))
                 @php($p = $progress[$item->id] ?? null)
                 <article class="mc-card">
@@ -102,6 +106,14 @@
                             <a href="{{ $action['url'] }}" class="dsb-btn mc-btn--{{ $action['style'] }}" @if ($action['new_tab']) target="_blank" rel="noopener" @endif>
                                 <i class="uil {{ $action['icon'] }}" aria-hidden="true"></i> {{ $action['label'] }}
                             </a>
+                            @if ($rc['can_retake'])
+                                {{-- Taking the course again creates a new enrolment; this certificate stays valid. --}}
+                                <form method="POST" action="{{ url('course/retake') }}" class="mc-retake">
+                                    @csrf
+                                    <input type="hidden" name="id" value="{{ getEncryptId($item->cu_id) }}">
+                                    <button type="submit" class="dsb-btn mc-btn--warning"><i class="uil uil-redo" aria-hidden="true"></i> Ambil Ulang</button>
+                                </form>
+                            @endif
                             @if ($item->status === \App\Support\MyCourseCard::STATUS_DONE)
                                 <div class="dropdown">
                                     <button type="button" class="mc-more" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Pilihan lain untuk {{ $item->title }}">

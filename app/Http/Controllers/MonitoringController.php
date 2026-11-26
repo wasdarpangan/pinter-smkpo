@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Arr;
 use App\Models\CourseUser;
+use App\Services\Exam\PostTestPolicy;
+use App\Services\Learning\Recertification;
 use App\Exports\Certificate\DataCertificateExport;
 use Maatwebsite\Excel\Facades\Excel;
 use DB;
@@ -25,6 +27,7 @@ class MonitoringController extends Controller
             case 'index':
                 $param['title'] = getSearchText($request->title);
                 $param['name'] = getSearchText($request->name);
+                $param['certificate_number'] = getSearchText($request->certificate_number);
                 $param['status'] = $request->status ?? 'Semua';
                 $param['limit'] = $request->limit ?? 10;
                 
@@ -36,6 +39,8 @@ class MonitoringController extends Controller
                 $q = ""; $qb = [];
                 if ($param['title']) { $q .= " and c.title ilike ?"; $qb[] = getLikePattern($param['title']); }
                 if ($param['name']) { $q .= " and u.name ilike ?"; $qb[] = getLikePattern($param['name']); }
+                // Search only: the number is not a column of the table.
+                if ($param['certificate_number']) { $q .= " and cu.certificate_number ilike ?"; $qb[] = getLikePattern($param['certificate_number']); }
                 if ($param['status'] != 'Semua') { $q .= " and cu.status=?"; $qb[] = $param['status']; }
 
                 try {
@@ -54,7 +59,13 @@ class MonitoringController extends Controller
 
             case 'detail':
                 $data = CourseUser::with(['course', 'user'])->uuid($request->id);
-                return view('modules.monitoring.course.'.$action, compact('data'));
+                // Post Test attempts of the current round: failures so far, plus the passing one.
+                $attempts = [
+                    'done' => (int) $data->not_pass + ($data->exam_result_post === 'Lulus' ? 1 : 0),
+                    'max' => PostTestPolicy::maxRetry($data) + 1,
+                ];
+                $recert = Recertification::state($data);
+                return view('modules.monitoring.course.'.$action, compact('data', 'attempts', 'recert'));
                 break;
 
             case 'delete':

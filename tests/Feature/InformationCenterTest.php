@@ -310,7 +310,7 @@ class InformationCenterTest extends TestCase
         $middle = $this->folder('Pangan Olahan', $root);
         $leaf = $this->folder('Label', $middle, '2026-10-01 08:00:00');
         $this->file('Panduan.pdf', $leaf, 'pdf', '2026-11-18 09:00:00');
-        $this->file('Contoh.png', $leaf, 'png', '2026-11-02 09:00:00');
+        $image = $this->file('Contoh.png', $leaf, 'png', '2026-11-02 09:00:00');
 
         $request = $this->asParticipant();
         DB::flushQueryLog();
@@ -323,8 +323,9 @@ class InformationCenterTest extends TestCase
         $this->assertMatchesRegularExpression('#<li><a href="[^"]+">Pusat Informasi</a></li>\s*<li><a href="[^"]+'.$root.'">Regulasi</a></li>\s*<li><a href="[^"]+'.$middle.'">Pangan Olahan</a></li>\s*<li aria-current="page">Label</li>#', $html);
         $this->assertStringContainsString('href="'.url(self::HOME.'/view/'.$middle).'" class="inf-back" aria-label="Kembali ke Pangan Olahan"', $html);
         $this->assertMatchesRegularExpression('#2 dokumen\s*&middot; diperbarui <time[^>]*>18 Nov 2026</time>#', $html);
-        // Image thumbnails use the stored file.
-        $this->assertStringContainsString('<img src="'.url('storage/sharing/'.$leaf.'/abc12345-contoh.png').'" alt="" loading="lazy"', $html);
+        // Image thumbnails go through the authenticated preview route (Private files are not under /storage).
+        $this->assertStringContainsString('<img src="'.route('file.preview', $image).'" alt="" loading="lazy"', $html);
+        $this->assertStringNotContainsString('storage/sharing/', $html);
     }
 
     public function test_deleted_files_and_hidden_folders_are_not_shown()

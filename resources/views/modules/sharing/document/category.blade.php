@@ -40,6 +40,14 @@
                     @error('category')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
+                    <ul class="thm-field__hint small text-muted pl-3 mt-2 mb-0" id="category-help">
+                        <li><strong>Public</strong>: link file langsung (<code>/storage/sharing/…</code>) dapat dibuka tanpa login, seperti sebelumnya. Halaman Informasi SMKPO tetap wajib login.</li>
+                        <li><strong>&#128274; Private</strong>: file hanya dapat dibuka lewat halaman Informasi SMKPO setelah login. Link file langsung tidak berlaku.</li>
+                        <li>Sub folder dan dokumen di dalam folder Private selalu Private, walaupun kategorinya Public.</li>
+                    </ul>
+                    @if (!empty($access['parent_private']))
+                        <p class="small text-warning mt-2 mb-0">Folder induk berkategori Private, sehingga isi folder ini tetap Private apa pun pilihan kategorinya.</p>
+                    @endif
                 </div>
             </div>
         </div>
@@ -52,15 +60,53 @@
 @endsection
 
 @section('css')
-    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.min.css">
 @endsection
 
 @section('js')
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.19/dist/sweetalert2.all.min.js"></script>
     <script type="text/javascript">
         $(function() {
-            $("#my-form").submit(function (e) {
+            // Number of files whose access changes when switching to Private (0) or Public (1).
+            var accessChange = @json(isset($access) ? ['0' => $access['to_private'], '1' => $access['to_public']] : null);
+            var initialCategory = $('#category').val();
+            var confirmed = false;
+
+            function lock() {
                 $("#btn-submit").attr('disabled', true);
                 $('#btn-submit').html('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span> Loading...');
+            }
+
+            $("#my-form").submit(function (e) {
+                var selected = $('#category').val();
+                var count = accessChange && selected !== initialCategory ? (accessChange[selected] || 0) : 0;
+                if (!confirmed && count > 0) {
+                    e.preventDefault();
+                    var text = selected === '0'
+                        ? 'Mengubah kategori menjadi Private akan memindahkan ' + count + ' dokumen (termasuk sub folder) ke penyimpanan privat. Link langsung yang sudah dibagikan sebelumnya akan berhenti berfungsi. Lanjutkan?'
+                        : 'Mengubah kategori menjadi Public akan membuat ' + count + ' dokumen (termasuk sub folder) dapat dibuka lewat link langsung tanpa login. Lanjutkan?';
+                    var form = this;
+                    var proceed = function () { confirmed = true; lock(); form.submit(); };
+                    if (window.Swal) {
+                        Swal.fire({
+                            title: 'Ubah akses dokumen?',
+                            text: text,
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonText: 'Ya, lanjutkan',
+                            cancelButtonText: 'Batal',
+                            reverseButtons: true
+                        }).then(function (result) {
+                            if (result.isConfirmed) {
+                                proceed();
+                            }
+                        });
+                    } else if (window.confirm(text)) {
+                        proceed();
+                    }
+                    return false;
+                }
+                lock();
                 return true;
             });
         });

@@ -49,7 +49,7 @@
                                 @if ($item->category == 1)
                                     <span class="thm-badge thm-badge--info">Public</span>
                                 @else
-                                    <span class="thm-badge thm-badge--neutral">Private</span>
+                                    <span class="thm-badge thm-badge--neutral">&#128274; Private</span>
                                 @endif
                             </td>
                             <td class="text-nowrap" data-label="Diunggah">{{ IndonesianDateTime($item->created_at) }}</td>

@@ -98,6 +98,7 @@ Route::any('setting/app/{action}', [App\Http\Controllers\SettingController::clas
 Route::any('setting/watzap/{action}', [App\Http\Controllers\SettingController::class, 'watzap']);
 Route::any('setting/siasn/{action}', [App\Http\Controllers\SettingController::class, 'siasn']);
 Route::any('setting/upload/{action}', [App\Http\Controllers\SettingController::class, 'upload']);
+Route::any('setting/security/{action}', [App\Http\Controllers\SettingController::class, 'security']);
 Route::any('sharing/dashboard/{action}', [App\Http\Controllers\SharingController::class, 'dashboard']);
 Route::any('sharing/document/{action}', [App\Http\Controllers\SharingController::class, 'document']);
 Route::any('logs/{action}', [App\Http\Controllers\SettingController::class, 'log'])->middleware('throttle:search');

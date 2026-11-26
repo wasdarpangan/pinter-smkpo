@@ -4,7 +4,7 @@
             <li class="inf-file inf-kind--{{ $item->kind }}">
                 <div class="inf-file__thumb" aria-hidden="true">
                     @if ($item->hasThumbnail())
-                        <img src="{{ url('storage/'.$item->file) }}" alt="" loading="lazy" decoding="async">
+                        <img src="{{ route('file.preview', $item->id) }}" alt="" loading="lazy" decoding="async">
                     @else
                         <i class="uil {{ $item->icon() }}"></i>
                     @endif

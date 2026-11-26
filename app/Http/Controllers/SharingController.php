@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Roles;
 use App\Models\Sharing;
 use App\Services\Sharing\InformationLibrary;
+use App\Services\Sharing\SharingFileStorage;
 use App\Services\Storage\FileQuarantine;
 use DB, Storage, Log;
 
@@ -30,14 +31,17 @@ class SharingController extends Controller
                 $data = Sharing::whereNull('deleted_at')->whereNull('parent_id')->get();
 
                 // Same visibility as the Pusat Informasi page: an entry counts only when it and
-                // every folder above it are active. Public = category 1; every other value counts
-                // as Private, like the Public/Private badge in the document lists, so
-                // documents = public + private also holds for old rows saved with other values.
+                // every folder above it are active. Public = category 1 on the document and on
+                // every folder above it; anything else counts as Private (same rule as file
+                // access, SharingFileStorage), so documents = public + private always holds.
                 $library = InformationLibrary::load();
                 $libraryStats = $library->stats();
+                $storage = app(SharingFileStorage::class);
                 $public = 0;
-                foreach (array_chunk($library->documentIds(), 500) as $chunk) {
-                    $public += Sharing::whereIn('id', $chunk)->where('category', 1)->count();
+                foreach ($library->documentIds() as $documentId) {
+                    if (!$storage->isPrivate((string) $documentId)) {
+                        $public++;
+                    }
                 }
                 $stats = [
                     'documents' => $libraryStats['documents'],
@@ -71,7 +75,14 @@ class SharingController extends Controller
 
                 $data = Sharing::whereNull('deleted_at')->where('parent_id',$request->id)->whereRaw('file is null')->get();
                 $file = Sharing::whereNull('deleted_at')->where('parent_id',$request->id)->whereRaw('file is not null')->get();
-                return view('modules.sharing.document.'.$action, compact('data','title','category','file'));
+                // Effective access: Private when the entry or any folder above it is Private.
+                $storage = app(SharingFileStorage::class);
+                $access = [];
+                foreach ($data->concat($file) as $entry) {
+                    $access[$entry->id] = $storage->isPrivate($entry);
+                }
+                $categoryPrivate = $storage->isPrivate($category);
+                return view('modules.sharing.document.'.$action, compact('data','title','category','file','access','categoryPrivate'));
             
                 break;
             case 'category':
@@ -85,8 +96,9 @@ class SharingController extends Controller
                 $list['category'] = [1 => 'Public',0=>'Private'];
                 $title = 'Edit';
                 $data = Sharing::uuid($request->id);
+                $access = $this->accessChangePreview($data);
 
-                return view('modules.sharing.document.category', compact('action', 'title','list','data'));
+                return view('modules.sharing.document.category', compact('action', 'title','list','data','access'));
                 break;
             case 'store-category':
                 $request->validate([
@@ -140,16 +152,29 @@ class SharingController extends Controller
                     $data->save();
 
                     DB::commit();
-
-                    if(!empty($data->parent_id)){
-                        return redirect('sharing/document/view?id='.$data->parent_id)->with('success', 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.');
-                    }else{
-                        return redirect('sharing/document/index')->with('success', 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.');
-                    }
                 } catch (\Exception $e) {
                     DB::rollBack();
                     return back()->with('failed', 'Error proccess.')->withInput();
                 }
+
+                // After the category is saved, move the files at or below this entry
+                // to the disk of their access (public or private). A file that cannot
+                // be moved stays where it was and is still served after login; it is
+                // moved later by `php artisan sharing:sync-access --force`.
+                $sync = app(SharingFileStorage::class)->sync($data);
+                $message = 'Kategori Dokumen <b>'.e($data->title).'</b> berhasil disimpan.';
+                if ($sync['moved'] > 0) {
+                    $message .= ' '.$sync['moved'].' file dipindah sesuai akses '.(app(SharingFileStorage::class)->isPrivate($data) ? 'Private' : 'Public').'.';
+                }
+                $redirect = !empty($data->parent_id)
+                    ? redirect('sharing/document/view?id='.$data->parent_id)
+                    : redirect('sharing/document/index');
+                if ($sync['failed'] > 0) {
+                    Log::error('Informasi SMKPO: file gagal dipindah setelah ubah kategori', ['id' => $data->id, 'paths' => $sync['failed_paths']]);
+                    $redirect->with('failed', $sync['failed'].' file gagal dipindah. Jalankan <code>php artisan sharing:sync-access --force</code> atau hubungi administrator server.');
+                }
+
+                return $redirect->with('success', $message);
                 break;
             case 'upload':
                 $categori = Sharing::uuid($request->id);
@@ -180,7 +205,15 @@ class SharingController extends Controller
                 // A random prefix keeps files with the same name from overwriting each other.
                 $filename = Str::lower(Str::random(8)).'-'.Str::limit($slug, 150, '').'.'.$extension;
                 $directory = 'sharing/'.$categori->id;
-                $uploaded->storeAs($directory, $filename, 'public');
+                $storage = app(SharingFileStorage::class);
+                // Private folder (or a Private folder above it) -> private disk, never /storage.
+                try {
+                    $storage->store($uploaded, $directory, $filename, $storage->isPrivate($categori));
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    return response()->json(['success' => false, 'message' => 'File gagal disimpan.'], 500);
+                }
 
                 // The title keeps the original file name; it is also the download name.
                 $title = getTextSanitation(Str::limit($original, 200, '')) ?: $slug;
@@ -201,13 +234,16 @@ class SharingController extends Controller
                 if (InformationLibrary::load()->folder($categori->id) === null) {
                     $save->deleted_at = date('Y-m-d H:i:s');
                     $save->save();
-                    app(FileQuarantine::class)->blockPublicFile($save->file, 'sharing_document', $save->id);
+                    $this->blockFile($save->file, $save->id);
 
                     return response()->json([
                         'success' => false,
                         'message' => 'Folder sudah dihapus. File tidak disimpan.',
                     ], 409);
                 }
+
+                // The access of the folder may have changed while the file was stored.
+                $storage->sync($save);
 
                 return response()->json(['success'=>true,'id'=>$save->id,'title'=>$save->title,'path'=>$save->file]);
                 break;
@@ -218,7 +254,7 @@ class SharingController extends Controller
                 $data->save();
 
                 // The old /storage URL of a deleted file answers 404 (file moved to quarantine).
-                app(FileQuarantine::class)->blockPublicFile($data->file, 'sharing_document', $data->id);
+                $this->blockFile($data->file, $data->id);
 
                 return response()->json(['success'=>true]);
                 break;
@@ -249,7 +285,6 @@ class SharingController extends Controller
      */
     private function deleteWithContents(Sharing $folder): void
     {
-        $quarantine = app(FileQuarantine::class);
         $first = [];
         if (is_null($folder->deleted_at)) {
             $first[$folder->id] = $folder->file ?: null;
@@ -272,10 +307,68 @@ class SharingController extends Controller
             });
             foreach ($active as $id => $file) {
                 if ($file) {
-                    $quarantine->blockPublicFile($file, 'sharing_document', $id);
+                    $this->blockFile($file, $id);
                 }
             }
         }
+    }
+
+    /**
+     * Move the file of a deleted entry to quarantine, from the public disk (old
+     * /storage URL answers 404) or from the private disk (Private file).
+     */
+    private function blockFile(?string $path, string $id): void
+    {
+        $quarantine = app(FileQuarantine::class);
+        if ($quarantine->blockPublicFile($path, 'sharing_document', $id)) {
+            return;
+        }
+        if (!SharingFileStorage::isSafePath($path)) {
+            return;
+        }
+        try {
+            if (Storage::disk(SharingFileStorage::PRIVATE_DISK)->exists($path)
+                && !app(\App\Services\Storage\FileReferences::class)->isInUse($path)) {
+                $quarantine->move(SharingFileStorage::PRIVATE_DISK, $path, \App\Models\QuarantinedFile::REASON_DELETED, 'sharing_document', $id);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Number of files that would change access when the category of the entry
+     * is switched, for the confirmation in the edit form.
+     *
+     * @return array{current_private: bool, parent_private: bool, files: int, to_private: int, to_public: int}
+     */
+    private function accessChangePreview(Sharing $data): array
+    {
+        $storage = app(SharingFileStorage::class);
+        $files = $storage->activeFilesBelow($data);
+        $now = [];
+        foreach (array_keys($files) as $id) {
+            $now[$id] = $storage->isPrivate($id);
+        }
+        $result = [
+            'current_private' => $storage->isPrivate($data),
+            'parent_private' => $data->parent_id ? $storage->isPrivate((string) $data->parent_id) : false,
+            'files' => count($files),
+            'to_private' => 0,
+            'to_public' => 0,
+        ];
+        // Switching to Private: files that are Public now become Private.
+        // Switching to Public: files that are Private now and become Public.
+        foreach ([0 => 'to_private', SharingFileStorage::PUBLIC_CATEGORY => 'to_public'] as $category => $key) {
+            foreach (array_keys($files) as $id) {
+                $after = $storage->isPrivate($id, [(string) $data->id => $category]);
+                if ($after !== $now[$id]) {
+                    $result[$key]++;
+                }
+            }
+        }
+
+        return $result;
     }
 
     /**

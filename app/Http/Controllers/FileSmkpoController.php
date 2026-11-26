@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Models\Sharing;
 use App\Services\Sharing\InformationLibrary;
-use Illuminate\Support\Facades\Storage;
+use App\Services\Sharing\SharingFileStorage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class FileSmkpoController extends Controller
@@ -52,10 +53,10 @@ class FileSmkpoController extends Controller
         $data = $this->sharedFile($request->id);
         $path = $this->localPath($data);
 
-        return response()->download($path, $this->downloadName($data, $path), [
+        return $this->cachePolicy($data, response()->download($path, $this->downloadName($data, $path), [
             'Content-Type' => mime_content_type($path) ?: 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ]));
     }
 
     public function preview(Request $request) {
@@ -73,11 +74,22 @@ class FileSmkpoController extends Controller
         ];
         $disposition = in_array($mime, $inlineTypes) ? 'inline' : 'attachment';
 
-        return response()->file($path, [
+        return $this->cachePolicy($data, response()->file($path, [
             'Content-Type' => $mime,
             'Content-Disposition' => HeaderUtils::makeDisposition($disposition, $this->downloadName($data, $path), $this->asciiName($this->downloadName($data, $path))),
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ]));
+    }
+
+    /** A Private file must not be kept by shared caches (proxy, CDN). */
+    private function cachePolicy(Sharing $data, BinaryFileResponse $response): BinaryFileResponse
+    {
+        if (app(SharingFileStorage::class)->isPrivate($data)) {
+            $response->setPrivate();
+            $response->headers->addCacheControlDirective('no-store');
+        }
+
+        return $response;
     }
 
     /**
@@ -100,16 +112,14 @@ class FileSmkpoController extends Controller
         return $data;
     }
 
-    /** Absolute path of the file, only inside storage/app/public/sharing. */
+    /**
+     * Absolute path of the file, only inside the sharing folder of the public
+     * disk (Public) or the private disk (Private), see SharingFileStorage.
+     */
     private function localPath(Sharing $data): string
     {
-        if (!Str::startsWith((string) $data->file, 'sharing/') || Str::contains((string) $data->file, ['..', '\\', "\0"])) {
-            abort(404);
-        }
-        $disk = Storage::disk('public');
-        $root = realpath($disk->path('sharing'));
-        $path = realpath($disk->path((string) $data->file));
-        if ($root === false || $path === false || !is_file($path) || !Str::startsWith($path, $root.DIRECTORY_SEPARATOR)) {
+        $path = app(SharingFileStorage::class)->absolutePath($data);
+        if ($path === null) {
             abort(404);
         }
 

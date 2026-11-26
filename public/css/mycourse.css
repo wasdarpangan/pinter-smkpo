@@ -191,6 +191,20 @@
     min-height: 38px;
 }
 
+/* "Ambil Ulang" (course that must be taken again) next to the main button. */
+.mc-retake {
+    display: flex;
+    flex: 1;
+    margin: 0;
+}
+
+.mc-retake > .dsb-btn {
+    flex: 1;
+    gap: 6px;
+    min-height: 38px;
+    border: 0;
+}
+
 .mc-btn--primary {
     background: var(--dsb-brand);
     color: #fff;
@@ -1104,6 +1118,36 @@ ul.mc-exam__options {
     overflow-wrap: anywhere;
 }
 
+.mc-retry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.mc-retry__dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.mc-retry__dot.is-used {
+    background: var(--dsb-danger);
+}
+
+.mc-retry__dot.is-left {
+    background: var(--dsb-success);
+}
+
+.mc-retry__legend {
+    margin-left: 4px;
+    font-size: 13px;
+    color: var(--dsb-muted);
+}
+
 .mc-result__stats {
     display: flex;
     flex-wrap: wrap;
@@ -1173,6 +1217,7 @@ ul.mc-exam__options {
 
 .night-mode a.mc-btn--primary,
 .night-mode a.mc-btn--warning,
+.night-mode button.mc-btn--warning,
 .night-mode a.mc-btn--success,
 .night-mode a.mc-btn-soft:hover {
     color: #fff !important;

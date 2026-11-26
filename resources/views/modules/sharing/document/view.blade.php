@@ -12,6 +12,13 @@
         </ol>
         <h2 class="thm-page-header__title">{{ $title }}</h2>
         <p class="thm-page-header__subtitle">Sub kategori dan dokumen di dalam kategori ini.</p>
+        <p class="thm-page-header__subtitle">
+            @if ($categoryPrivate)
+                Akses: <strong>&#128274; Private</strong>. Dokumen hanya dapat dibuka lewat halaman Informasi SMKPO setelah login.
+            @else
+                Akses: <strong>Public</strong>. Link file langsung dapat dibuka tanpa login.
+            @endif
+        </p>
     </div>
     <div class="thm-page-header__actions">
         <a class="btn btn-danger" href="javascript:void(0);" onclick="swalDeleteCategory('{{ getEncryptId($category->id) }}')"><i class="uil uil-trash-alt" aria-hidden="true"></i> Hapus</a>
@@ -52,11 +59,7 @@
                                 </div>
                             </td>
                             <td data-label="Kategori">
-                                @if ($item->category == 1)
-                                    <span class="thm-badge thm-badge--info">Public</span>
-                                @else
-                                    <span class="thm-badge thm-badge--neutral">Private</span>
-                                @endif
+                                @include('modules.sharing.document._access_badge', ['item' => $item, 'private' => $access[$item->id] ?? true])
                             </td>
                             <td class="text-nowrap" data-label="Diunggah">{{ IndonesianDateTime($item->created_at) }}</td>
                             <td data-label="Ukuran">--</td>
@@ -79,15 +82,11 @@
                             <td data-label="Nama">
                                 <div class="thm-cell-main">
                                     <span class="thm-cell-main__avatar" aria-hidden="true"><i class="uil uil-file-alt"></i></span>
-                                    <a class="thm-cell-main__title thm-cell-main__text" href="{{ url('storage/' . $item->file) }}" target="_blank" rel="noopener">{{ $item->title }}</a>
+                                    <a class="thm-cell-main__title thm-cell-main__text" href="{{ route('file.preview', $item->id) }}" target="_blank" rel="noopener">{{ $item->title }}</a>
                                 </div>
                             </td>
                             <td data-label="Kategori">
-                                @if ($item->category == 1)
-                                    <span class="thm-badge thm-badge--info">Public</span>
-                                @else
-                                    <span class="thm-badge thm-badge--neutral">Private</span>
-                                @endif
+                                @include('modules.sharing.document._access_badge', ['item' => $item, 'private' => $access[$item->id] ?? true])
                             </td>
                             <td class="text-nowrap" data-label="Diunggah">{{ IndonesianDateTime($item->created_at) }}</td>
                             <td data-label="Ukuran">--</td>

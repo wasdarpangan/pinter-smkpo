@@ -239,7 +239,7 @@
                                 </li> --}}
                             </ul>
                         </li>
-                        @if (isSuperAdmin())
+                        {{-- Admin hanya melihat Keamanan Akun; item lain khusus Super Admin. --}}
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['setting']) }}">
                             <label class="menu--link {{ Active::check('setting', true) }}" tabindex="0" role="button" aria-expanded="false" aria-controls="sub_menu_setting">
                                 <i class='uil uil-cog menu--icon' aria-hidden="true"></i>
@@ -247,6 +247,7 @@
                             </label>
                             <ul class="sub_menu" id="sub_menu_setting">
                                 <li class="sub_menu--title" aria-hidden="true">Pengaturan</li>
+                                @if (isSuperAdmin())
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/app/index') }}" class="sub_menu--link {{ Active::check('setting/app', true) }}">App</a>
                                 </li>
@@ -259,12 +260,15 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/upload/index') }}" class="sub_menu--link {{ Active::check('setting/upload', true) }}">Batas Upload</a>
                                 </li>
+                                @endif
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('setting/security/index') }}" class="sub_menu--link {{ Active::check('setting/security', true) }}">Keamanan Akun</a>
+                                </li>
                                 <!-- <li class="sub_menu--item">
                                     <a href="{{ url('setting/role/index') }}" class="sub_menu--link {{ Active::check('setting/role', true) }}">Role</a>
                                 </li> -->
                             </ul>
                         </li>
-                        @endif
                         <li class="menu--item  menu--item__has_sub_menu {{ getActiveMenu(1, ['sharing', 'sharing/document', 'file-sharing-pinter-smpko']) }}">
                             <label class="menu--link {{ Active::check('sharing|sharing/document|file-sharing-pinter-smpko', true) }}" tabindex="0" role="button" aria-expanded="false" aria-controls="sub_menu_sharing">
                                 <i class='uil uil-file menu--icon' aria-hidden="true"></i>
@@ -300,7 +304,7 @@
     <div class="wrapper app-shell">
         <div class="sa4d25 thm-c app-shell__main">
             <div class="container-fluid" id="container-main">           
-                
+                @include('partials.password_expiry_banner')
                 @yield('content')
 
             </div>

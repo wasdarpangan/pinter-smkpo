@@ -26,7 +26,7 @@ class SqlInjectionFilterTest extends TestCase
 
         return [
             'manajemen user' => ["management/user/index?email={$p}&name={$p}&phone_number={$p}&nik={$p}&role={$p}&status={$p}"],
-            'monitoring pelatihan' => ["monitoring/course/index?title={$p}&name={$p}&status={$p}"],
+            'monitoring pelatihan' => ["monitoring/course/index?title={$p}&name={$p}&certificate_number={$p}&status={$p}"],
             'monitoring ulasan' => ["monitoring/ulasan/index?title={$p}&name={$p}&rating={$p}"],
             'export ulasan' => ["monitoring/ulasan/export?title={$p}&name={$p}&rating={$p}"],
             'tiket' => ["ticket/list?code={$p}&subject={$p}&description={$p}&status={$p}&respond={$p}"],

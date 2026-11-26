@@ -18,6 +18,7 @@ use App\Services\Otp\OtpService;
 use App\Services\Dashboard\DashboardStatistics;
 use App\Services\Learning\LearningGate;
 use App\Services\Upload\PrivateUploadFile;
+use App\Services\Security\PasswordExpiry;
 use DB, Storage;
 
 class HomeController extends Controller
@@ -235,8 +236,14 @@ class HomeController extends Controller
 
             case 'password':
                 $user = User::findOrFail(session('id'));
+                $expiry = app(PasswordExpiry::class);
+                // Forced mode (AuthSession sends every page here) is shown only to the
+                // account owner, not to an admin "logged in as" the user.
+                $impersonating = session()->has('admin_id') && session()->has('impersonation_token');
+                $forcedReason = $impersonating ? null : $expiry->reason($user);
+                $expiryMonths = $expiry->months();
 
-                return view('modules.general.profile.'.$action,compact('user'));
+                return view('modules.general.profile.'.$action,compact('user', 'forcedReason', 'expiryMonths'));
                 break;
 
             case 'change_phone':
@@ -283,6 +290,13 @@ class HomeController extends Controller
                 ]);
 
                 $user->password = Hash::make($request->new_password);
+                // Changed by an admin "logged in as" the user: the owner does not know
+                // it, so it must be changed at the next own login.
+                if (session()->has('admin_id') && session()->has('impersonation_token')) {
+                    PasswordExpiry::markSetByAdmin($user);
+                } else {
+                    PasswordExpiry::markChangedByUser($user);
+                }
                 $user->save();
                 return redirect('profile/index')->with('success','Password Anda berhasil diperbarui.');
                 break;

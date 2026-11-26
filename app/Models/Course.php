@@ -16,6 +16,10 @@ class Course extends Model
     protected $guarded = [];
     protected $dateFormat = 'Y-m-d H:i:s.u';
     protected $appends = ['type_label'];
+    protected $casts = [
+        'recertification_months' => 'integer',
+        'recertification_activated_at' => 'datetime',
+    ];
 
     public function category()
     {

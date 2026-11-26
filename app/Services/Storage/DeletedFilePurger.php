@@ -4,6 +4,7 @@ namespace App\Services\Storage;
 
 use App\Models\QuarantinedFile;
 use App\Services\Learning\ContentFile;
+use App\Services\Sharing\SharingFileStorage;
 use App\Services\Upload\PrivateUploadFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -36,6 +37,8 @@ class DeletedFilePurger
     public const KIND_CONTENT = 'content';
     public const KIND_TICKET = 'ticket';
     public const KIND_SIGN = 'sign';
+    /** Informasi SMKPO: Public files on the public disk, Private files on the private disk. */
+    public const KIND_SHARING = 'sharing';
 
     /** Data whose files are deleted after the retention period. */
     public const SOURCES = [
@@ -43,7 +46,7 @@ class DeletedFilePurger
         ['table' => 'courses', 'column' => 'image', 'label' => 'Gambar pelatihan/submateri', 'kind' => self::KIND_PUBLIC, 'certificate' => false],
         ['table' => 'courses', 'column' => 'certificate_bg', 'label' => 'Background sertifikat', 'kind' => self::KIND_PUBLIC, 'certificate' => true],
         ['table' => 'courses', 'column' => 'certificate_sign', 'label' => 'Spesimen TTD sertifikat', 'kind' => self::KIND_SIGN, 'certificate' => true],
-        ['table' => 'sharing_document', 'column' => 'file', 'label' => 'Informasi SMKPO', 'kind' => self::KIND_PUBLIC, 'certificate' => false],
+        ['table' => 'sharing_document', 'column' => 'file', 'label' => 'Informasi SMKPO', 'kind' => self::KIND_SHARING, 'certificate' => false],
         ['table' => 'tickets', 'column' => 'file_support', 'label' => 'Lampiran tiket', 'kind' => self::KIND_TICKET, 'certificate' => false],
     ];
 
@@ -161,7 +164,7 @@ class DeletedFilePurger
                     continue;
                 }
 
-                $onPublicDisk = $source['kind'] === self::KIND_PUBLIC && $this->hasLocation($locations, 'public');
+                $onPublicDisk = in_array($source['kind'], [self::KIND_PUBLIC, self::KIND_SHARING], true) && $this->hasLocation($locations, 'public');
                 $keepForCertificate = $source['certificate'] && $this->hasIssuedCertificate($row);
                 $expired = $deletedAt->lt($cutoff);
 
@@ -287,6 +290,9 @@ class DeletedFilePurger
                 // Same rule as PrivateUploadFile::delete(): the private disk only for its own folders.
                 $uploadKind = $kind === self::KIND_TICKET ? PrivateUploadFile::TICKET : PrivateUploadFile::SIGN;
                 $disks = $this->uploads->isPathOf($uploadKind, $path) ? ['local', 'public'] : ['public'];
+                break;
+            case self::KIND_SHARING:
+                $disks = SharingFileStorage::isSafePath($path) ? ['local', 'public'] : ['public'];
                 break;
             default:
                 $disks = ['public'];

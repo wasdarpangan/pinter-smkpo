@@ -33,6 +33,13 @@
                 <input class="form-control" autocomplete="off" type="text" placeholder="Cari nama peserta" name="name" id="name" value="{{ $param['name'] }}" onchange="updateFilter()">
             </div>
         </div>
+        <div class="thm-toolbar__field thm-toolbar__field--wide">
+            <label class="thm-toolbar__label" for="certificate_number">Nomor Sertifikat</label>
+            <div class="thm-search">
+                <i class="uil uil-search" aria-hidden="true"></i>
+                <input class="form-control" autocomplete="off" type="text" placeholder="Cari nomor sertifikat" name="certificate_number" id="certificate_number" value="{{ $param['certificate_number'] }}" onchange="updateFilter()">
+            </div>
+        </div>
         <div class="thm-toolbar__field">
             <label class="thm-toolbar__label" for="status">Status</label>
             {{ html()->select('status', $list['status'], $param['status'])->attributes(['class' => 'custom-select', 'id' => 'status', 'onchange' => 'updateFilter()']) }}
@@ -96,9 +103,10 @@
         function updateFilter() {
             var title = $('#title').val();
             var name = $('#name').val();
+            var certificateNumber = $('#certificate_number').val();
             var status = $('#status').val();
             var limit = $('#limit').val();
-            location.href = '?title='+encodeURIComponent(title)+'&name='+encodeURIComponent(name)+'&status='+encodeURIComponent(status)+'&limit='+encodeURIComponent(limit);
+            location.href = '?title='+encodeURIComponent(title)+'&name='+encodeURIComponent(name)+'&certificate_number='+encodeURIComponent(certificateNumber)+'&status='+encodeURIComponent(status)+'&limit='+encodeURIComponent(limit);
         }
 
         const swalWithBootstrapButtons = Swal.mixin({

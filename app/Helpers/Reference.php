@@ -202,7 +202,8 @@ function countCourseUser($uuid,$type = null){
         $data = CourseUser::where('course_id',$uuid)->whereRaw("deleted_at is null");
     }
 
-    $total_data = $data->count();
+    // People, not enrolments: a participant who took the course again counts once.
+    $total_data = $data->distinct()->count('user_id');
 
     return $total_data;
 }

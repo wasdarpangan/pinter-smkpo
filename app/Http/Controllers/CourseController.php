@@ -10,6 +10,7 @@ use App\Models\Quiz;
 use App\Models\CourseUserContent;
 use App\Models\CourseUserComment;
 use App\Models\CourseUserLike;
+use App\Services\Learning\Recertification;
 use DB;
 
 class CourseController extends Controller
@@ -21,7 +22,7 @@ class CourseController extends Controller
 
     public function manage(Request $request, $action=null)
     {
-        $this->requirePost($request, $action, ['like', 'comment']);
+        $this->requirePost($request, $action, ['like', 'comment', 'retake']);
         switch ($action) {
             case 'list':
                 $q = getSearchText($request->q);
@@ -68,13 +69,15 @@ class CourseController extends Controller
                         $content_ids[] = $value['id'];
                     }
                 }
-                $cu = CourseUser::where('course_id', $course->id)->where('user_id', session('id'))->first();
+                // Latest enrolment: after "Ambil Ulang" the participant has more than one.
+                $cu = Recertification::latestEnrolment($course->id, session('id'));
+                $recert = $cu ? Recertification::state($cu->setRelation('course', $course)) : ['due' => false, 'can_retake' => false];
                 $content_views = [];
                 $quiz_finishes = [];
                 if ($cu) {
                     $content_views = DB::table('course_users as cu')
                         ->join('course_user_contents as cuc', 'cuc.course_user_id', '=', 'cu.id')
-                        ->where('cu.user_id', session('id'))->whereIn('cuc.content_id', $content_ids)->whereNull('cu.deleted_at')->whereNull('cuc.deleted_at')->whereNotNull('cuc.is_view_at')
+                        ->where('cu.user_id', session('id'))->where(fn ($w) => $w->where('cu.id', $cu->id)->orWhere('cu.course_user_id', $cu->id))->whereIn('cuc.content_id', $content_ids)->whereNull('cu.deleted_at')->whereNull('cuc.deleted_at')->whereNotNull('cuc.is_view_at')
                         ->select('cuc.content_id')->pluck('cuc.content_id')->toArray();
                     $quiz_finishes = DB::table('course_users')->where('course_user_id', $cu->id)->where('has_quiz', true)->whereNotNull('score_quiz')->select('course_id')->pluck('course_id')->toArray();
                 }
@@ -82,7 +85,7 @@ class CourseController extends Controller
                 $comment = CourseUserComment::with(['user'])->where('course_id', $course->id)->whereNull('deleted_at')->whereNull('parent_comments_id')->orderBy('created_at','desc')->get();
 
                 // dd($course->toArray(), $content_ids, $content_views);
-                return view('modules.course.'.$action, compact('course', 'data', 'cu', 'content_views', 'quiz_finishes','comment'));
+                return view('modules.course.'.$action, compact('course', 'data', 'cu', 'content_views', 'quiz_finishes','comment', 'recert'));
                 break;
 
             case 'add':
@@ -92,37 +95,40 @@ class CourseController extends Controller
                 if (!$quiz) {
                     return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
                 }
-                if ($course->type == 'Many') {
-                    // return back()->with('failed', 'Mohon maaf, Pelatihan > 1 Pembelajaran sedang dalam tahap pengembangan!');
+                // An existing enrolment is continued (also a finished one: "Lihat hasil");
+                // taking a course again goes through "retake" only.
+                $cu = Recertification::latestEnrolment($course->id, session('id'));
+                $cu = $this->enrol($course, $cu);
+                return redirect('mycourse/start?id='.$cu->id);
+                break;
+            case 'retake':
+                // "Ambil Ulang": a new enrolment for a course that must be taken again.
+                // The previous enrolment, its certificate and number are left untouched.
+                $course = $this->catalog(Course::query())->uuid(getDecryptId($request->id));
+                $quiz = Quiz::where('course_id', $course->id)->where('category', 'Pre Test')->whereNull('deleted_at')->first();
+                if (!$quiz) {
+                    return back()->with('failed', 'Kuis Pre Test belum disetting, harap hubungi Admin!');
                 }
-                $cu = CourseUser::where('course_id', $course->id)->where('user_id', session('id'))->first();
-                if (!$cu) {
-                    $cu = CourseUser::create([
-                        'course_id' => $course->id,
-                        'course_order' => $course->order,
-                        'user_id' => session('id'),
-                        'has_quiz' => $course->has_quiz,
-                        'status' => 'Belum Aktif'
-                    ]);
-                }
-                if ($course->type == 'Many') {
-                    $course_subs = $course->subs;
-                    foreach ($course_subs as $key => $co) {
-                        $exist = CourseUser::where('course_id', $co->id)->where('user_id', session('id'))->where('course_user_id', $cu->id)->exists();
-                        if (!$exist) {
-                            CourseUser::create([
-                                'course_id' => $co->id,
-                                'course_order' => $co->order,
-                                'user_id' => session('id'),
-                                'course_user_id' => $cu->id,
-                                'has_quiz' => $co->has_quiz,
-                                'status' => ($key == 0) ? 'Pembelajaran' : 'Belum Aktif',
-                            ]);
-                        }
+
+                $cu = DB::transaction(function () use ($course) {
+                    $latest = Recertification::latestEnrolment($course->id, session('id'));
+                    if (!$latest) {
+                        return null;
                     }
+                    // Locked and checked again so a double submit creates one enrolment only.
+                    $latest = CourseUser::with('course')->whereKey($latest->id)->lockForUpdate()->first();
+                    if (!Recertification::state($latest)['can_retake']) {
+                        return null;
+                    }
+
+                    return $this->enrol($course);
+                });
+                if (!$cu) {
+                    return back()->with('failed', 'Pelatihan ini belum perlu diambil ulang.');
                 }
                 return redirect('mycourse/start?id='.$cu->id);
                 break;
+
             case 'like':
                 $type = $request->type;
                 $course = $this->catalog(Course::query())->uuid($request->id);
@@ -166,6 +172,44 @@ class CourseController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Enrolment of the logged-in participant: creates the main row unless one is
+     * given (a new one for "Ambil Ulang"), then, for a course with sub-courses,
+     * every sub-course row that is still missing (the first one open).
+     */
+    private function enrol(Course $course, ?CourseUser $cu = null): CourseUser
+    {
+        return DB::transaction(function () use ($course, $cu) {
+            if (!$cu) {
+                $cu = CourseUser::create([
+                    'course_id' => $course->id,
+                    'course_order' => $course->order,
+                    'user_id' => session('id'),
+                    'has_quiz' => $course->has_quiz,
+                    'status' => 'Belum Aktif'
+                ]);
+            }
+            if ($course->type == 'Many') {
+                $course_subs = $course->subs;
+                foreach ($course_subs as $key => $co) {
+                    $exist = CourseUser::where('course_id', $co->id)->where('user_id', session('id'))->where('course_user_id', $cu->id)->exists();
+                    if (!$exist) {
+                        CourseUser::create([
+                            'course_id' => $co->id,
+                            'course_order' => $co->order,
+                            'user_id' => session('id'),
+                            'course_user_id' => $cu->id,
+                            'has_quiz' => $co->has_quiz,
+                            'status' => ($key == 0) ? 'Pembelajaran' : 'Belum Aktif',
+                        ]);
+                    }
+                }
+            }
+
+            return $cu;
+        });
     }
 
     /**

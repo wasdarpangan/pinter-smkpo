@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Concerns\Uuids;
 use App\Models\CourseUserQuestion;
+use App\Services\Exam\PostTestPolicy;
 
 class CourseUser extends Model
 {
@@ -22,12 +23,24 @@ class CourseUser extends Model
         'pre_deadline_at' => 'datetime',
         'post_deadline_at' => 'datetime',
         'quiz_deadline_at' => 'datetime',
+        // Date from which the certificate shows "Wajib Diulang" (see Recertification).
+        'recertify_due_at' => 'datetime',
     ];
 
     // const STATUS_LEARN = ['Belum Aktif', 'Sedang Berlangsung', 'Kuis'];
     // const STATUS_EXAM = [''];
     // const STATUS_1 = ['Belum Aktif', 'Pre Test', 'Selesai Pre Test', 'Pembelajaran', 'Post Test', 'Selesai Post Test', 'Feedback', 'Selesai'];
     // const STATUS_2 = ['Belum Aktif', 'Pre Test', 'Selesai Pre Test', 'Pembelajaran', 'Selesai Pembelajaran', 'Kuis', 'Selesai Kuis', 'Post Test', 'Selesai Post Test', 'Feedback', 'Selesai'];
+
+    protected static function booted()
+    {
+        // The Post Test retake limit is fixed when the training starts.
+        static::creating(function (CourseUser $cu) {
+            if (is_null($cu->course_user_id) && is_null($cu->post_test_max_retry)) {
+                PostTestPolicy::lock($cu);
+            }
+        });
+    }
 
     public function course()
     {

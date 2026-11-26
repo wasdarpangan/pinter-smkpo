@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Services\Privacy\TermsConsent;
+use App\Services\Security\PasswordExpiry;
 use Closure, Session;
 
 class AuthSession
@@ -82,6 +83,32 @@ class AuthSession
             return redirect('persetujuan-syarat-ketentuan');
         }
 
+        // A password set or reset by an admin, or older than the configured number
+        // of months, must be changed by the account owner before anything else.
+        // Runs after the S&K check (whose page is let through here) so the two
+        // forced pages never redirect to each other. An admin "logged in as" a
+        // user is not held here, the same as for S&K.
+        if (!$impersonating && !$this->allowedWhilePasswordChangeRequired($request)) {
+            $reason = app(PasswordExpiry::class)->reason($user);
+            if ($reason !== null) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['message' => 'Silakan ganti password Anda terlebih dahulu.'], 403);
+                }
+
+                return redirect('profile/password');
+            }
+        }
+
         return $next($request);
+    }
+
+    /**
+     * Pages a user who must change the password can still open: the change form
+     * and its submit, the S&K consent page, and the own profile photo shown in the
+     * header. Logout is not behind this middleware.
+     */
+    private function allowedWhilePasswordChangeRequired($request): bool
+    {
+        return $request->is('profile/password', 'profile/update_password', 'persetujuan-syarat-ketentuan', 'files/profile-photo/*');
     }
 }

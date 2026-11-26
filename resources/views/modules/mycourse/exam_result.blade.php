@@ -28,6 +28,14 @@
         <div class="mc-result__body">
             <h3 class="mc-result__title">{{ $data['title'] }}</h3>
             <p class="mc-result__desc">{{ $data['description'] }}</p>
+            @if (!empty($data['retry_max']))
+                <ul class="mc-retry" aria-label="Kesempatan Post Test ulang: {{ $data['retry_left'] }} dari {{ $data['retry_max'] }} tersisa">
+                    @for ($i = 1; $i <= $data['retry_max']; $i++)
+                        <li class="mc-retry__dot {{ $i <= $data['retry_max'] - $data['retry_left'] ? 'is-used' : 'is-left' }}" aria-hidden="true"></li>
+                    @endfor
+                    <li class="mc-retry__legend" aria-hidden="true">Kesempatan ulang: {{ $data['retry_left'] }} dari {{ $data['retry_max'] }} tersisa</li>
+                </ul>
+            @endif
             <ul class="mc-result__stats">
                 <li class="is-right"><i class="uil uil-check-circle" aria-hidden="true"></i> <strong>{{ $data['right_answer'] }}</strong> jawaban benar</li>
                 <li class="is-wrong"><i class="uil uil-times-circle" aria-hidden="true"></i> <strong>{{ $data['wrong_answer'] }}</strong> jawaban salah</li>

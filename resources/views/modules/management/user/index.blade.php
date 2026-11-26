@@ -73,6 +73,7 @@
                         <th>Pendaftaran</th>
                         <th>Peran</th>
                         <th>Status</th>
+                        <th>Sertifikat</th>
                         <th class="text-right"><span class="sr-only">Aksi</span></th>
                     </tr>
                 </thead>
@@ -96,6 +97,15 @@
                             <td data-label="Pendaftaran">{{ $user->type }}</td>
                             <td data-label="Peran">{{ $user->role }}</td>
                             <td data-label="Status">@if ($user->status)<span class="thm-badge thm-badge--{{ $tone }}">{{ $user->status }}</span>@endif</td>
+                            @php($certCount = (int) ($user->certificates_count ?? 0))
+                            @php($canViewCerts = \App\Support\UserRolePolicy::canEdit(session('role'), session('id'), $user))
+                            <td data-label="Sertifikat" class="text-nowrap">
+                                @if ($certCount > 0 && $canViewCerts)
+                                    <a href="javascript:void(0);" onclick="openModal('{{ url('management/user/certificates?id='.$user->id) }}')">{{ $certCount }} sertifikat</a>
+                                @else
+                                    {{ $certCount }}
+                                @endif
+                            </td>
                             <td class="text-right" data-label="Aksi">
                                 <div class="dropdown">
                                     <button type="button" class="thm-row-menu" data-toggle="dropdown" data-boundary="window" aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk {{ $user->name }}">
@@ -111,6 +121,9 @@
                                             <a class="dropdown-item" href="{{ url('management/user/edit?id='.$user->id) }}">Ubah</a>
                                         @endif
                                         <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/detail?id='.$user->id) }}')">Detail</a>
+                                        @if ($canViewCerts)
+                                            <a class="dropdown-item" href="javascript:void(0);" onclick="openModal('{{ url('management/user/certificates?id='.$user->id) }}')">Sertifikat</a>
+                                        @endif
                                         @if (\App\Support\UserRolePolicy::canImpersonate(session('id'), $user))
                                             <a class="dropdown-item" href="javascript:void(0);" onclick="loginAss('{{ getEncryptId($user->id) }}')">Login Pengguna</a>
                                         @endif

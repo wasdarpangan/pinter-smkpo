@@ -1,0 +1,369 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Apps;
+use App\Models\LogActivity;
+use App\Models\User;
+use App\Services\Security\PasswordExpiry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+/**
+ * Masa berlaku password: a password older than the configured number of months,
+ * or one set/reset by an admin, must be changed by the owner before any other
+ * page opens (AuthSession). An admin "logged in as" the user is not held.
+ */
+class PasswordExpiryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const NEW_PASSWORD = 'Baru#12345';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['app.env' => 'local']);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    private function user(string $role = 'Peserta', array $attributes = []): User
+    {
+        return User::factory()->create(array_merge([
+            'role' => $role,
+            'status' => 'Aktif',
+            'type' => 'Pelaku Usaha',
+            'phone_number' => '08'.random_int(1000000000, 9999999999),
+        ], $attributes))->fresh();
+    }
+
+    private function as(User $user, array $extra = [])
+    {
+        return $this->withSession(array_merge([
+            'id' => $user->id,
+            'name' => $user->name,
+            'role' => $user->role,
+            'session_version' => (int) $user->session_version,
+        ], $extra));
+    }
+
+    private function setExpiryMonths(int $months): void
+    {
+        Apps::query()->update(['password_expiry_months' => $months]);
+        app(PasswordExpiry::class)->refresh();
+    }
+
+    private function changePasswordPayload(): array
+    {
+        return [
+            'password' => 'password',
+            'new_password' => self::NEW_PASSWORD,
+            'new_password_confirmation' => self::NEW_PASSWORD,
+        ];
+    }
+
+    // ------------------------------------------------------------ enforcement
+
+    public function test_an_expired_password_redirects_every_page_to_the_change_form()
+    {
+        $this->setExpiryMonths(6);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(7)]);
+
+        $this->as($user)->get('/dashboard')->assertRedirect('profile/password');
+        $this->as($user)->get('/mycourse/index')->assertRedirect('profile/password');
+        $this->as($user)->get('/profile/index')->assertRedirect('profile/password');
+    }
+
+    public function test_the_change_form_explains_the_expiry_and_offers_logout()
+    {
+        $this->setExpiryMonths(6);
+        $user = $this->user('Peserta', ['password_changed_at' => '2026-05-20 08:00:00']);
+        Carbon::setTestNow('2026-11-26 09:00:00');
+
+        $this->as($user)->get('/profile/password')
+            ->assertOk()
+            ->assertSee('Password Anda sudah kedaluwarsa')
+            ->assertSee('6 bulan')
+            ->assertSee('20 Mei 2026')
+            ->assertSee('Keluar');
+    }
+
+    public function test_a_password_that_is_not_expired_passes()
+    {
+        $this->setExpiryMonths(6);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(5)]);
+
+        $this->as($user)->get('/profile/index')->assertOk();
+    }
+
+    public function test_setting_zero_disables_expiry()
+    {
+        $this->setExpiryMonths(0);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subYears(5)]);
+
+        $this->as($user)->get('/profile/index')->assertOk();
+    }
+
+    public function test_an_account_without_a_recorded_change_is_not_locked_out()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta');
+        User::whereKey($user->id)->update(['password_changed_at' => null]);
+
+        $this->as($user)->get('/profile/index')->assertOk();
+    }
+
+    public function test_new_accounts_record_the_password_age_at_creation()
+    {
+        $this->assertNotNull($this->user()->password_changed_at);
+    }
+
+    public function test_months_are_added_without_overflow_at_month_end()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => '2027-01-31 10:00:00']);
+        $expiry = app(PasswordExpiry::class);
+
+        $this->assertSame('2027-02-28 10:00:00', $expiry->expiresAt($user)->format('Y-m-d H:i:s'));
+
+        Carbon::setTestNow('2027-02-28 09:59:00');
+        $this->assertFalse($expiry->isExpired($user));
+
+        Carbon::setTestNow('2027-02-28 10:00:00');
+        $this->assertTrue($expiry->isExpired($user));
+    }
+
+    public function test_every_role_is_held()
+    {
+        $this->setExpiryMonths(3);
+
+        foreach (['Peserta', 'Admin', 'Super Admin'] as $role) {
+            $user = $this->user($role, ['password_changed_at' => now()->subMonths(4)]);
+            $this->as($user)->get('/dashboard')->assertRedirect('profile/password');
+        }
+    }
+
+    public function test_an_ajax_request_gets_a_json_403()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+
+        $this->as($user)->getJson('/dashboard')
+            ->assertForbidden()
+            ->assertJson(['message' => 'Silakan ganti password Anda terlebih dahulu.']);
+    }
+
+    public function test_the_change_page_and_logout_stay_reachable()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+
+        $this->as($user)->get('/profile/password')->assertOk();
+        $this->as($user)->post('/logout')->assertRedirect();
+    }
+
+    public function test_terms_consent_and_password_change_do_not_loop()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', [
+            'password_changed_at' => now()->subMonths(2),
+            'terms_version' => null,
+            'terms_accepted_at' => null,
+        ]);
+
+        $this->as($user)->get('/dashboard')->assertRedirect('persetujuan-syarat-ketentuan');
+        $this->as($user)->get('/persetujuan-syarat-ketentuan')->assertOk();
+        $this->as($user)->get('/profile/password')->assertRedirect('persetujuan-syarat-ketentuan');
+    }
+
+    public function test_an_admin_logged_in_as_the_user_is_not_held()
+    {
+        $this->setExpiryMonths(1);
+        $admin = $this->user('Super Admin');
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2), 'must_change_password' => true]);
+
+        $this->as($user, ['admin_id' => $admin->id, 'impersonation_token' => str_repeat('a', 64)])
+            ->get('/profile/index')
+            ->assertOk();
+
+        $this->as($user, ['admin_id' => $admin->id, 'impersonation_token' => str_repeat('a', 64)])
+            ->get('/profile/password')
+            ->assertOk()
+            ->assertDontSee('Password Anda sudah kedaluwarsa');
+    }
+
+    public function test_a_password_changed_by_an_admin_logged_in_as_the_user_stays_forced()
+    {
+        $admin = $this->user('Super Admin');
+        $user = $this->user('Peserta');
+
+        $this->as($user, ['admin_id' => $admin->id, 'impersonation_token' => str_repeat('a', 64)])
+            ->post('/profile/update_password', $this->changePasswordPayload())
+            ->assertRedirect('profile/index');
+
+        $this->assertTrue($user->fresh()->must_change_password);
+    }
+
+    // ------------------------------------------------------- admin-set passwords
+
+    public function test_a_password_reset_by_an_admin_must_be_changed_at_next_login()
+    {
+        $admin = $this->user('Super Admin');
+        $user = $this->user('Peserta');
+
+        $this->as($admin)->post('/management/user/update', [
+            'id' => $user->id,
+            'email' => $user->email,
+            'name' => 'Nama Baru',
+            'nik' => '3201234567890001',
+            'phone_number' => $user->phone_number,
+            'address' => 'Jl. Uji',
+            'company_name' => 'PT Uji',
+            'position' => 'Staf',
+            'role' => 'Peserta',
+            'new_password' => 'Reset#12345',
+        ])->assertRedirect('management/user/index');
+
+        $user = $user->fresh();
+        $this->assertTrue($user->must_change_password);
+        $this->as($user)->get('/dashboard')->assertRedirect('profile/password');
+        $this->as($user)->get('/profile/password')->assertOk()->assertSee('di-reset oleh Admin');
+    }
+
+    public function test_editing_a_user_without_a_new_password_does_not_force_a_change()
+    {
+        $admin = $this->user('Super Admin');
+        $user = $this->user('Peserta');
+
+        $this->as($admin)->post('/management/user/update', [
+            'id' => $user->id,
+            'email' => $user->email,
+            'name' => 'Nama Baru',
+            'nik' => '3201234567890001',
+            'phone_number' => $user->phone_number,
+            'address' => 'Jl. Uji',
+            'company_name' => 'PT Uji',
+            'position' => 'Staf',
+            'role' => 'Peserta',
+        ])->assertRedirect('management/user/index');
+
+        $this->assertFalse($user->fresh()->must_change_password);
+    }
+
+    public function test_an_admin_created_user_must_change_the_password_at_first_login()
+    {
+        $admin = $this->user('Super Admin');
+
+        $this->as($admin)->post('/management/user/store', [
+            'email' => 'baru@contoh.id',
+            'password' => 'Rahasia#1',
+            'name' => 'Pengguna Baru',
+            'nik' => '3201234567890009',
+            'phone_number' => '081299990000',
+            'address' => 'Jl. Uji',
+            'company_name' => 'PT Uji',
+            'position' => 'Staf',
+            'type' => 'Pelaku Usaha',
+            'role' => 'Peserta',
+        ])->assertRedirect('management/user/index');
+
+        $created = User::where('email', 'baru@contoh.id')->firstOrFail();
+        $this->assertTrue($created->must_change_password);
+        $this->assertNotNull($created->password_changed_at);
+    }
+
+    public function test_changing_the_own_password_clears_the_flag_and_restarts_the_age()
+    {
+        $this->setExpiryMonths(1);
+        Carbon::setTestNow('2026-11-26 09:00:00');
+        $user = $this->user('Peserta', ['password_changed_at' => '2026-09-01 08:00:00', 'must_change_password' => true]);
+
+        $this->as($user)->post('/profile/update_password', $this->changePasswordPayload())
+            ->assertRedirect('profile/index');
+
+        $user = $user->fresh();
+        $this->assertFalse($user->must_change_password);
+        $this->assertSame('2026-11-26 09:00:00', $user->password_changed_at->format('Y-m-d H:i:s'));
+        $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->password));
+        $this->as($user)->get('/profile/index')->assertOk();
+    }
+
+    // ------------------------------------------------------------- reminder
+
+    public function test_a_reminder_banner_shows_seven_days_before_expiry()
+    {
+        $this->setExpiryMonths(6);
+        Carbon::setTestNow('2026-11-26 09:00:00');
+        $soon = $this->user('Peserta', ['password_changed_at' => '2026-06-01 09:00:00']);
+        $later = $this->user('Peserta', ['password_changed_at' => '2026-06-10 09:00:00']);
+
+        $this->as($soon)->get('/profile/index')
+            ->assertOk()
+            ->assertSee('password Anda akan kedaluwarsa dalam 5 hari')
+            ->assertSee('01 Desember 2026');
+        $this->as($later)->get('/profile/index')->assertOk()->assertDontSee('akan kedaluwarsa');
+    }
+
+    // ---------------------------------------------------------- settings page
+
+    public function test_admin_and_super_admin_can_open_the_settings_page()
+    {
+        foreach (['Admin', 'Super Admin'] as $role) {
+            $this->as($this->user($role))->get('/setting/security/index')
+                ->assertOk()
+                ->assertSee('Pengaturan Keamanan Akun');
+        }
+    }
+
+    public function test_a_participant_cannot_open_or_save_the_settings()
+    {
+        $user = $this->user('Peserta');
+
+        $this->as($user)->get('/setting/security/index')->assertForbidden();
+        $this->as($user)->post('/setting/security/update', ['password_expiry_months' => 3])->assertForbidden();
+        $this->assertSame(0, (int) Apps::first()->password_expiry_months);
+    }
+
+    public function test_the_admin_menu_links_the_settings_page_but_hides_super_admin_items()
+    {
+        $this->as($this->user('Admin'))->get('/management/user/index')
+            ->assertOk()
+            ->assertSee(url('setting/security/index'), false)
+            ->assertDontSee(url('setting/app/index'), false);
+    }
+
+    public function test_saving_the_setting_is_validated_and_logged()
+    {
+        $admin = $this->user('Admin');
+
+        foreach ([-1, 25, 'abc', 1.5, ''] as $invalid) {
+            $this->as($admin)->from('/setting/security/index')
+                ->post('/setting/security/update', ['password_expiry_months' => $invalid])
+                ->assertSessionHasErrors('password_expiry_months');
+        }
+        $this->assertSame(0, (int) Apps::first()->password_expiry_months);
+
+        $this->as($admin)->post('/setting/security/update', ['password_expiry_months' => 6])
+            ->assertRedirect('setting/security/index');
+        $this->assertSame(6, (int) Apps::first()->password_expiry_months);
+        $this->assertTrue(LogActivity::where('subject', 'Merubah masa berlaku password: nonaktif -> 6 bulan')->exists());
+
+        $this->as($admin)->post('/setting/security/update', ['password_expiry_months' => 24])
+            ->assertRedirect('setting/security/index');
+        $this->assertSame(24, (int) Apps::first()->password_expiry_months);
+    }
+
+    public function test_saving_the_setting_requires_post()
+    {
+        $this->as($this->user('Super Admin'))->get('/setting/security/update')->assertStatus(405);
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Services\Security\PasswordExpiry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
@@ -84,6 +85,7 @@ class ResetPasswordController extends Controller
 
         if ($verified) {
             $user->password = bcrypt($request->password);
+            PasswordExpiry::markChangedByUser($user);
             // Putuskan sesi yang sudah terbuka sebelum reset ini.
             $user->session_version = (int) $user->session_version + 1;
             $user->setRememberToken(Str::random(60));

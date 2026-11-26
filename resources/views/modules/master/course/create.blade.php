@@ -90,6 +90,37 @@
                 </div>
             </div>
         </div>
+        @php($recertOn = old('recertification_required', (isset($data) && $data->recertification_months) ? '1' : '0') === '1')
+        <div class="thm-form__section">
+            <h3 class="thm-form__title">Wajib diambil ulang</h3>
+            <p class="thm-form__desc">Atur apakah peserta yang sudah lulus wajib mengambil ulang pelatihan ini secara berkala.</p>
+            <div class="thm-form__grid">
+                <div class="thm-field thm-field--full">
+                    <span class="thm-field__label" id="recert-label">Wajib diambil ulang</span>
+                    <div role="radiogroup" aria-labelledby="recert-label">
+                        <div class="custom-control custom-radio">
+                            <input type="radio" class="custom-control-input" id="recert-off" name="recertification_required" value="0" @checked(!$recertOn)>
+                            <label class="custom-control-label" for="recert-off">Tidak. Lulus sekali = selesai (perilaku saat ini).</label>
+                        </div>
+                        <div class="custom-control custom-radio">
+                            <input type="radio" class="custom-control-input" id="recert-on" name="recertification_required" value="1" @checked($recertOn)>
+                            <label class="custom-control-label" for="recert-on">Ya, setiap beberapa bulan. Dihitung dari tanggal sertifikat terbit.</label>
+                        </div>
+                    </div>
+                    @error('recertification_required')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="thm-field" id="form-recert-months">
+                    <label class="thm-field__label" for="recertification_months">Setiap (bulan) <span class="thm-field__req">*</span></label>
+                    {{ html()->number('recertification_months', null)->attributes(['class' => $errors->has('recertification_months') ? 'form-control is-invalid' : 'form-control', 'id' => 'recertification_months', 'min' => \App\Services\Learning\Recertification::MIN_MONTHS, 'max' => \App\Services\Learning\Recertification::MAX_MONTHS, 'step' => 1, 'placeholder' => 'Contoh: 3']) }}
+                    <small class="thm-field__hint">{{ \App\Services\Learning\Recertification::MIN_MONTHS }}–{{ \App\Services\Learning\Recertification::MAX_MONTHS }} bulan. Contoh: sertifikat terbit 26 November 2026 dengan nilai 3 → status "Wajib Diulang" mulai 26 Februari 2027. Sertifikat yang terbit sebelum pengaturan ini diaktifkan dihitung mulai tanggal aktivasi. Mengubah nilai hanya berlaku untuk sertifikat yang terbit berikutnya. Nomor sertifikat lama tetap berlaku.</small>
+                    @error('recertification_months')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
         <div class="thm-form__actions">
             <a class="btn btn-secondary" href="{{ url('master/course/index') }}">Batal</a>
             <button class="btn btn-primary" type="submit" id="btn-submit"><i class="uil uil-check" aria-hidden="true"></i> Simpan</button>
@@ -116,6 +147,16 @@
                 width: '100%',
                 placeholder: 'Pilih...',
             });
+        });
+
+        function toggleRecertification() {
+            var on = $('#recert-on').is(':checked');
+            $('#form-recert-months').toggle(on);
+            $('#recertification_months').prop('required', on);
+        }
+        $(function() {
+            $('input[name="recertification_required"]').on('change', toggleRecertification);
+            toggleRecertification();
         });
 
         setInterval(function () {

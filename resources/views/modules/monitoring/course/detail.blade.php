@@ -4,6 +4,8 @@
 
 @section('content')
 @php($tone = $data->status === 'Selesai' ? 'success' : ($data->status === 'Belum Aktif' ? 'neutral' : 'info'))
+{{-- Issued certificate: same rule as mycourse/certificate and Sertifikat Saya. --}}
+@php($issued = $data->status === 'Selesai' && filled($data->certificate_number))
 <div class="thm-page-header">
     <div>
         <ol class="thm-breadcrumb">
@@ -42,14 +44,29 @@
             <dd>{{ number_format($data->score_pre, 2) }}</dd>
             <dt>Skor Post Test</dt>
             <dd>{{ number_format($data->score_post, 2) }}</dd>
+            <dt>Percobaan Post Test</dt>
+            <dd>
+                @if ($attempts['done'] > 0)
+                    {{ $attempts['done'] }} dari {{ $attempts['max'] }} ({{ $attempts['done'] - 1 }} kali ulang, maks. {{ $attempts['max'] - 1 }})
+                @else
+                    Belum dikerjakan (maks. {{ $attempts['max'] }} kali)
+                @endif
+            </dd>
             <dt>Sertifikat</dt>
             <dd>
-                @if ($data->certificate)
+                @if ($issued)
                     <span class="thm-badge thm-badge--success">Sudah Terbit</span>
+                    @if ($recert['due'])
+                        <span class="thm-badge thm-badge--warning">{{ \App\Services\Learning\Recertification::LABEL_DUE }}</span>
+                    @endif
                 @else
                     <span class="thm-badge thm-badge--neutral">Belum Selesai</span>
                 @endif
             </dd>
+            <dt>Nomor Sertifikat</dt>
+            <dd>{{ $issued ? $data->certificate_number : '-' }}</dd>
+            <dt>Tanggal Terbit</dt>
+            <dd>{{ ($issued && $data->feedback_at) ? IndonesianDateTime($data->feedback_at).' WIB' : '-' }}</dd>
         </dl>
     </section>
     <section class="thm-card">

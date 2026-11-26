@@ -18,6 +18,7 @@ use App\Services\Settings\CredentialChangeGuard;
 use App\Services\Siasn\SiasnBaseUrl;
 use App\Services\Siasn\SiasnGateway;
 use App\Support\UserRolePolicy;
+use App\Services\Security\PasswordExpiry;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\RateLimiter;
 use Closure;
@@ -264,6 +265,48 @@ class SettingController extends Controller
                 addToLog($subject);
 
                 return redirect('setting/upload/index')->with('success', 'Batas upload berhasil diperbarui.');
+                break;
+
+            default:
+                abort(404);
+                break;
+        }
+    }
+
+    // Pengaturan -> Keamanan Akun: masa berlaku password (Admin dan Super Admin).
+    public function security(Request $request, $action=null)
+    {
+        if (!isAdmin()) abort(403);
+        $this->requirePost($request, $action, ['update']);
+        $expiry = app(PasswordExpiry::class);
+        switch ($action) {
+            case 'index':
+                $months = $expiry->months();
+                $maxMonths = PasswordExpiry::MAX_MONTHS;
+                return view('modules.setting.security.'.$action, compact('months', 'maxMonths'));
+                break;
+
+            case 'update':
+                $request->validate([
+                    'password_expiry_months' => 'required|integer|between:0,'.PasswordExpiry::MAX_MONTHS,
+                ], [
+                    'required' => 'Wajib diisi!',
+                    'password_expiry_months.integer' => 'Masa berlaku harus bilangan bulat (bulan).',
+                    'password_expiry_months.between' => 'Masa berlaku harus antara 0 dan '.PasswordExpiry::MAX_MONTHS.' bulan.',
+                ]);
+
+                $data = Apps::firstOrFail();
+                $before = (int) $data->password_expiry_months;
+                $data->password_expiry_months = (int) $request->password_expiry_months;
+                $data->save();
+                $expiry->refresh();
+
+                $label = fn (int $months) => $months === 0 ? 'nonaktif' : $months.' bulan';
+                if ($before !== (int) $data->password_expiry_months) {
+                    addToLog('Merubah masa berlaku password: '.$label($before).' -> '.$label((int) $data->password_expiry_months));
+                }
+
+                return redirect('setting/security/index')->with('success', 'Pengaturan keamanan akun berhasil diperbarui.');
                 break;
 
             default:

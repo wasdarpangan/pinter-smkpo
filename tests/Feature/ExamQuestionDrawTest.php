@@ -513,7 +513,8 @@ class ExamQuestionDrawTest extends TestCase
         $this->assertCount(30, $seen);
 
         $course->forceFill(['type' => 'Many'])->save();
-        $cu->forceFill(['status' => 'Selesai Post Test', 'exam_result_post' => 'Tidak Lulus', 'not_pass' => 2])->save();
+        // Default: 2 retakes, so the third failure leads to Pelatihan Ulang.
+        $cu->forceFill(['status' => 'Selesai Post Test', 'exam_result_post' => 'Tidak Lulus', 'not_pass' => 3])->save();
         $this->as($user)->get('/mycourse/not_pass?act='.getEncryptId('restart').'&id='.$cu->id)->assertRedirect('mycourse/pre?id='.$cu->id);
         $this->as($user)->get('/mycourse/pre?id='.$cu->id)->assertOk();
 
@@ -608,9 +609,10 @@ class ExamQuestionDrawTest extends TestCase
     {
         return [
             'repost after passing' => ['repost', 'Lulus', 1],
-            'repost after the retake was used' => ['repost', 'Tidak Lulus', 2],
+            'repost after the retakes were used' => ['repost', 'Tidak Lulus', 3],
             'restart while a retake is still available' => ['restart', 'Tidak Lulus', 1],
-            'restart after passing' => ['restart', 'Lulus', 2],
+            'restart on the last retake' => ['restart', 'Tidak Lulus', 2],
+            'restart after passing' => ['restart', 'Lulus', 3],
         ];
     }
 
@@ -635,15 +637,15 @@ class ExamQuestionDrawTest extends TestCase
         $this->assertSame(10, CourseUserQuestion::where('course_user_id', $cu->id)->count());
     }
 
-    public function test_retake_is_not_offered_for_a_single_part_course()
+    public function test_retake_is_offered_for_a_single_part_course_too()
     {
         $course = $this->course(20);
         $user = $this->user();
         $cu = $this->enrol($course, $user, 'Selesai Post Test');
         $cu->forceFill(['exam_result_post' => 'Tidak Lulus', 'not_pass' => 1])->save();
 
-        $this->as($user)->get('/mycourse/not_pass?act='.getEncryptId('repost').'&id='.$cu->id)->assertSessionHas('failed');
-        $this->assertSame('Selesai Post Test', $cu->fresh()->status);
+        $this->as($user)->get('/mycourse/not_pass?act='.getEncryptId('repost').'&id='.$cu->id)->assertRedirect('mycourse/post?id='.$cu->id);
+        $this->assertSame('Post Test', $cu->fresh()->status);
     }
 }
 

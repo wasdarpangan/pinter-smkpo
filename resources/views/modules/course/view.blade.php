@@ -41,6 +41,14 @@
             <div class="mc-hero__actions">
                 @if ($cu && $cu->status === 'Selesai' && $cu->certificate_number)
                     <a href="{{ url('mycourse/certificate?id='.$cu->id) }}" class="dsb-btn mc-btn--success" target="_blank" rel="noopener"><i class="uil uil-award" aria-hidden="true"></i> Unduh sertifikat</a>
+                    @if ($recert['can_retake'])
+                        <span class="thm-badge thm-badge--warning">{{ \App\Services\Learning\Recertification::LABEL_DUE }}</span>
+                        <form method="POST" action="{{ url('course/retake') }}" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="id" value="{{ getEncryptId($course->id) }}">
+                            <button type="submit" class="dsb-btn mc-btn--warning border-0"><i class="uil uil-redo" aria-hidden="true"></i> Ambil Ulang</button>
+                        </form>
+                    @endif
                 @elseif ($cu)
                     <a href="{{ url('course/add?id='.getEncryptId($course->id)) }}" class="dsb-btn mc-btn--primary"><i class="uil uil-play" aria-hidden="true"></i> {{ $cu->status === 'Selesai' ? 'Lihat hasil' : 'Lanjutkan pelatihan' }}</a>
                 @else
@@ -125,7 +133,7 @@
                     <li class="mc-syllabus__step">
                         <i class="uil uil-file-check-alt" aria-hidden="true"></i>
                         <span class="mc-syllabus__name">Post Test</span>
-                        @if ($cu && !is_null($cu->score_post) && (($course->type == 'Many' && $cu->exam_result_post == 'Lulus') || $course->type == 'One'))
+                        @if ($cu && !is_null($cu->score_post) && ($cu->exam_result_post == 'Lulus' || $cu->status == 'Selesai'))
                             <span class="thm-badge thm-badge--success">Selesai</span>
                         @endif
                     </li>

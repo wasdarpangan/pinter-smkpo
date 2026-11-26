@@ -15,9 +15,11 @@ use App\Models\Quiz;
 use App\Models\Survey;
 use App\Models\CourseUser;
 use App\Models\CourseUserContent;
+use App\Services\Exam\PostTestPolicy;
 use App\Services\Landing\LandingStatistics;
 use App\Services\Learning\ContentFile;
 use App\Services\Learning\IframeLink;
+use App\Services\Learning\Recertification;
 use App\Services\Learning\VideoDuration;
 use App\Services\Upload\PrivateUploadFile;
 use App\Services\Storage\CertificateAssets;
@@ -98,9 +100,9 @@ class MasterDataController extends Controller
                     'image' => uploadPolicy()->rules('course_image'),
                     'category_id' => 'required',
                     'lesson_hours' => 'nullable|numeric',
-                ], [
+                ] + $this->recertificationRules(), [
                     'required' => 'Wajib diisi!',
-                ] + uploadPolicy()->messages('image', 'course_image'));
+                ] + $this->recertificationMessages() + uploadPolicy()->messages('image', 'course_image'));
 
                 DB::beginTransaction();
                 try {
@@ -128,8 +130,10 @@ class MasterDataController extends Controller
                         'image' => $destinationPath,
                         'type' => $request->type,
                         'lesson_hours' => ($request->type=='One') ? $request->lesson_hours : null,
+                        'recertification_months' => $this->recertificationMonths($request),
                         'created_by' => session('id'),
                     ]);
+                    Recertification::afterSettingChanged($data, null);
                     DB::commit();
                     return $this->withCertificateWarning(
                         redirect('master/course/index')->with('success', 'Pembelajaran <b>'.e($data->title).'</b> berhasil disimpan.'),
@@ -158,9 +162,9 @@ class MasterDataController extends Controller
                     'type' => 'required',
                     'category_id' => 'required',
                     'lesson_hours' => 'nullable|numeric',
-                ], [
+                ] + $this->recertificationRules(), [
                     'required' => 'Wajib diisi!',
-                ]);
+                ] + $this->recertificationMessages());
 
                 // The old image is only deleted once the new file and the data are
                 // committed; on failure the new file is removed instead.
@@ -200,8 +204,14 @@ class MasterDataController extends Controller
                     $data->description = getTextSanitation($request->description);
                     $data->type = $request->type;
                     $data->lesson_hours = ($request->type=='One') ? $request->lesson_hours : null;
+                    $previousRecertification = $data->getOriginal('recertification_months');
+                    // A request without the field (older form) keeps the current setting.
+                    if ($request->has('recertification_required')) {
+                        $data->recertification_months = $this->recertificationMonths($request);
+                    }
                     $data->updated_by = session('id');
                     $data->save();
+                    Recertification::afterSettingChanged($data, $previousRecertification);
 
                     Course::where('course_id', $data->id)->update(['category_id' => $data->category_id]);
                     DB::commit();
@@ -1241,13 +1251,18 @@ class MasterDataController extends Controller
                     'title' => 'required|max:500',
                     'category' => ['required', \Illuminate\Validation\Rule::in($course->course_id ? ['Quiz'] : ['Pre Test', 'Post Test'])],
                     'duration' => 'required|numeric',
-                    'score_min' => 'required|numeric',
+                    'score_min' => 'required|integer|between:0,100',
                     'total_soal' => 'required|integer|min:1',
+                    'max_retry' => 'exclude_unless:category,Post Test|required|integer|between:0,'.PostTestPolicy::MAX_RETRY_LIMIT,
                 ], [
                     'required' => 'Wajib diisi!',
                     'category.in' => 'Kategori tidak valid.',
+                    'score_min.integer' => 'Skor minimal harus bilangan bulat!',
+                    'score_min.between' => 'Skor minimal harus antara 0 dan 100!',
                     'total_soal.integer' => 'Jumlah soal harus bilangan bulat!',
                     'total_soal.min' => 'Jumlah soal minimal 1!',
+                    'max_retry.integer' => 'Maksimal Post Test ulang harus bilangan bulat!',
+                    'max_retry.between' => 'Maksimal Post Test ulang harus antara 0 dan '.PostTestPolicy::MAX_RETRY_LIMIT.'!',
                 ]);
 
                 $exist = Quiz::where('course_id', $course->id)->where('category', $request->category)->exists();
@@ -1264,6 +1279,7 @@ class MasterDataController extends Controller
                         'duration' => ($request->duration * 60),
                         'score_min' => $request->score_min,
                         'total_soal' => $request->total_soal,
+                        'max_retry' => $request->category === 'Post Test' ? (int) $request->max_retry : null,
                         'created_by' => session('id'),
                     ]);
                     DB::commit();
@@ -1294,13 +1310,18 @@ class MasterDataController extends Controller
                     'title' => 'required|max:500',
                     'category' => ['required', \Illuminate\Validation\Rule::in($course->course_id ? ['Quiz'] : ['Pre Test', 'Post Test'])],
                     'duration' => 'required|numeric',
-                    'score_min' => 'required|numeric',
+                    'score_min' => 'required|integer|between:0,100',
                     'total_soal' => 'required|integer|min:1',
+                    'max_retry' => 'exclude_unless:category,Post Test|required|integer|between:0,'.PostTestPolicy::MAX_RETRY_LIMIT,
                 ], [
                     'required' => 'Wajib diisi!',
                     'category.in' => 'Kategori tidak valid.',
+                    'score_min.integer' => 'Skor minimal harus bilangan bulat!',
+                    'score_min.between' => 'Skor minimal harus antara 0 dan 100!',
                     'total_soal.integer' => 'Jumlah soal harus bilangan bulat!',
                     'total_soal.min' => 'Jumlah soal minimal 1!',
+                    'max_retry.integer' => 'Maksimal Post Test ulang harus bilangan bulat!',
+                    'max_retry.between' => 'Maksimal Post Test ulang harus antara 0 dan '.PostTestPolicy::MAX_RETRY_LIMIT.'!',
                 ]);
 
                 $exist = Quiz::where('course_id', $course->id)->where('category', $request->category)->where('id', '!=', $data->id)->exists();
@@ -1315,6 +1336,8 @@ class MasterDataController extends Controller
                     $data->duration = ($request->duration * 60);
                     $data->score_min = $request->score_min;
                     $data->total_soal = $request->total_soal;
+                    // Applies to rounds started from now on; running rounds keep their value.
+                    $data->max_retry = $request->category === 'Post Test' ? (int) $request->max_retry : null;
                     $data->updated_by = session('id');
                     $data->save();
                     DB::commit();
@@ -1852,5 +1875,32 @@ class MasterDataController extends Controller
             $message .= ' '.$duplicates.' soal kembar (teks dan opsi jawaban sama) tidak dihitung.';
         }
         return $message.' Tambahkan soal agar peserta tidak menerima soal yang sama.';
+    }
+
+    /**
+     * "Wajib diambil ulang" on the course form: off (current behaviour) or
+     * every N months.
+     */
+    private function recertificationRules(): array
+    {
+        return [
+            'recertification_required' => 'nullable|in:0,1',
+            'recertification_months' => 'nullable|required_if:recertification_required,1|integer|between:'.Recertification::MIN_MONTHS.','.Recertification::MAX_MONTHS,
+        ];
+    }
+
+    private function recertificationMessages(): array
+    {
+        return [
+            'recertification_months.required_if' => 'Wajib diisi!',
+            'recertification_months.integer' => 'Harus berupa angka bulat!',
+            'recertification_months.between' => 'Isi antara '.Recertification::MIN_MONTHS.' sampai '.Recertification::MAX_MONTHS.' bulan!',
+            'recertification_required.in' => 'Pilihan tidak valid!',
+        ];
+    }
+
+    private function recertificationMonths(Request $request): ?int
+    {
+        return $request->input('recertification_required') === '1' ? (int) $request->input('recertification_months') : null;
     }
 }

@@ -108,14 +108,17 @@ class SidebarRailLayoutTest extends TestCase
 
     public function test_admin_sees_admin_sub_menus_but_not_settings()
     {
-        // isAdmin() covers Admin and Super Admin; Pengaturan is Super Admin only.
+        // isAdmin() covers Admin and Super Admin; in Pengaturan an Admin only gets
+        // Keamanan Akun, the other items are Super Admin only.
         $nav = $this->sidebar($this->pageAs('Admin', 'management/user/index'));
 
-        foreach (['monitoring', 'master', 'sharing'] as $id) {
+        foreach (['monitoring', 'master', 'setting', 'sharing'] as $id) {
             $this->assertStringContainsString('id="sub_menu_'.$id.'"', $nav);
         }
-        $this->assertStringNotContainsString('sub_menu_setting', $nav);
-        $this->assertStringNotContainsString('setting/app/index', $nav);
+        $this->assertStringContainsString('setting/security/index', $nav);
+        foreach (['setting/app/index', 'setting/watzap/index', 'setting/siasn/index', 'setting/upload/index'] as $superAdminOnly) {
+            $this->assertStringNotContainsString($superAdminOnly, $nav);
+        }
 
         // The server still refuses the page itself, not only the menu.
         $admin = $this->user;

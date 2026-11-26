@@ -11,8 +11,11 @@ use Illuminate\Support\Arr;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\User\DataUserExport;
 use App\Models\User;
+use App\Models\CourseUser;
+use App\Services\Learning\Recertification;
 use App\Services\Privacy\UserDataEraser;
 use App\Support\UserRolePolicy;
+use App\Services\Security\PasswordExpiry;
 use Illuminate\Validation\Rule;
 use DB;
 
@@ -86,6 +89,9 @@ class ManagementController extends Controller
                         ->when($param['type'] != 'All', function ($query) use ($param) {
                             $query->whereIn('type', $this->registrationTypeWithLegacyAliases($param['type']));
                         })
+                        // Issued certificates per user, in the same query (no query per row).
+                        ->select('users.*')
+                        ->selectSub($this->issuedCertificates()->selectRaw('count(*)')->whereColumn('cert.user_id', 'users.id'), 'certificates_count')
                         ->orderBy('created_at', 'desc')
                         ->paginate($param['limit']);
                     return view('modules.management.user.'.$action, compact('users', 'param', 'list'));
@@ -146,6 +152,9 @@ class ManagementController extends Controller
                     'type' => getTextSanitation($request->type),
                     'role' => $request->role,
                     'status' => 'Aktif',
+                    // Password chosen by the admin: the owner must replace it at first login.
+                    'password_changed_at' => now(),
+                    'must_change_password' => true,
                 ]);
                 addToLog('Menambah pengguna '.$user->id.' dengan role '.$user->role);
                 return redirect('management/user/index')->with('success', 'Pengguna '.e($user->name).' berhasil ditambahkan.');
@@ -217,6 +226,13 @@ class ManagementController extends Controller
                 $user->role = $request->role;
                 if ($request->new_password) {
                     $user->password = bcrypt($request->new_password);
+                    // Reset by an admin: the owner must replace it at the next login.
+                    // An admin setting the own password chose it, so nothing is forced.
+                    if (UserRolePolicy::isSelf(session('id'), $user)) {
+                        PasswordExpiry::markChangedByUser($user);
+                    } else {
+                        PasswordExpiry::markSetByAdmin($user);
+                    }
                 }
                 $user->save();
                 addToLog('Mengubah data pengguna '.$user->id);
@@ -232,6 +248,20 @@ class ManagementController extends Controller
                     abort(403);
                 }
                 return view('modules.management.user.'.$action, compact('user'));
+                break;
+
+            case 'certificates':
+                // Same access as Detail.
+                $user = User::uuid($request->id);
+                if (!UserRolePolicy::canEdit(session('role'), session('id'), $user)) {
+                    abort(403);
+                }
+                $certificates = CourseUser::with('course')
+                    ->whereIn('id', $this->issuedCertificates()->where('cert.user_id', $user->id)->select('cert.id'))
+                    ->orderBy('feedback_at', 'desc')
+                    ->get();
+                $recert = Recertification::states($certificates);
+                return view('modules.management.user.'.$action, compact('user', 'certificates', 'recert'));
                 break;
 
             case 'inactive':
@@ -351,5 +381,18 @@ class ManagementController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    /**
+     * Issued certificates: main enrolments not deleted, status Selesai with a
+     * number (same rule as the certificate download and the certificate export).
+     */
+    private function issuedCertificates()
+    {
+        return DB::table('course_users as cert')
+            ->whereNull('cert.deleted_at')
+            ->whereNull('cert.course_user_id')
+            ->where('cert.status', 'Selesai')
+            ->whereNotNull('cert.certificate_number');
     }
 }
