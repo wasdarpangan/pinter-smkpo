@@ -104,15 +104,13 @@ class AuthSession
     }
 
     /**
-     * Pages a user who must change the password can still open: the change form
-     * and its submit, the S&K consent page, and the own profile photo shown in the
-     * header. Logout is not behind this middleware.
-     */
-    /**
      * The exam timer keeps running on the server, so a password that expires
-     * during a Pre Test, Kuis or Post Test is only enforced once that exam is
-     * finished: the exam pages and their requests (answers, timer, submit) stay
-     * reachable while one of the user's enrolments is in an exam status.
+     * (or is reset by an admin) during a Pre Test, Kuis or Post Test is only
+     * enforced once that exam is over. The exemption only covers the exam
+     * pages and requests (answers, timer, submit) of the enrolment named in the
+     * request, and only while that enrolment is in the exam status with its
+     * server deadline not yet passed: an abandoned exam or another enrolment
+     * cannot be used to put off the password change.
      */
     private function examInProgress($request, User $user): bool
     {
@@ -120,10 +118,22 @@ class AuthSession
             return false;
         }
 
-        return CourseUser::where('user_id', $user->id)
+        $id = $request->input('cu_id', $request->input('id'));
+        if (!is_string($id) || !\Illuminate\Support\Str::isUuid($id)) {
+            return false;
+        }
+
+        $cu = CourseUser::whereKey($id)
+            ->where('user_id', $user->id)
             ->whereNull('deleted_at')
-            ->whereIn('status', ['Pre Test', 'Kuis', 'Post Test'])
-            ->exists();
+            ->first(['id', 'status', 'pre_deadline_at', 'quiz_deadline_at', 'post_deadline_at']);
+        if (!$cu || !isset(self::EXAM_DEADLINE[$cu->status])) {
+            return false;
+        }
+
+        $deadline = $cu->{self::EXAM_DEADLINE[$cu->status]};
+
+        return $deadline !== null && $deadline->copy()->addSeconds(self::EXAM_GRACE_SECONDS)->isFuture();
     }
 
     private const EXAM_PATHS = [
@@ -131,6 +141,21 @@ class AuthSession
         'mycourse/answer_save', 'mycourse/remaining_time_update', 'mycourse/auto_submit',
     ];
 
+    /** Exam status of an enrolment => column holding the end of that exam. */
+    private const EXAM_DEADLINE = [
+        'Pre Test' => 'pre_deadline_at',
+        'Kuis' => 'quiz_deadline_at',
+        'Post Test' => 'post_deadline_at',
+    ];
+
+    /** Margin after the deadline for the last answer and the timer submit. */
+    private const EXAM_GRACE_SECONDS = 60;
+
+    /**
+     * Pages a user who must change the password can still open: the change form
+     * and its submit, the S&K consent page, and the own profile photo shown in the
+     * header. Logout is not behind this middleware.
+     */
     private function allowedWhilePasswordChangeRequired($request): bool
     {
         return $request->is('profile/password', 'profile/update_password', 'persetujuan-syarat-ketentuan', 'files/profile-photo/*');

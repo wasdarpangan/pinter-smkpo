@@ -237,4 +237,51 @@ class PostTestRetryTest extends TestCase
         $this->assertSame(0, (int) $post->fresh()->max_retry);
         $this->as($admin)->get('/master/course/'.$course->id.'/quiz/edit?id='.$post->id)->assertOk()->assertSee('Maksimal Post Test ulang');
     }
+
+    public function test_a_single_part_enrolment_left_in_feedback_with_a_failed_post_test_gets_the_retake()
+    {
+        // Sent to the feedback form by the old rule, before the passing rule applied to "1 Materi".
+        $course = $this->course('One', 2);
+        $user = $this->user();
+        $cu = $this->failed($course, $user, 1);
+        $cu->forceFill(['status' => 'Feedback'])->save();
+        $result = 'mycourse/exam_result?id='.$cu->id.'&quiz_id='.$this->postQuiz($course)->id;
+
+        $this->as($user)->get('/mycourse/start?id='.$cu->id)->assertRedirect($result);
+        $this->as($user)->get('/mycourse/survey?id='.$cu->id)->assertRedirect($result);
+        $this->as($user)->post('/mycourse/survey_submit', ['id' => $cu->id, 'poin' => [], 'feedback' => 'x'])->assertForbidden();
+        $this->resultPage($user, $cu)->assertSee('Post Test Ulang')->assertDontSee('Berikan Feedback Pelatihan');
+
+        $this->act($user, $cu, 'repost')->assertRedirect('mycourse/post?id='.$cu->id);
+        $this->assertSame('Post Test', $cu->fresh()->status);
+        $this->assertNull($cu->fresh()->certificate_number);
+    }
+
+    public function test_feedback_after_a_passed_post_test_is_unchanged()
+    {
+        foreach (['One', 'Many'] as $type) {
+            $course = $this->course($type, 2);
+            $user = $this->user();
+            $cu = CourseUser::forceCreate(['course_id' => $course->id, 'user_id' => $user->id, 'status' => 'Feedback']);
+            $cu->forceFill(['exam_result_post' => 'Lulus', 'score_post' => 90])->save();
+
+            $this->as($user)->get('/mycourse/start?id='.$cu->id)->assertRedirect('mycourse/survey?id='.$cu->id);
+            $this->as($user)->get('/mycourse/survey?id='.$cu->id)->assertOk();
+            $this->act($user, $cu, 'repost')->assertSessionHas('failed');
+        }
+    }
+
+    public function test_a_certificate_already_issued_with_a_failed_post_test_is_untouched()
+    {
+        $course = $this->course('One', 2);
+        $user = $this->user();
+        $cu = CourseUser::forceCreate(['course_id' => $course->id, 'user_id' => $user->id, 'status' => 'Selesai']);
+        $cu->forceFill(['exam_result_post' => 'Tidak Lulus', 'not_pass' => 1, 'certificate' => true, 'certificate_number' => '001/X/2026'])->save();
+
+        $this->act($user, $cu, 'repost')->assertSessionHas('failed');
+        $this->act($user, $cu, 'restart')->assertSessionHas('failed');
+        $this->as($user)->get('/mycourse/start?id='.$cu->id)->assertRedirect('mycourse/finished?id='.$cu->id);
+        $this->assertSame('001/X/2026', $cu->fresh()->certificate_number);
+        $this->assertSame('Selesai', $cu->fresh()->status);
+    }
 }

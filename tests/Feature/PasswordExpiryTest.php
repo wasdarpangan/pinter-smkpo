@@ -162,28 +162,75 @@ class PasswordExpiryTest extends TestCase
             ->assertJson(['message' => 'Silakan ganti password Anda terlebih dahulu.']);
     }
 
+    private function examEnrolment(User $user, array $attributes): \App\Models\CourseUser
+    {
+        $course = \App\Models\Course::forceCreate(['title' => 'Kursus', 'type' => 'One', 'order' => 1]);
+
+        return \App\Models\CourseUser::forceCreate(array_merge(['course_id' => $course->id, 'user_id' => $user->id], $attributes));
+    }
+
     public function test_an_exam_in_progress_is_finished_before_the_change_is_enforced()
     {
         $this->setExpiryMonths(1);
         $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
-        $course = \App\Models\Course::forceCreate(['title' => 'Kursus', 'type' => 'One', 'order' => 1]);
-        $cu = \App\Models\CourseUser::forceCreate(['course_id' => $course->id, 'user_id' => $user->id, 'status' => 'Post Test']);
+        $cu = $this->examEnrolment($user, ['status' => 'Post Test', 'post_deadline_at' => now()->addMinutes(10)]);
 
-        // Exam requests pass the password check while the exam runs.
-        foreach (['/mycourse/post?id='.$cu->id] as $url) {
-            $response = $this->as($user)->get($url);
-            $this->assertNotSame(url('profile/password'), $response->headers->get('Location'));
-        }
+        // Requests of the running exam pass the password check.
+        $page = $this->as($user)->get('/mycourse/post?id='.$cu->id);
+        $this->assertNotSame(url('profile/password'), $page->headers->get('Location'));
         $timer = $this->as($user)->postJson('/mycourse/remaining_time_update', ['id' => $cu->id]);
         $this->assertNotSame('Silakan ganti password Anda terlebih dahulu.', $timer->json('message'));
 
         // Other pages are still held.
         $this->as($user)->get('/dashboard')->assertRedirect('profile/password');
 
-        // Once the exam is finished, the exam pages are held too.
+        // Once the exam is finished, its pages are held too.
         $cu->forceFill(['status' => 'Selesai Post Test'])->save();
         $this->as($user)->get('/mycourse/post?id='.$cu->id)->assertRedirect('profile/password');
         $this->as($user)->postJson('/mycourse/remaining_time_update', ['id' => $cu->id])->assertForbidden();
+    }
+
+    public function test_an_abandoned_exam_does_not_put_off_the_change()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+        // Still "Post Test", but the time ran out long ago.
+        $cu = $this->examEnrolment($user, ['status' => 'Post Test', 'post_deadline_at' => now()->subHour()]);
+
+        $this->as($user)->get('/mycourse/post?id='.$cu->id)->assertRedirect('profile/password');
+        $this->as($user)->postJson('/mycourse/auto_submit', ['id' => $cu->id])->assertForbidden();
+
+        // An exam status without a started timer is not running either.
+        $cu->forceFill(['post_deadline_at' => null])->save();
+        $this->as($user)->get('/mycourse/post?id='.$cu->id)->assertRedirect('profile/password');
+    }
+
+    public function test_a_running_exam_does_not_open_other_enrolments()
+    {
+        $this->setExpiryMonths(1);
+        $user = $this->user('Peserta', ['password_changed_at' => now()->subMonths(2)]);
+        $this->examEnrolment($user, ['status' => 'Post Test', 'post_deadline_at' => now()->addMinutes(10)]);
+        $other = $this->examEnrolment($user, ['status' => 'Belum Aktif']);
+
+        $this->as($user)->get('/mycourse/pre?id='.$other->id)->assertRedirect('profile/password');
+        $this->as($user)->get('/mycourse/pre')->assertRedirect('profile/password');
+        $this->as($user)->get('/mycourse/pre?id=not-a-uuid')->assertRedirect('profile/password');
+
+        // Nor the running exam of another user.
+        $stranger = $this->user('Peserta');
+        $theirs = $this->examEnrolment($stranger, ['status' => 'Post Test', 'post_deadline_at' => now()->addMinutes(10)]);
+        $this->as($user)->get('/mycourse/post?id='.$theirs->id)->assertRedirect('profile/password');
+    }
+
+    public function test_a_reset_by_an_admin_is_also_deferred_only_for_the_running_exam()
+    {
+        $user = $this->user('Peserta', ['must_change_password' => true]);
+        $cu = $this->examEnrolment($user, ['status' => 'Pre Test', 'pre_deadline_at' => now()->addMinutes(5)]);
+        $other = $this->examEnrolment($user, ['status' => 'Belum Aktif']);
+
+        $page = $this->as($user)->get('/mycourse/pre?id='.$cu->id);
+        $this->assertNotSame(url('profile/password'), $page->headers->get('Location'));
+        $this->as($user)->get('/mycourse/pre?id='.$other->id)->assertRedirect('profile/password');
     }
 
     public function test_the_change_page_and_logout_stay_reachable()

@@ -64,10 +64,16 @@ class PostTestPolicy
         return self::quizMaxRetry(self::postTestQuiz($cu->course_id));
     }
 
+    /**
+     * A failed Post Test waiting for a retake or restart. "Feedback" is included
+     * for enrolments of single-part courses that were sent to the feedback form
+     * with a failed Post Test before the passing rule applied to them: they get
+     * the same retake/restart choice instead of being stuck.
+     */
     public static function failed(CourseUser $cu): bool
     {
         return is_null($cu->course_user_id)
-            && $cu->status === 'Selesai Post Test'
+            && in_array($cu->status, ['Selesai Post Test', 'Feedback'], true)
             && $cu->exam_result_post === 'Tidak Lulus';
     }
 

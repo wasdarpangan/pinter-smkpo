@@ -165,7 +165,12 @@ class MyCourseController extends Controller
                         }
                         return redirect('mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id);
                         break;
-                    case 'Feedback': return redirect('mycourse/survey?id='.$cu->id); break;
+                    case 'Feedback':
+                        if (PostTestPolicy::failed($cu)) {
+                            return $this->postTestResult($cu);
+                        }
+                        return redirect('mycourse/survey?id='.$cu->id);
+                        break;
                     case 'Selesai': return redirect('mycourse/finished?id='.$cu->id); break;
                     default: abort(404); break;
                 }
@@ -646,6 +651,9 @@ class MyCourseController extends Controller
                 $cu = CourseUser::with(['course'])->uuid($request->id);
                 $this->authorizeCourseUser($cu);
                 if (!$this->mayGiveFeedback($cu)) {
+                    if (PostTestPolicy::failed($cu)) {
+                        return $this->postTestResult($cu);
+                    }
                     return back()->with('failed', 'Anda tidak dapat mengakses halaman ini!');
                 }
                 $exist = CourseUserSurvey::where('course_user_id', $cu->id)->exists();
@@ -1225,7 +1233,18 @@ class MyCourseController extends Controller
         return $cu->exam_result_post !== 'Tidak Lulus';
     }
 
-    private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void
+    /** Result page of the Post Test, where the retake/restart buttons are. */
+    private function postTestResult(CourseUser $cu)
+    {
+        $quiz = Quiz::where('course_id', $cu->course_id)->where('category', 'Post Test')->whereNull('deleted_at')->first();
+        if (!$quiz) {
+            return back()->with('failed', 'Kuis Post Test belum disetting, harap hubungi Admin!');
+        }
+
+        return redirect('mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id);
+    }
+
+        private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void
     {
         if ((string) $lecture->course_user_id !== (string) $cu->id) {
             abort(404);
