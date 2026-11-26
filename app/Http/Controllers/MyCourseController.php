@@ -1244,7 +1244,7 @@ class MyCourseController extends Controller
         return redirect('mycourse/exam_result?id='.$cu->id.'&quiz_id='.$quiz->id);
     }
 
-        private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void
+    private function abortUnlessPartOf(CourseUser $lecture, CourseUser $cu): void
     {
         if ((string) $lecture->course_user_id !== (string) $cu->id) {
             abort(404);
