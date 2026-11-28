@@ -125,7 +125,8 @@ class EmailChannel
         try {
             $send();
         } catch (\Throwable $throwable) {
-            return $this->record($user, $context, false, $throwable->getMessage());
+            // Category only: mailer exceptions carry the SMTP host and port.
+            return $this->record($user, $context, false, DeliveryErrorKind::describe($throwable, 'email'));
         }
 
         return $this->record($user, $context, true, 'Ok');

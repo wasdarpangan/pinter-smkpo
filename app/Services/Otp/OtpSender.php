@@ -68,7 +68,8 @@ class OtpSender
                 ? sendTelegramMessage($message)
                 : sendMessageWa(getTokenWhatsapp(), $phoneNumber, $message);
         } catch (\Throwable $throwable) {
-            return $this->failed($context, $channel, $phoneNumber, $throwable->getMessage(), $userId, $throwable);
+            // Category only: the exception message can hold the host or request URL.
+            return $this->failed($context, $channel, $phoneNumber, DeliveryErrorKind::describe($throwable, $channel), $userId);
         }
 
         $result = [
@@ -91,14 +92,14 @@ class OtpSender
         $this->log($context, $channel ?: self::CHANNEL_NONE, $phoneNumber, $success, $message, $userId);
     }
 
-    private function failed($context, $channel, $phoneNumber, string $message, $userId, ?\Throwable $throwable = null): array
+    private function failed($context, $channel, $phoneNumber, string $message, $userId): array
     {
         $this->log($context, $channel, $phoneNumber, false, $message, $userId);
 
         return [
             'success' => false,
             'channel' => $channel,
-            'message' => $throwable ? $throwable->getMessage() : $message,
+            'message' => $message,
         ];
     }
 

@@ -463,6 +463,8 @@ Telegram hanya untuk lingkungan non-production: di production OTP tidak akan per
 
 **Queue.** OTP reset password dan notifikasi tanpa kode dikirim lewat job `SendOtpMessage` (payload terenkripsi, tabel `jobs`/`failed_jobs` tidak pernah memuat kode OTP). Dengan `QUEUE_CONNECTION=sync` (default) job berjalan inline; `database`/`redis` membutuhkan worker `php artisan queue:work`. OTP registrasi dan ganti nomor tetap synchronous agar user langsung tahu bila kode gagal terkirim.
 
+**Log pengiriman.** Setiap percobaan kirim (WhatsApp, Telegram, email) dicatat satu baris di Log Aktivitas: `Permintaan OTP <konteks> | channel | phone (disamarkan) | status | info`. Kode OTP tidak pernah dicatat. Bila pengiriman gagal karena exception (mis. SMTP tidak terjangkau), `info` hanya berisi kategori error (`error: timeout`/`dns`/`refused`/`tls`/`auth`/`other`), tanpa pesan exception mentah, karena pesan itu biasanya memuat host/port SMTP atau URL gateway. Log aplikasi di server mencatat channel, kategori, dan nama class exception. Pesan dari aplikasi atau balasan gateway yang bukan exception (mis. `Ok`, "Channel pengiriman OTP belum dikonfigurasi", pesan error dari WatZap/Telegram) tetap dicatat apa adanya (maksimal 80 karakter).
+
 ### Konfigurasi OTP
 
 | Variabel | Default | Keterangan |
