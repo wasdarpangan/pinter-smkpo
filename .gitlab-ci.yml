@@ -146,12 +146,46 @@ deploy_staging:
       echo "--- Verifying the public URL ---"
       # Checked from outside: the only step that proves DNS, the host Nginx,
       # TLS and the container are all lined up.
+      #
+      # Kegagalan di sini TETAP menggagalkan pipeline. Pemeriksaan ini pernah
+      # menangkap domain yang disuspend registrar: aplikasi di VPS sehat, tetapi
+      # tidak ada pengunjung yang bisa mencapainya. Melemahkannya jadi peringatan
+      # akan membuat kejadian seperti itu lewat tanpa terdeteksi.
+      #
+      # Yang ditambahkan di bawah hanya DIAGNOSA. Status 000 berarti curl tidak
+      # pernah mendapat jawaban HTTP, dan penyebabnya bisa DNS, jaringan runner,
+      # atau TLS -- tiga hal yang penanganannya jauh berbeda. Tanpa keterangan
+      # ini pesannya hanya "status tidak terduga", yang terbaca seperti kesalahan
+      # pipeline padahal deploy-nya sendiri sudah berhasil.
       url="${APP_URL_STG%/}/"
+      host="$(printf '%s' "$APP_URL_STG" | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
       status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)"
       echo "GET ${url} -> ${status}"
       case "$status" in
         200|301|302|303|307|308) ;;
-        *) echo "Unexpected status from the public URL"; exit 1 ;;
+        *)
+          echo
+          echo "Pemeriksaan URL publik GAGAL."
+          echo "Image sudah ter-deploy dan container menjawab di VPS (lihat langkah"
+          echo "Deploying di atas). Yang bermasalah adalah jalur dari internet."
+          echo
+          echo "--- Diagnosa untuk ${host} ---"
+          if [ "$status" = "000" ]; then
+            echo "Status 000 = tidak ada jawaban HTTP sama sekali."
+            echo "Resolusi DNS dari runner ini:"
+            getent hosts "$host" | sed 's/^/  /' || echo "  GAGAL -- nama tidak dapat di-resolve"
+            echo "Pesan curl selengkapnya:"
+            curl -sS -o /dev/null --max-time 20 "$url" 2>&1 | sed 's/^/  /' || true
+            echo
+            echo "Bila DNS yang gagal: periksa delegasi domain di registry dan status"
+            echo "domain di registrar. Domain yang disuspend karena data registrant"
+            echo "belum diverifikasi akan dipindah ke nameserver lain, dan seluruh"
+            echo "domain berhenti me-resolve -- bukan hanya subdomain ini."
+          else
+            echo "Nama ter-resolve dan server menjawab, tetapi statusnya ${status}."
+            echo "Periksa Nginx di host dan sertifikat TLS untuk ${host}."
+          fi
+          exit 1 ;;
       esac
 
   after_script:

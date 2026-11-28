@@ -8,8 +8,14 @@ Auth::routes(['verify' => true, 'reset' => false, 'confirm' => false]);
 
 // Public landing page; the login form itself lives at /login.
 Route::get('/', [App\Http\Controllers\LandingController::class, 'index'])->name('landing')->middleware('throttle:landing');
+// Nama 'login' hanya dipasang pada route GET. Dua route dengan nama yang sama
+// membuat route:cache menolak men-serialisasi SELURUH route table, sehingga
+// produksi berjalan tanpa cache route sama sekali -- kegagalan yang tidak
+// terlihat karena aplikasinya tetap melayani. Route POST tidak membutuhkan
+// nama: yang dirujuk kode hanyalah URL-nya (Authenticate middleware memanggil
+// route('login')), dan kedua route berbagi path yang sama.
 Route::get('login', [App\Http\Controllers\Auth\LoginController::class, 'loginForm'])->name('login');
-Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->name('login')->middleware('throttle:login');
+Route::post('login', [App\Http\Controllers\Auth\LoginController::class, 'loginProcess'])->middleware('throttle:login');
 // Logout is POST only (CSRF): the route is registered by Auth::routes() above.
 // Syarat & Ketentuan / Kebijakan Privasi: halaman publik, dan persetujuan wajib setelah login (AuthSession).
 Route::get('syarat-ketentuan', [App\Http\Controllers\LegalController::class, 'terms']);
@@ -64,10 +70,24 @@ Route::middleware(['auth', 'auth-session'])->group(function () {
     Route::get('file-sharing-pinter-smpko/view/{id}', [App\Http\Controllers\FileSmkpoController::class, 'view'])->name('viewSmkpo')->middleware('throttle:search');
     Route::get('file-sharing-pinter-smpko/preview/{id}', [App\Http\Controllers\FileSmkpoController::class, 'preview'])->name('file.preview');
 });
-// Viewer PDF (wai/flipbook): route /pdf/remote mengambil URL apa pun dari sisi server
-// (celah SSRF) dan tidak dipakai aplikasi, jadi selalu 404. Nama route dipertahankan
-// karena dipakai paket. Login dan batas host untuk /pdf diatur di config/flipbook.php.
-Route::any('pdf/remote', fn () => abort(404))->name('flipbook.remote');
+// Viewer PDF (wai/flipbook): route /pdf/remote mengambil URL apa pun dari sisi
+// server (celah SSRF) dan tidak dipakai aplikasi, jadi selalu 404.
+//
+// Cara penambalan ini bekerja: route di bawah didaftarkan SETELAH route paket,
+// dan Laravel menyimpan route pada kunci method+URI -- pendaftaran terakhir
+// menimpa yang lebih dulu. Jadi permintaan ke /pdf/remote berakhir di closure
+// ini, bukan di PdfController paket. (Di `route:list` keduanya tetap terlihat;
+// urutan di sana adalah urutan pendaftaran, bukan prioritas.)
+//
+// Nama route SENGAJA tidak dipasang di sini. Dua route dengan nama yang sama
+// membuat route:cache menolak men-serialisasi seluruh route table, sehingga
+// produksi berjalan tanpa cache route. Nama 'flipbook.remote' dibiarkan milik
+// route paket, yang dirujuk PdfController@index lewat route('flipbook.remote');
+// URL yang dihasilkan sama persis karena path-nya sama.
+//
+// Lapis perlindungan lain tetap ada dan tidak bergantung pada closure ini:
+// login dan FlipbookSameHost (menolak host asing) dipasang di config/flipbook.php.
+Route::any('pdf/remote', fn () => abort(404));
 // Materi ppt/doc untuk Office Online viewer: URL bertanda tangan yang berlaku sementara (dibuat di halaman belajar).
 Route::get('materi/office/{content}/{filename}', [App\Http\Controllers\MaterialFileController::class, 'office'])->name('material.office')->middleware('signed:relative');
 // Upload berisi data pribadi (disk private): wajib login, hak akses diperiksa di PrivateFileController.

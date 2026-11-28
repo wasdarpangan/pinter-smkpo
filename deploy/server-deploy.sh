@@ -243,7 +243,20 @@ fi
 info "Rebuilding caches"
 compose exec -T app php artisan config:cache --no-ansi
 compose exec -T app php artisan view:cache --no-ansi
-compose exec -T app php artisan route:cache --no-ansi || true
+
+# route:cache boleh gagal tanpa membatalkan deploy -- aplikasi tetap melayani
+# tanpa cache route, hanya lebih lambat. Yang TIDAK boleh adalah kegagalannya
+# lewat tanpa terbaca: sebelumnya baris ini berakhir '|| true', sehingga deploy
+# melaporkan sukses sementara produksi berjalan tanpa cache route sama sekali.
+# Penyebab tersering adalah dua route berbagi satu nama, dan itu cacat kode yang
+# hanya ketahuan di sini.
+if ! compose exec -T app php artisan route:cache --no-ansi; then
+    printf '\n' >&2
+    printf 'PERINGATAN: route:cache GAGAL.\n' >&2
+    printf 'Deploy diteruskan -- aplikasi tetap melayani, tetapi TANPA cache route.\n' >&2
+    printf 'Periksa pesan di atas; penyebab tersering adalah dua route dengan nama\n' >&2
+    printf 'yang sama di routes/. Perbaiki lalu deploy ulang.\n\n' >&2
+fi
 
 wait_until_serving || die "application stopped answering after the caches were rebuilt."
 
