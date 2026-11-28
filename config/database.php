@@ -159,11 +159,15 @@ return [
         | Upstash first (REDIS_HOST_FROM_URL), then the local Redis. predis is used
         | because the application image does not install the phpredis extension.
         | Empty values mean "not configured" and the connection is not tried at all.
+        | `timeout` limits the connect and `read_write_timeout` every reply, so a
+        | Redis that accepts the connection but never answers costs at most about
+        | 4 seconds per connection instead of PHP's default_socket_timeout.
         |
         */
         'otp_upstash' => [
             'url' => \App\Services\Otp\OtpRedisStore::normalizeTlsUrl(env('REDIS_HOST_FROM_URL')) ?: null,
             'timeout' => 2,
+            'read_write_timeout' => 2,
         ],
 
         'otp_local' => [
@@ -172,6 +176,7 @@ return [
             'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_DB', '0'),
             'timeout' => 2,
+            'read_write_timeout' => 2,
         ],
 
     ],

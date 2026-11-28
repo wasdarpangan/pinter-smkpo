@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\LogActivity;
 use App\Models\User;
 use App\Services\Otp\OtpRedisStore;
 use App\Services\Otp\OtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
@@ -360,5 +362,88 @@ class OtpRedisStoreTest extends TestCase
         $local->data[$key] = $hash;
 
         $this->assertNotSame(OtpService::RESULT_OK, $service->verify($second, OtpService::PURPOSE_REGISTER_PHONE, $code));
+    }
+
+    // ------------------------- batas waktu dan isi log kegagalan
+
+    public function test_both_otp_connections_limit_reads_and_writes()
+    {
+        // Values from config/database.php as loaded at boot.
+        $redis = $this->app['config']->get('database.redis');
+
+        foreach (['otp_upstash', 'otp_local'] as $name) {
+            $this->assertGreaterThan(0, $redis[$name]['timeout'] ?? 0, $name);
+            $this->assertGreaterThan(0, $redis[$name]['read_write_timeout'] ?? 0, $name);
+        }
+    }
+
+    public function test_the_read_write_timeout_reaches_predis_for_the_url_based_upstash_connection()
+    {
+        $redis = $this->app['config']->get('database.redis');
+        $redis['client'] = 'predis';
+        $redis['otp_upstash']['url'] = OtpRedisStore::normalizeTlsUrl('rediss://default:pass@upstash.example:6380');
+        $redis['otp_local']['host'] = 'redis';
+        $redis['otp_local']['port'] = 6379;
+
+        // A fresh manager with the boot-time config; Predis connects lazily, so
+        // reading the resolved parameters opens no socket.
+        $manager = new RedisManager($this->app, 'predis', $redis);
+
+        $upstash = $manager->connection('otp_upstash')->client()->getConnection()->getParameters();
+        $this->assertSame('tls', $upstash->scheme);
+        $this->assertSame('upstash.example', $upstash->host);
+        $this->assertEquals(2, $upstash->timeout);
+        $this->assertEquals(2, $upstash->read_write_timeout);
+
+        $local = $manager->connection('otp_local')->client()->getConnection()->getParameters();
+        $this->assertEquals(2, $local->read_write_timeout);
+    }
+
+    public function test_read_timeouts_are_classified_as_timeout()
+    {
+        $this->assertSame('timeout', OtpRedisStore::errorKind(new \RuntimeException('Error while reading line from the server. [tls://upstash.example:6380]')));
+        $this->assertSame('timeout', OtpRedisStore::errorKind(new \RuntimeException('Error while reading bytes from the server. [tcp://redis:6379]')));
+        $this->assertSame('timeout', OtpRedisStore::errorKind(new \RuntimeException('Connection timed out [tcp://redis:6379]')));
+        $this->assertSame('auth', OtpRedisStore::errorKind(new \RuntimeException('WRONGPASS invalid username-password pair')));
+        $this->assertSame('refused', OtpRedisStore::errorKind(new \RuntimeException('Connection refused [tcp://redis:6379]')));
+        $this->assertSame('other', OtpRedisStore::errorKind(new \RuntimeException('redis down')));
+    }
+
+    public function test_failure_logs_hold_the_connection_and_category_but_no_host_url_or_password()
+    {
+        $upstashUrl = 'tls://default:upstash-rahasia-pass@rahasia-db.upstash.io:6379';
+        config([
+            'database.redis.otp_upstash.url' => $upstashUrl,
+            'database.redis.otp_local.host' => 'redis-rahasia-host',
+            'database.redis.otp_local.port' => 6379,
+            'database.redis.otp_local.password' => 'local-rahasia-pass',
+        ]);
+
+        $failing = function (string $message) {
+            return new class($message) {
+                private $message;
+
+                public function __construct($message)
+                {
+                    $this->message = $message;
+                }
+
+                public function ping()
+                {
+                    throw new \RuntimeException($this->message);
+                }
+            };
+        };
+        Redis::shouldReceive('connection')->with('otp_upstash')->andReturn($failing('Error while reading line from the server. ['.$upstashUrl.']'));
+        Redis::shouldReceive('connection')->with('otp_local')->andReturn($failing('ERR invalid password local-rahasia-pass [tcp://redis-rahasia-host:6379]'));
+
+        $this->assertNull(app(OtpRedisStore::class)->connection());
+
+        $logs = LogActivity::pluck('subject')->implode("\n");
+        $this->assertStringContainsString('OTP redis mirror gagal | connection: otp_upstash | error: timeout', $logs);
+        $this->assertStringContainsString('OTP redis mirror gagal | connection: otp_local | error: auth', $logs);
+        foreach ([$upstashUrl, 'upstash-rahasia-pass', 'rahasia-db.upstash.io', 'redis-rahasia-host', 'local-rahasia-pass', 'tls://', 'tcp://'] as $secret) {
+            $this->assertStringNotContainsString($secret, $logs);
+        }
     }
 }

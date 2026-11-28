@@ -23,10 +23,10 @@ class CacheStatus
     public const STATUS_FAILED = 'failed';
     public const STATUS_SKIPPED = 'skipped';
 
-    public const ERROR_TIMEOUT = 'timeout';
-    public const ERROR_AUTH = 'auth';
-    public const ERROR_REFUSED = 'refused';
-    public const ERROR_OTHER = 'other';
+    public const ERROR_TIMEOUT = OtpRedisStore::ERROR_TIMEOUT;
+    public const ERROR_AUTH = OtpRedisStore::ERROR_AUTH;
+    public const ERROR_REFUSED = OtpRedisStore::ERROR_REFUSED;
+    public const ERROR_OTHER = OtpRedisStore::ERROR_OTHER;
 
     public const ACTIVE_UPSTASH = 'upstash';
     public const ACTIVE_LOCAL = 'local';
@@ -105,26 +105,11 @@ class CacheStatus
     }
 
     /**
-     * Coarse category of a connection failure. The message is only inspected
-     * here and never leaves this class.
+     * Coarse category of a connection failure (shared with the OTP mirror log).
      */
     public static function errorKind(\Throwable $throwable): string
     {
-        $message = strtolower($throwable->getMessage());
-
-        if (str_contains($message, 'timed out') || str_contains($message, 'timeout')) {
-            return self::ERROR_TIMEOUT;
-        }
-        if (str_contains($message, 'noauth') || str_contains($message, 'wrongpass')
-            || str_contains($message, 'invalid password') || str_contains($message, 'authentication')
-            || str_contains($message, 'invalid username-password')) {
-            return self::ERROR_AUTH;
-        }
-        if (str_contains($message, 'refused')) {
-            return self::ERROR_REFUSED;
-        }
-
-        return self::ERROR_OTHER;
+        return OtpRedisStore::errorKind($throwable);
     }
 
     /**

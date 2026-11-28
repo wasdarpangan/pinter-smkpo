@@ -55,7 +55,7 @@
         </div>
         <div class="thm-form__actions justify-content-start align-items-center" style="gap: 10px;">
             <button type="button" class="btn btn-primary" id="btn-cache-check"><i class="uil uil-sync" aria-hidden="true"></i> Cek koneksi</button>
-            <small class="text-muted">Pengecekan bisa memakan waktu hingga &plusmn;4 detik bila Redis tidak merespons.</small>
+            <small class="text-muted">Pengecekan bisa memakan waktu hingga &plusmn;4 detik per Redis yang tidak merespons (&plusmn;8 detik bila Upstash dan Redis lokal sama-sama tidak merespons).</small>
         </div>
     </div>
 </div>

@@ -22,6 +22,11 @@ class OtpRedisStore
     public const CONNECTION_UPSTASH = 'otp_upstash';
     public const CONNECTION_LOCAL = 'otp_local';
 
+    public const ERROR_TIMEOUT = 'timeout';
+    public const ERROR_AUTH = 'auth';
+    public const ERROR_REFUSED = 'refused';
+    public const ERROR_OTHER = 'other';
+
     /** @var string|null memoized connection name for this request */
     private $connectionName;
 
@@ -177,10 +182,39 @@ class OtpRedisStore
     }
 
     /**
-     * Failures are logged without the hash, the code or any credential.
+     * Coarse category of a Redis failure. The message is only inspected here: it
+     * can hold the scheme, host and port (Predis adds them), so callers log or
+     * show the category instead.
+     */
+    public static function errorKind(\Throwable $throwable): string
+    {
+        $message = strtolower($throwable->getMessage());
+
+        // "Error while reading line/bytes from the server" is how Predis reports
+        // a read_write_timeout that expired.
+        if (str_contains($message, 'timed out') || str_contains($message, 'timeout')
+            || str_contains($message, 'error while reading')) {
+            return self::ERROR_TIMEOUT;
+        }
+        if (str_contains($message, 'noauth') || str_contains($message, 'wrongpass')
+            || str_contains($message, 'invalid password') || str_contains($message, 'authentication')
+            || str_contains($message, 'invalid username-password')) {
+            return self::ERROR_AUTH;
+        }
+        if (str_contains($message, 'refused')) {
+            return self::ERROR_REFUSED;
+        }
+
+        return self::ERROR_OTHER;
+    }
+
+    /**
+     * Failures are logged with the connection name and error category only: no
+     * hash, code, credential, host or raw exception message (Admin can read the
+     * activity log).
      */
     private function logFailure(string $connection, \Throwable $throwable): void
     {
-        addToLog('OTP redis mirror gagal | connection: '.$connection.' | info: '.substr($throwable->getMessage(), 0, 80));
+        addToLog('OTP redis mirror gagal | connection: '.$connection.' | error: '.self::errorKind($throwable));
     }
 }
