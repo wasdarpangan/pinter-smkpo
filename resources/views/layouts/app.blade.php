@@ -260,6 +260,9 @@
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/upload/index') }}" class="sub_menu--link {{ Active::check('setting/upload', true) }}">Batas Upload</a>
                                 </li>
+                                <li class="sub_menu--item">
+                                    <a href="{{ url('setting/cache/index') }}" class="sub_menu--link {{ Active::check('setting/cache', true) }}">Status Cache</a>
+                                </li>
                                 @endif
                                 <li class="sub_menu--item">
                                     <a href="{{ url('setting/security/index') }}" class="sub_menu--link {{ Active::check('setting/security', true) }}">Keamanan Akun</a>

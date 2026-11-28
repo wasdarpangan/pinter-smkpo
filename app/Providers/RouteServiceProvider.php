@@ -138,6 +138,16 @@ class RouteServiceProvider extends ServiceProvider
             ];
         });
 
+        // Pengaturan -> Status Cache "Cek koneksi": per account (per IP without a
+        // session), answered as JSON because the page calls it with fetch().
+        RateLimiter::for('cache-check', function (Request $request) {
+            return Limit::perMinute(config('rate_limit.cache_check_per_minute'))
+                ->by('cache-check:'.(session('id') ?: $request->ip()))
+                ->response(function (Request $request, array $headers) {
+                    return response()->json(['message' => 'Terlalu sering, coba lagi sebentar.'], 429, $headers);
+                });
+        });
+
         // Public landing page: a loose per-IP limit (config/rate_limit.php).
         RateLimiter::for('landing', function (Request $request) {
             return Limit::perMinute(config('rate_limit.landing_per_minute'))->by('landing:'.$request->ip());

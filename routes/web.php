@@ -99,6 +99,9 @@ Route::any('setting/watzap/{action}', [App\Http\Controllers\SettingController::c
 Route::any('setting/siasn/{action}', [App\Http\Controllers\SettingController::class, 'siasn']);
 Route::any('setting/upload/{action}', [App\Http\Controllers\SettingController::class, 'upload']);
 Route::any('setting/security/{action}', [App\Http\Controllers\SettingController::class, 'security']);
+// Status Cache: "Cek koneksi" pings Redis, so it is POST-only and rate limited (config/rate_limit.php).
+Route::post('setting/cache/check', [App\Http\Controllers\SettingController::class, 'cacheCheck'])->middleware('throttle:cache-check');
+Route::any('setting/cache/{action}', [App\Http\Controllers\SettingController::class, 'cache']);
 Route::any('sharing/dashboard/{action}', [App\Http\Controllers\SharingController::class, 'dashboard']);
 Route::any('sharing/document/{action}', [App\Http\Controllers\SharingController::class, 'document']);
 Route::any('logs/{action}', [App\Http\Controllers\SettingController::class, 'log'])->middleware('throttle:search');

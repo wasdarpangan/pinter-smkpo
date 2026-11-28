@@ -48,4 +48,8 @@ return [
     // "Tes koneksi" in Pengaturan -> SIASN (a login attempt to the SIASN gateway),
     // per Super Admin account per minute.
     'siasn_connection_test_per_minute' => (int) env('RATE_LIMIT_SIASN_CONNECTION_TEST_PER_MINUTE') ?: 5,
+
+    // "Cek koneksi" in Pengaturan -> Status Cache (a ping to each configured Redis),
+    // per Super Admin account per minute.
+    'cache_check_per_minute' => (int) env('RATE_LIMIT_CACHE_CHECK_PER_MINUTE') ?: 5,
 ];

@@ -236,6 +236,7 @@ Buka URL yang dicetak `run.sh`. Script ini juga memperbaiki symlink `public/stor
 | Batas waktu SMTP untuk email notifikasi perubahan kredensial | `MAIL_CREDENTIAL_NOTICE_TIMEOUT` (detik, default 10; berlaku untuk SMTP lama dan SMTP saat ini, lihat [Kredensial env dan Pengaturan](#kredensial-env-dan-pengaturan)) |
 | Batas konfirmasi password saat mengubah/menghapus kredensial SMTP/WatZap/SIASN di Pengaturan | `RATE_LIMIT_CREDENTIAL_CONFIRM_PER_15_MINUTES` (default 5 percobaan gagal per akun per 15 menit, lihat [Kredensial env dan Pengaturan](#kredensial-env-dan-pengaturan)) |
 | Batas tombol "Tes koneksi" di Pengaturan → SIASN | `RATE_LIMIT_SIASN_CONNECTION_TEST_PER_MINUTE` (default 5 per akun Super Admin per menit) |
+| Batas tombol "Cek koneksi" di Pengaturan → Status Cache | `RATE_LIMIT_CACHE_CHECK_PER_MINUTE` (default 5 per akun Super Admin per menit; kelebihan request mendapat `429`) |
 | Batas tombol "Cek" registrasi (per IP per menit) | `RATE_LIMIT_SIASN_LOOKUP_PER_MINUTE`, `RATE_LIMIT_WHATSAPP_CHECK_PER_MINUTE`, `RATE_LIMIT_TELEGRAM_CHECK_PER_MINUTE` (default 10). Naikkan bila banyak peserta mendaftar dari satu jaringan kantor |
 
 Nilai contoh bukan kredensial operasional. Gunakan akun layanan untuk lingkungan pengujian agar validasi OTP/notifikasi tidak mengirim ke pengguna sebenarnya.
@@ -244,7 +245,7 @@ Nilai contoh bukan kredensial operasional. Gunakan akun layanan untuk lingkungan
 
 | Menu | Super Admin | Admin | Peserta |
 | --- | --- | --- | --- |
-| Pengaturan → App, Pengaturan → Whatsapp, Pengaturan → Batas Upload | Ya | Tidak (menu disembunyikan, URL langsung → 403) | Tidak |
+| Pengaturan → App, Pengaturan → Whatsapp, Pengaturan → Batas Upload, Pengaturan → Status Cache | Ya | Tidak (menu disembunyikan, URL langsung → 403) | Tidak |
 | Pengguna (Manajemen User) | Ya, termasuk melihat, memfilter, dan mengekspor akun Super Admin | Ya, tanpa akun Super Admin di daftar/filter/export; hanya mengelola akun Peserta (lihat `UserRolePolicy`) | Tidak |
 | Logs (Log Aktivitas) | Ya, semua log | Ya, kecuali log akun Super Admin dan log "login sebagai" yang dilakukan Super Admin (termasuk lewat pencarian nama). Log Admin lain, Peserta, dan log tanpa akun tetap tampil | Tidak |
 | Pemantauan, Master, Informasi SMKPO | Ya | Ya | Tidak |
@@ -432,6 +433,8 @@ Kode OTP dipakai untuk verifikasi nomor HP saat registrasi, verifikasi email, re
 **Penyimpanan.** Kode tidak pernah disimpan dalam bentuk asli. Database hanya menyimpan `HMAC-SHA256(purpose|user_id|kode)` di `users.otp_hash`, bersama `otp_purpose`, `otp_expires_at` (5 menit), dan `otp_attempts` (maksimal 5 kali salah, lalu kode hangus). Kode bersifat sekali pakai. Kode baru menggantikan kode lama, dan kode untuk satu purpose tidak berlaku untuk purpose lain. Database adalah sumber kebenaran.
 
 **Redis (mirror best-effort).** Jika Redis tersedia, hash yang sama juga disalin ke Redis dengan TTL 5 menit. Urutan koneksi: `REDIS_HOST_FROM_URL` (Upstash), lalu Redis lokal (`REDIS_HOST` + `REDIS_PORT`). Key-nya berformat `...:otp:{purpose}:{user_id}` dan tidak memuat PII. Verifikasi selalu membaca Redis lebih dulu. Verifikasi jatuh ke database bila Redis tidak dikonfigurasi atau tidak terhubung, bila key tidak ada, atau bila isinya tidak lagi sama dengan database. Kegagalan Redis, baik saat menulis, membaca, maupun menghapus, hanya dicatat di log. Kegagalan itu tidak menggagalkan penerbitan maupun verifikasi kode. Setelah kode dipakai atau hangus, aplikasi mencoba menghapus salinannya di Redis.
+
+**Status Cache (Pengaturan → Status Cache, `setting/cache/index`, khusus Super Admin).** Halaman ini menampilkan store cache bawaan Laravel (`CACHE_DRIVER`), Redis mana yang terkonfigurasi (Upstash/Redis lokal), dan store fallback statistik landing, tanpa koneksi ke Redis saat dibuka. Tombol **Cek koneksi** (`POST setting/cache/check`, dibatasi `RATE_LIMIT_CACHE_CHECK_PER_MINUTE`) melakukan ping dengan urutan yang sama seperti OTP: kandidat pertama yang merespons menjadi Redis aktif, kandidat berikutnya tidak dicek. Hasilnya hanya label, status, latency, dan kategori error (`timeout`/`auth`/`refused`/`other`), tanpa host, URL, password, maupun pesan error mentah. Kegagalan ping dicatat di Log Aktivitas dengan nama koneksi dan kategori error saja. Ini halaman untuk manusia, bukan endpoint healthcheck monitoring otomatis.
 
 **Verifikasi atomik.** Hasil akhir selalu ditentukan oleh database. Kode dianggap benar hanya bila satu `UPDATE` bersyarat (hash, purpose, belum kedaluwarsa, percobaan < 5) berhasil menghapusnya dari database. Setiap kode salah menaikkan `otp_attempts` dengan increment atomik. Akibatnya, dari dua submit bersamaan hanya satu yang berhasil. Salinan Redis yang basi atau kode yang sudah kedaluwarsa juga tidak pernah diterima.
 

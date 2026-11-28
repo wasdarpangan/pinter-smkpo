@@ -14,6 +14,7 @@ use App\Models\Apps;
 use App\Models\LogActivity;
 use App\Jobs\SendCredentialChangeNotice;
 use App\Services\Settings\AppCredentials;
+use App\Services\Settings\CacheStatus;
 use App\Services\Settings\CredentialChangeGuard;
 use App\Services\Siasn\SiasnBaseUrl;
 use App\Services\Siasn\SiasnGateway;
@@ -480,6 +481,38 @@ class SettingController extends Controller
                 abort(404);
                 break;
         }
+    }
+
+    // Pengaturan -> Status Cache (khusus Super Admin). Halaman hanya membaca konfigurasi;
+    // ping Redis baru dijalankan lewat tombol "Cek koneksi" (cacheCheck).
+    public function cache(Request $request, $action=null)
+    {
+        if (!isSuperAdmin()) abort(403);
+        switch ($action) {
+            case 'index':
+                $summary = app(CacheStatus::class)->summary();
+                return view('modules.setting.cache.'.$action, compact('summary'));
+                break;
+            case 'check':
+                // Route POST setting/cache/check ditangani cacheCheck(); metode lain ditolak.
+                abort(405);
+                break;
+            default:
+                abort(404);
+                break;
+        }
+    }
+
+    // "Cek koneksi" di Status Cache: ping Redis sesuai urutan OtpRedisStore. Respons hanya
+    // berisi label, status, latency, dan kategori error, tanpa host, URL, maupun password.
+    public function cacheCheck(Request $request)
+    {
+        if (!isSuperAdmin()) abort(403);
+
+        $result = app(CacheStatus::class)->check();
+        addToLog('Cek koneksi cache: redis aktif '.$result['redis_active']);
+
+        return response()->json($result);
     }
 
     // "Tes koneksi": login ke SIASN dengan nilai di form (belum disimpan), tanpa menyimpan
