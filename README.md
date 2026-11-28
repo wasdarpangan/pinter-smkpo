@@ -191,7 +191,14 @@ php artisan laravolt:indonesia:seed   # opsional: data wilayah, tidak dipakai co
 
 Jangan memakai `migrate:fresh`, `migrate:refresh`, atau `migrate:reset` pada database bersama. `--pretend` membantu meninjau SQL tetapi bukan bukti migrasi akan berhasil.
 
-Migrasi `2014_10_12_000000_create_users_table.php` membuat tiga akun bawaan dengan password sama dengan email (`superadmin@pom.go.id`, `admin@pom.go.id`, `peserta@pom.go.id`). Akun tersebut hanya untuk pengembangan; pastikan tidak ada di staging/production atau ganti password-nya. `DatabaseSeeder` kosong; data referensi bisnis dan contoh pelatihan tidak tersedia.
+Migrasi `2014_10_12_000000_create_users_table.php` membuat tiga akun awal (`superadmin@pom.go.id`, `admin@pom.go.id`, `peserta@pom.go.id`) pada database kosong:
+
+- **Password** diambil dari `INITIAL_ACCOUNT_PASSWORD` (dibaca lewat `config('auth.initial_account_password')`, jadi aman terhadap `config:cache`). Bila kosong, setiap akun mendapat password **acak** (40 karakter) yang tidak ditampilkan di mana pun. Tidak ada password bawaan yang tertulis di kode.
+- **Akses pertama kali:** isi `INITIAL_ACCOUNT_PASSWORD` sebelum menjalankan `php artisan migrate` di database kosong, login dengan email akun awal dan password itu, lalu ganti password saat diminta. Setelah itu kosongkan lagi nilainya di `.env`. Bila migrasi sudah terlanjur berjalan dengan password acak, Super Admin dapat diberi password sementara oleh operator server, misalnya `php artisan tinker` → `App\Models\User::where('email', 'superadmin@pom.go.id')->first()->forceFill(['password' => bcrypt('<password sementara>'), 'must_change_password' => true])->save();`. "Lupa password" tidak bisa dipakai untuk akun awal karena nomor teleponnya placeholder.
+- **Wajib ganti password:** migrasi `2026_11_28_000000_force_password_change_for_initial_accounts.php` menandai ketiga akun itu `must_change_password = true`, sehingga pemiliknya harus mengganti password saat login berikutnya (sama dengan akun yang dibuat atau di-reset Admin). Di instalasi yang sudah berjalan, migrasi ini membuat akun awal diminta ganti password **sekali lagi**. Akun lain tidak berubah.
+- **Data placeholder:** NIK (`0000000000000001`–`…03`) dan nomor telepon (`080000000001`–`…03`) akun awal bukan data asli. Di server yang sudah berjalan, nilai lama di database **tidak** ikut berubah. Periksa dan ganti nomor telepon akun Super Admin/Admin dengan nomor pemegang akun, karena reset password lewat WhatsApp mencari akun dari nomor telepon.
+
+Akun `peserta@pom.go.id` hanya untuk pengembangan; hapus di staging/production bila tidak dipakai. `DatabaseSeeder` kosong; data referensi bisnis dan contoh pelatihan tidak tersedia.
 
 ### Kompatibilitas script
 

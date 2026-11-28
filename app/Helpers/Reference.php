@@ -80,10 +80,6 @@ function getTelegramApiUrl() {
     return 'https://api.telegram.org/bot' . getTelegramBotToken();
 }
 
-function getPhoneNumberTesting() {
-    return '089612594997';
-}
-
 function getListSkalaRating() {
     return ['1' => 'Sangat Buruk', '2' => 'Buruk', '3' => 'Cukup', '4' => 'Baik', '5' => 'Sangat Baik'];
 }

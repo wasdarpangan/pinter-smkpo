@@ -108,4 +108,17 @@ return [
 
     'password_timeout' => 10800,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Initial Account Password
+    |--------------------------------------------------------------------------
+    |
+    | Password for the accounts created by the first users migration. Empty
+    | means a random password per account (see README). Those accounts must
+    | change the password at their first login either way.
+    |
+    */
+
+    'initial_account_password' => env('INITIAL_ACCOUNT_PASSWORD'),
+
 ];

@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 class CreateUsersTable extends Migration
 {
@@ -36,12 +37,22 @@ class CreateUsersTable extends Migration
             $table->timestamps(6);
         });
 
+        // Initial accounts: password from INITIAL_ACCOUNT_PASSWORD, or random when it
+        // is empty; never a value written in the code. NIK and phone numbers are
+        // placeholders, not real data. A later migration flags these accounts to
+        // change the password at the first login.
+        $initialPassword = function () {
+            $password = (string) config('auth.initial_account_password');
+
+            return bcrypt($password !== '' ? $password : Str::random(40));
+        };
+
         User::create([
             'email' => 'superadmin@pom.go.id',
-            'password' => bcrypt('superadmin@pom.go.id'),
+            'password' => $initialPassword(),
             'name' => 'Super Admin',
-            'nik' => '1234567890987654',
-            'phone_number' => '089612594997',
+            'nik' => '0000000000000001',
+            'phone_number' => '080000000001',
             'address' => 'Gedung Merah Putih Lantai 6 Jl. Percetakan Negara, No. 23 Jakarta Pusat 10560',
             'company_name' => 'Direktorat Pengawasan Peredaran Pangan Olahan',
             'role' => 'Super Admin',
@@ -50,10 +61,10 @@ class CreateUsersTable extends Migration
 
         User::create([
             'email' => 'admin@pom.go.id',
-            'password' => bcrypt('admin@pom.go.id'),
+            'password' => $initialPassword(),
             'name' => 'Administrator',
-            'nik' => '9934567890987654',
-            'phone_number' => '089612594999',
+            'nik' => '0000000000000002',
+            'phone_number' => '080000000002',
             'address' => 'Gedung Merah Putih Lantai 6 Jl. Percetakan Negara, No. 23 Jakarta Pusat 10560',
             'company_name' => 'Direktorat Pengawasan Peredaran Pangan Olahan',
             'role' => 'Admin',
@@ -62,10 +73,10 @@ class CreateUsersTable extends Migration
 
         User::create([
             'email' => 'peserta@pom.go.id',
-            'password' => bcrypt('peserta@pom.go.id'),
+            'password' => $initialPassword(),
             'name' => 'John Doe',
-            'nik' => '9934567890987651',
-            'phone_number' => '089612594888',
+            'nik' => '0000000000000003',
+            'phone_number' => '080000000003',
             'address' => 'Gedung Merah Putih Lantai 6 Jl. Percetakan Negara, No. 23 Jakarta Pusat 10560',
             'company_name' => 'PT. Lorem Ipsum',
             'role' => 'Peserta',
