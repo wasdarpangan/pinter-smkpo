@@ -43,7 +43,7 @@ class OtpHardeningTest extends TestCase
 
     private function createUser(array $attributes = [])
     {
-        return User::create(array_merge([
+        return User::forceCreate(array_merge([
             'email' => 'peserta-'.Str::random(10).'@example.test',
             'password' => bcrypt('Rahasia#1'),
             'name' => 'Peserta Uji',

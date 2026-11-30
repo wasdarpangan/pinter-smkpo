@@ -17,7 +17,11 @@ class User extends Authenticatable
     protected $table = 'users';
     public $incrementing = false;
     protected $keyType = 'string';
-    protected $guarded = [];
+    // role, status and session_version decide what an account may do and whether
+    // its sessions stay valid. They are never filled from an array (create(),
+    // fill(), update()): set them by explicit assignment after the access check,
+    // e.g. $user->role = $role, or forceCreate()/forceFill() for trusted data.
+    protected $guarded = ['role', 'status', 'session_version'];
     protected $hidden = ['password', 'remember_token'];
     protected $casts = [
         'email_verified_at' => 'datetime',

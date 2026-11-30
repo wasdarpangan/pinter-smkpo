@@ -140,7 +140,7 @@ class ManagementController extends Controller
                     abort(403, 'Anda tidak berhak memberikan role ini.');
                 }
 
-                $user = User::create([
+                $user = new User([
                     'email' => $request->email,
                     'password' => bcrypt($request->password),
                     'name' => getTextSanitation($request->name),
@@ -150,12 +150,14 @@ class ManagementController extends Controller
                     'company_name' => getTextSanitation($request->company_name),
                     'position' => getTextSanitation($request->position),
                     'type' => getTextSanitation($request->type),
-                    'role' => $request->role,
-                    'status' => 'Aktif',
                     // Password chosen by the admin: the owner must replace it at first login.
                     'password_changed_at' => now(),
                     'must_change_password' => true,
                 ]);
+                // Guarded attributes: assigned explicitly, after assignableRoles() above.
+                $user->role = $request->role;
+                $user->status = 'Aktif';
+                $user->save();
                 addToLog('Menambah pengguna '.$user->id.' dengan role '.$user->role);
                 return redirect('management/user/index')->with('success', 'Pengguna '.e($user->name).' berhasil ditambahkan.');
                 break;

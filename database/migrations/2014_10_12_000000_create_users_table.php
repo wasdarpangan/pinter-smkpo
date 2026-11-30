@@ -40,14 +40,15 @@ class CreateUsersTable extends Migration
         // Initial accounts: password from INITIAL_ACCOUNT_PASSWORD, or random when it
         // is empty; never a value written in the code. NIK and phone numbers are
         // placeholders, not real data. A later migration flags these accounts to
-        // change the password at the first login.
+        // change the password at the first login. forceCreate(): role and status are
+        // guarded on the model and these rows are trusted seed data.
         $initialPassword = function () {
             $password = (string) config('auth.initial_account_password');
 
             return bcrypt($password !== '' ? $password : Str::random(40));
         };
 
-        User::create([
+        User::forceCreate([
             'email' => 'superadmin@pom.go.id',
             'password' => $initialPassword(),
             'name' => 'Super Admin',
@@ -59,7 +60,7 @@ class CreateUsersTable extends Migration
             'status' => 'Aktif',
         ]);
 
-        User::create([
+        User::forceCreate([
             'email' => 'admin@pom.go.id',
             'password' => $initialPassword(),
             'name' => 'Administrator',
@@ -71,7 +72,7 @@ class CreateUsersTable extends Migration
             'status' => 'Aktif',
         ]);
 
-        User::create([
+        User::forceCreate([
             'email' => 'peserta@pom.go.id',
             'password' => $initialPassword(),
             'name' => 'John Doe',
