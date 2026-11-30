@@ -309,7 +309,7 @@ class RegisterController extends Controller
             return back()->with('failed', 'Tidak ada file surat penugasan yang diunggah!')->withInput(getSafeInput($request));
         }
 
-        $user = User::create([
+        $user = new User([
             'email'                  => $email,
             'password'               => bcrypt($request->password),
             'name'                   => $name,
@@ -322,9 +322,11 @@ class RegisterController extends Controller
             'position'               => $position,
             'nip'                    => $nip,
             'file_letter_assignment' => $destinationPath,
-            'role'                   => 'Peserta',
-            'status'                 => 'Pengajuan',
         ]);
+        // Guarded attributes: a public registration is always a Peserta awaiting approval.
+        $user->role = 'Peserta';
+        $user->status = 'Pengajuan';
+        $user->save();
 
         // Validated above ('terms' => 'accepted'): the participant accepted the current version.
         TermsConsent::record($user, $request);

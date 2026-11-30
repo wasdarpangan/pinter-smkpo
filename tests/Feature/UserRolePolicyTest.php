@@ -180,6 +180,130 @@ class UserRolePolicyTest extends TestCase
         $this->assertSame('Super Admin', User::where('email', 'baru@contoh.id')->value('role'));
     }
 
+    public static function roleSpellingVariants(): array
+    {
+        return [['admin'], ['ADMIN'], [' Admin '], ['Super Admin '], ['super admin'], ["Admin\u{200B}"]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('roleSpellingVariants')]
+    public function test_an_admin_cannot_grant_admin_roles_with_another_spelling(string $role)
+    {
+        $admin = $this->user('Admin');
+        $participant = $this->user('Peserta');
+
+        $this->as($admin)->post('/management/user/update', $this->updatePayload($participant, ['role' => $role]));
+        $this->as($admin)->post('/management/user/store', $this->storePayload(['role' => $role]));
+
+        $this->assertSame('Peserta', $participant->fresh()->role);
+        $this->assertSame(0, User::where('email', 'baru@contoh.id')->count());
+    }
+
+    public function test_a_stale_super_admin_role_in_the_session_cannot_grant_admin_roles()
+    {
+        // Demoted to Admin while still logged in: the session still says Super Admin.
+        $this->user('Super Admin');
+        $admin = $this->user('Admin');
+        $participant = $this->user('Peserta');
+
+        $this->as($admin, ['role' => 'Super Admin'])
+            ->post('/management/user/update', $this->updatePayload($participant, ['role' => 'Admin']))
+            ->assertSessionHas('failed', 'Perubahan role tidak diizinkan.');
+        $this->as($admin, ['role' => 'Super Admin'])
+            ->post('/management/user/store', $this->storePayload(['role' => 'Super Admin']))
+            ->assertForbidden();
+
+        $this->assertSame('Peserta', $participant->fresh()->role);
+        $this->assertSame(0, User::where('email', 'baru@contoh.id')->count());
+    }
+
+    public function test_a_get_request_cannot_grant_a_role()
+    {
+        $superAdmin = $this->user('Super Admin');
+        $participant = $this->user('Peserta');
+
+        $this->as($superAdmin)->get('/management/user/update?'.http_build_query($this->updatePayload($participant, ['role' => 'Admin'])));
+        $this->as($superAdmin)->get('/management/user/store?'.http_build_query($this->storePayload(['role' => 'Admin'])));
+
+        $this->assertSame('Peserta', $participant->fresh()->role);
+        $this->assertSame(0, User::where('email', 'baru@contoh.id')->count());
+    }
+
+    public function test_a_participant_cannot_grant_any_role()
+    {
+        $participant = $this->user('Peserta');
+        $other = $this->user('Peserta');
+
+        $this->as($participant)->post('/management/user/update', $this->updatePayload($other, ['role' => 'Admin']))->assertForbidden();
+        $this->as($participant)->post('/management/user/update', $this->updatePayload($participant, ['role' => 'Super Admin']))->assertForbidden();
+        $this->as($participant)->post('/management/user/store', $this->storePayload(['role' => 'Admin']))->assertForbidden();
+
+        $this->assertSame('Peserta', $other->fresh()->role);
+        $this->assertSame('Peserta', $participant->fresh()->role);
+        $this->assertSame(0, User::where('email', 'baru@contoh.id')->count());
+    }
+
+    public function test_an_admin_logged_in_as_a_participant_cannot_grant_roles()
+    {
+        $admin = $this->user('Admin');
+        $participant = $this->user('Peserta');
+        $other = $this->user('Peserta');
+
+        $this->as($participant, ['admin_id' => $admin->id, 'impersonation_token' => 'token'])
+            ->post('/management/user/update', $this->updatePayload($other, ['role' => 'Admin']))
+            ->assertForbidden();
+
+        $this->assertSame('Peserta', $other->fresh()->role);
+    }
+
+    public function test_the_user_forms_of_an_admin_offer_only_the_peserta_role()
+    {
+        $admin = $this->user('Admin');
+        $participant = $this->user('Peserta');
+
+        foreach (['/management/user/create', '/management/user/edit?id='.$participant->id] as $url) {
+            $html = $this->as($admin)->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('value="Peserta"', $html);
+            $this->assertStringNotContainsString('value="Admin"', $html);
+            $this->assertStringNotContainsString('value="Super Admin"', $html);
+        }
+    }
+
+    // ------------------------------- role/status tidak bisa di-mass-assign
+
+    public function test_role_status_and_session_version_are_not_mass_assignable()
+    {
+        $attributes = ['name' => 'Penyusup', 'role' => 'Super Admin', 'status' => 'Aktif', 'session_version' => 99];
+
+        $made = new User($attributes);
+        $filled = (new User)->fill($attributes);
+
+        foreach ([$made, $filled] as $user) {
+            $this->assertSame('Penyusup', $user->name);
+            $this->assertNull($user->role);
+            $this->assertNull($user->status);
+            $this->assertNull($user->session_version);
+        }
+
+        $participant = $this->user('Peserta');
+        $participant->update(['role' => 'Super Admin', 'status' => 'Dihapus']);
+        $this->assertSame('Peserta', $participant->fresh()->role);
+        $this->assertSame('Aktif', $participant->fresh()->status);
+    }
+
+    public function test_a_user_added_by_a_super_admin_keeps_the_assigned_role_and_is_active()
+    {
+        $superAdmin = $this->user('Super Admin');
+
+        $this->as($superAdmin)->post('/management/user/store', $this->storePayload(['role' => 'Admin']))
+            ->assertRedirect('management/user/index');
+
+        $user = User::where('email', 'baru@contoh.id')->sole();
+        $this->assertSame('Admin', $user->role);
+        $this->assertSame('Aktif', $user->status);
+        $this->assertTrue($user->must_change_password);
+        $this->assertTrue(LogActivity::where('subject', 'Menambah pengguna '.$user->id.' dengan role Admin')->exists());
+    }
+
     // --------------------------------------- role sendiri tidak bisa diubah
 
     public static function allRoles(): array

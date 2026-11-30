@@ -112,6 +112,18 @@ class TermsConsentTest extends TestCase
         $this->assertNotNull($consent->ip);
     }
 
+    public function test_a_public_registration_cannot_choose_its_role_or_status()
+    {
+        $payload = $this->registrationPayload(['role' => 'Super Admin', 'status' => 'Aktif', 'session_version' => 99]);
+
+        $this->post('/register', $payload)->assertRedirect('register/confirm_otp');
+
+        $user = User::where('email', 'calon@example.test')->firstOrFail();
+        $this->assertSame('Peserta', $user->role);
+        $this->assertSame('Pengajuan', $user->status);
+        $this->assertSame(1, (int) $user->session_version);
+    }
+
     public function test_the_terms_choice_survives_another_validation_error()
     {
         $this->from('/register')
