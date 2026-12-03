@@ -96,7 +96,6 @@ jobs:
           MAIL_MAILER: ${{ secrets.MAIL_MAILER }}
           MAIL_ENCRYPTION: ${{ secrets.MAIL_ENCRYPTION }}
           MAIL_FROM_NAME: ${{ secrets.MAIL_FROM_NAME }}
-          REDIS_HOST_FROM_URL: ${{ secrets.REDIS_HOST_FROM_URL }}
           MAIL_FROM_ADDRESS: ${{ secrets.MAIL_FROM_ADDRESS_STG }}
           APP_NAME: ${{ vars.APP_NAME_STG }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.DEVELOPMENT_TELEGRAM_BOT_TOKEN }}
